@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b0f16">
+<title>Buildfight 2</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f16; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { font: 600 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+  #app canvas { display: block; }
+  .ui, .hud { position: fixed; z-index: 5; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0f16; z-index: 50; text-align: center; font-size: 16px; }
+  #load b { display: block; font-size: 28px; letter-spacing: .04em; margin-bottom: 8px; }
+  /* Menü */
+  #menu { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: minmax(260px, 38%) 1fr; pointer-events: none; }
+  #menu .left { pointer-events: auto; background: linear-gradient(90deg, #0b0f16f0, #0b0f16b0 70%, #0b0f1600); padding: max(22px, env(safe-area-inset-top)) 28px 22px max(28px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 12px; }
+  #menu h1 { margin: 0; font-size: 34px; letter-spacing: .03em; line-height: 1; } #menu h1 span { color: #ffd45a; }
+  #coinsm { color: #ffd45a; font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .lbl { color: #9aa6b6; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
+  .btn { background: #1a2232; color: #fff; border: 1px solid #ffffff22; border-radius: 12px; padding: 9px 14px; font: inherit; cursor: pointer; }
+  .btn.sel { background: #ffd45a; color: #1a1424; border-color: #ffd45a; }
+  #play { margin-top: auto; background: #ffd45a; color: #1a1424; border: 0; border-radius: 16px; font-size: 22px; font-weight: 900; padding: 16px; letter-spacing: .06em; cursor: pointer; }
+  #skinname { min-width: 140px; text-align: center; font-size: 17px; }
+  input[type=range] { width: 160px; accent-color: #ffd45a; }
+  /* Ende */
+  #end { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: #0b0f16cc; }
+  #end .box { text-align: center; } #endtitle { font-size: 54px; font-weight: 900; letter-spacing: .03em; } #endtitle.win { color: #ffd45a; text-shadow: 0 0 30px #ffb43a88; }
+  #endstats { display: flex; gap: 14px; justify-content: center; margin: 18px 0 24px; } #endstats div { background: #1a2232; border-radius: 12px; padding: 10px 16px; color: #9aa6b6; font-size: 12px; } #endstats b { display: block; color: #fff; font-size: 22px; }
+  /* HUD */
+  body:not(.ingame) .hud, body:not(.ingame) .tb { display: none !important; }
+  #topl { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: flex-start; }
+  #mini { width: 130px; height: 130px; border-radius: 50%; border: 2px solid #ffffff55; background: #0008; }
+  .chip { background: #0d1320cc; border: 1px solid #ffffff22; border-radius: 9px; padding: 4px 8px; font-size: 12px; }
+  #info { display: flex; flex-direction: column; gap: 4px; }
+  #topr { top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
+  #feed { position: fixed; top: max(44px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 5; text-align: right; font-size: 12px; text-shadow: 0 1px 2px #000; } #feed div { margin-bottom: 2px; }
+  #bars { left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: 160px; }
+  .bar { height: 12px; background: #0008; border-radius: 6px; overflow: hidden; position: relative; margin-top: 4px; } .bar i { display: block; height: 100%; } .bar span { position: absolute; right: 6px; top: -1px; font-size: 10px; }
+  #hpb { background: linear-gradient(#7be07a, #3fae4a); } #shb { background: linear-gradient(#7cc4ff, #2f7dff); }
+  #slots { left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 6px; }
+  .slot { width: 54px; height: 48px; border-radius: 10px; border: 2px solid #8a94a0; background: #0d1320c0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; } .slot.sel { background: #ffffff30; transform: translateY(-5px); } .slot.empty { border-color: #ffffff22; } .slot small { font-size: 10px; color: #cfd6e0; }
+  #mats { right: max(12px, env(safe-area-inset-right)); top: max(48px, calc(env(safe-area-inset-top) + 40px)); display: flex; gap: 4px; }
+  #mats div { background: #0d1320c0; border: 1px solid #ffffff22; border-radius: 8px; padding: 3px 7px; font-size: 11px; } #mats div.sel { border-color: #ffd45a; color: #ffd45a; }
+  #cross { position: fixed; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px; pointer-events: none; z-index: 4; }
+  #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; } #cross::before { left: 10px; top: 3px; width: 2px; height: 16px; } #cross::after { top: 10px; left: 3px; height: 2px; width: 16px; }
+  #hitm { position: fixed; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; z-index: 4; opacity: 0; pointer-events: none; border: 2px solid #fff; transform: rotate(45deg) scale(.7); border-radius: 3px; } #hitm.on { opacity: 1; } #hitm.head { border-color: #ffd45a; }
+  #hurt { position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .15s; box-shadow: inset 0 0 120px 30px #c0202088; }
+  #dmgdir { position: fixed; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .3s; } #dmgdir::before { content: ""; position: absolute; left: 95px; top: 0; border: 15px solid transparent; border-bottom: 26px solid #ff4a3add; }
+  body.instorm #app { filter: saturate(.6) hue-rotate(25deg) brightness(.85); }
+  body.scoped #app { filter: none; } #scope { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 4; background: radial-gradient(circle at center, transparent 0 32vh, #000 32.5vh); } body.scoped #scope { display: block; } body.scoped #cross { width: 400px; height: 400px; margin: -200px; } body.scoped #cross::before { left: 199px; height: 400px; top: 0; width: 1px; } body.scoped #cross::after { top: 199px; width: 400px; left: 0; height: 1px; }
+  #toast { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; background: #0d1320d8; border-radius: 12px; padding: 8px 16px; opacity: 0; transition: opacity .2s; pointer-events: none; } #toast.on { opacity: 1; }
+  #usehint { position: fixed; left: 50%; top: 60%; transform: translateX(-50%); z-index: 4; text-shadow: 0 1px 3px #000; pointer-events: none; } body.touch #usehint { display: none; }
+  .num { position: fixed; z-index: 6; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 3px #000; pointer-events: none; animation: up .7s ease-out forwards; } .num.head { color: #ffd45a; font-size: 22px; }
+  .coinpop { position: fixed; left: 50%; top: 34%; transform: translateX(-50%); z-index: 6; color: #ffd45a; font-weight: 900; font-size: 20px; text-shadow: 0 2px 4px #000; animation: up 1.2s ease-out forwards; pointer-events: none; }
+  @keyframes up { to { transform: translateY(-40px); opacity: 0; } }
+  /* Touch-Steuerung */
+  #stick { position: fixed; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #ffffff55; background: #ffffff10; left: 50px; bottom: 70px; opacity: .35; pointer-events: none; display: none; z-index: 4; } #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #ffffffaa; }
+  body.touch.ingame #stick { display: block; }
+  .tb { position: fixed; z-index: 5; border-radius: 50%; display: none; place-items: center; background: #0d1320b0; border: 2px solid #ffffff44; font-size: 11px; font-weight: 800; text-align: center; touch-action: none; cursor: pointer; }
+  body.touch .tb, body:not(.touch) .tb.pc { display: grid; }
+  .tb.on { background: #ffffff40; } .tb.sel { border-color: #ffd45a; color: #ffd45a; }
+  .r { right: max(14px, env(safe-area-inset-right)); } .l { left: max(14px, env(safe-area-inset-left)); }
+  #b_fire { width: 92px; height: 92px; bottom: 96px; background: #a8302ab8; border-color: #ff8a7a; font-size: 13px; }
+  #b_fireL { width: 60px; height: 60px; top: 40%; }
+  #b_jump { width: 62px; height: 62px; bottom: 26px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
+  #b_aim { width: 54px; height: 54px; bottom: 200px; right: calc(max(14px, env(safe-area-inset-right)) + 30px); }
+  #b_build { width: 56px; height: 56px; bottom: 120px; right: calc(max(14px, env(safe-area-inset-right)) + 104px); }
+  #b_edit { width: 52px; height: 52px; bottom: 186px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
+  #b_reload { width: 48px; height: 48px; bottom: 260px; right: max(18px, env(safe-area-inset-right)); }
+  #usebtn { width: 70px; height: 70px; bottom: 34%; right: calc(max(14px, env(safe-area-inset-right)) + 190px); background: #2a4a2ad0; border-color: #7be07a; display: none !important; } body.touch #usebtn[style*=grid], body:not(.touch) #usebtn[style*=grid] { display: grid !important; }
+  #dropbtn { width: 84px; height: 84px; bottom: 120px; right: calc(max(14px, env(safe-area-inset-right)) + 10px); background: #3a5a9ad8; border-color: #9cc4ff; display: none !important; } body.inbus #dropbtn, body.falling #dropbtn { display: grid !important; }
+  body.inbus .tb:not(#dropbtn), body.falling .tb:not(#dropbtn) { display: none !important; }
+  .bp { width: 50px; height: 50px; display: none !important; } body.building .bp { display: grid !important; }
+  #b_pW { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); } #b_pF { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pR { bottom: 210px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pC { bottom: 150px; right: calc(max(14px, env(safe-area-inset-right)) + 172px); } #b_mat { bottom: 330px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
+  body.building #b_fire { background: #2a5a9ab8; border-color: #9cc4ff; } body.building #b_fire::after { content: "BAUEN"; position: absolute; } body.building #b_fire span { visibility: hidden; }
+  .be { display: none !important; } body.editing .be { display: grid !important; } body.editing #b_fire, body.editing #b_jump { display: none !important; }
+  #b_editdone { width: 76px; height: 76px; bottom: 110px; background: #2a6a3ad0; border-color: #7be07a; } #b_editreset { width: 60px; height: 60px; bottom: 200px; right: calc(max(14px, env(safe-area-inset-right)) + 10px); }
+  #slots .slot { touch-action: none; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="load"><div><b>BUILDFIGHT 2</b><span id="loadtxt">Lädt Physik und Grafik …</span></div></div>
+
+<div id="menu">
+  <div class="left">
+    <h1>BUILD<span>FIGHT</span> 2</h1>
+    <div id="coinsm"></div>
+    <div class="lbl">Figur</div>
+    <div class="row"><button class="btn" id="skl">◀</button><div id="skinname"></div><button class="btn" id="skr">▶</button></div>
+    <div class="lbl">Bots im Spiel: <span id="botsv"></span></div>
+    <input type="range" id="botsr" min="1" max="99">
+    <div class="lbl">Grafik</div>
+    <div class="row"><button class="btn q" data-q="niedrig">Niedrig</button><button class="btn q" data-q="mittel">Mittel</button><button class="btn q" data-q="hoch">Hoch</button></div>
+    <button id="play">SPIELEN</button>
+  </div>
+</div>
+<div id="end"><div class="box"><div id="endtitle"></div><div id="endstats"></div><button class="btn" id="again" style="font-size:18px;padding:12px 28px">Zur Lobby</button></div></div>
+
+<div id="hurt"></div><div id="dmgdir"></div><div id="scope"></div>
+<div id="cross" class="hud"></div><div id="hitm"></div>
+<div id="topl" class="hud"><canvas id="mini" width="130" height="130"></canvas><div id="info"><span class="chip" id="stormt"></span><span class="chip" id="fps"></span></div></div>
+<div id="topr" class="hud"><span class="chip">👥 <b id="alive"></b></span><span class="chip">💀 <b id="kills"></b></span><span class="chip">🪙 <b id="coins"></b></span></div>
+<div id="feed" class="hud"></div>
+<div id="mats" class="hud"><div>Holz <b id="m_wood">0</b></div><div>Stein <b id="m_stone">0</b></div><div>Metall <b id="m_metal">0</b></div></div>
+<div id="bars" class="hud"><div class="bar"><i id="shb" style="width:0"></i><span id="sht">0</span></div><div class="bar"><i id="hpb" style="width:100%"></i><span id="hpt">100</span></div></div>
+<div id="slots" class="hud ui"></div>
+<div id="toast"></div><div id="usehint" class="hud"></div>
+<div id="stick"><div id="knob"></div></div>
+
+<div class="tb r ui" id="b_fire" data-b="fire"><span>FEUER</span></div>
+<div class="tb l ui" id="b_fireL" data-b="fire">FEUER</div>
+<div class="tb ui" id="b_jump" data-b="jump">SPRUNG</div>
+<div class="tb r ui" id="b_aim" data-b="aim">ZIELEN</div>
+<div class="tb ui" id="b_build" data-b="build">BAUEN</div>
+<div class="tb ui" id="b_edit" data-b="edit">EDIT</div>
+<div class="tb ui" id="b_reload" data-b="reload">R</div>
+<div class="tb ui pc" id="usebtn" data-b="use">ÖFFNEN</div>
+<div class="tb ui pc" id="dropbtn" data-b="drop">ABSPRUNG</div>
+<div class="tb ui bp" id="b_pW" data-b="pW">WAND</div>
+<div class="tb ui bp" id="b_pF" data-b="pF">BODEN</div>
+<div class="tb ui bp" id="b_pR" data-b="pR">RAMPE</div>
+<div class="tb ui bp" id="b_pC" data-b="pC">DACH</div>
+<div class="tb ui bp" id="b_mat" data-b="mat">MAT.</div>
+<div class="tb r ui be" id="b_editdone" data-b="editdone">FERTIG</div>
+<div class="tb ui be" id="b_editreset" data-b="editreset">RESET</div>
+<script>
+  const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
+  addEventListener('error', e => showErr(e.message || e.error)); addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
+</script>
+<script type="module" src="lib/game.js?v=2"></script>
+</body>
+</html>
