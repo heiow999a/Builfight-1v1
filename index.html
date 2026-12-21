@@ -1683,7 +1683,7 @@ function tickActor(a, dt) {
 function select(a, i) { if (i >= 0 && !a.slots[i]) return; if (a.cur >= 0) a.lastW = a.cur; a.kept = null; if (a.cur !== i) { a.rel = 0; a.use = 0; a.cd = Math.max(a.cd, .18); a.swT = .2; } if (a.edit) { a.skip = a.edit.p; a.skipT = G.t; } a.cur = i; a.build = null; a.edit = null; if (a === G.me) Snd.play('click'); }
 
 // ---- Bots
-const LVL = [{ err: .085, react: .75, build: .25, dmg: .6, turn: 4 }, { err: .05, react: .45, build: .55, dmg: .8, turn: 6.5 }, { err: .026, react: .25, build: .85, dmg: 1, turn: 10 }, { err: .024, react: .18, build: .97, dmg: 1, turn: 12 }, { err: .022, react: .14, build: 1, dmg: 1, turn: 14 }];
+const LVL = [{ err: .06, react: .5, build: .6, dmg: .7, turn: 6 }, { err: .04, react: .32, build: .8, dmg: .85, turn: 8 }, { err: .026, react: .2, build: .95, dmg: 1, turn: 11 }, { err: .02, react: .14, build: 1, dmg: 1, turn: 14 }, { err: .016, react: .1, build: 1, dmg: 1, turn: 17 }];
 const botLv = () => clamp((S.level | 0) + Math.min(2, Math.floor(((typeof Prof === 'object' && Prof.streak) || 0) / 2 + ((typeof Prof === 'object' && Prof.streak) ? .5 : 0))), 0, 4); // Siegesserie macht die Bots stärker
 function bot(a, dt) { stepActor(a, { mx: 0, mz: 0 }, dt); } // Bot-Logik: bots.js ersetzt diese Funktion
 function heal(a) { if (a.use > 0) return true; const i = a.slots.findIndex(s => s && (s.k === 'heal' && a.hp < 60 || s.k === 'shield' && a.sh < 50)); if (i < 0) return false; a.cur = i; a.cd = 0; shoot(a); return true; }
@@ -1898,7 +1898,7 @@ function camera(dt) {
 'use strict';
 const BOT = { duo: false, stats: { fights: 0, shots: 0, builds: 0, boxes: 0, ramps: 0, edits: 0, peeks: 0, breaks: 0, downs: 0, revives: 0, stuck: 0 } };
 // Je Stärke: Bautempo (s je Teil), Edit-Freude, Peek-Dauer
-const BLV = [{ bs: .34, ed: .2, pk: 1.3, box: .35 }, { bs: .2, ed: .55, pk: 1, box: .65 }, { bs: .11, ed: .9, pk: .75, box: .9 }, { bs: .06, ed: .97, pk: .5, box: .97 }, { bs: .035, ed: 1, pk: .38, box: 1 }];
+const BLV = [{ bs: .2, ed: .6, pk: 1, box: .5, rush: 3, pe: .7 }, { bs: .13, ed: .8, pk: .8, box: .7, rush: 4, pe: .45 }, { bs: .08, ed: .95, pk: .6, box: .85, rush: 5, pe: .3 }, { bs: .05, ed: 1, pk: .45, box: .95, rush: 6, pe: .2 }, { bs: .03, ed: 1, pk: .35, box: 1, rush: 8, pe: .12 }];
 const foeOf = (a, b) => a !== b && !(a.team !== undefined && a.team === b.team);
 const mateOf = a => a.team === undefined ? null : G.actors.find(q => q !== a && q.team === a.team && q.alive) || null;
 
@@ -1971,17 +1971,72 @@ function botBox(a, A, then) { // 1x1 mit Dach
 function inBox(a, A) { const x = A.box && A.box.c; if (!x) return false; const c = botCell(a); if (c[0] !== x[0] || c[2] !== x[2] || Math.abs(c[1] - x[1]) > 0) return false; let n = 0; for (const k of [['w', x[0], x[1], x[2], 0], ['w', x[0] + 1, x[1], x[2], 1], ['w', x[0], x[1], x[2] + 1, 0], ['w', x[0], x[1], x[2], 1]]) { const p = World.pieces.get(World.key(...k)); if (p && p.alive) n++; } return n >= 3; }
 function nearCenter(a) { const u = a.x / T - Math.floor(a.x / T), v = a.z / T - Math.floor(a.z / T); return u > .14 && u < .86 && v > .14 && v < .86; }
 
+
+// ---- Profi-Bauen auf festem Raster: Rampen-Rush, Box, Wand übernehmen, Edit-Peeks
+const bDir = (dx, dz) => Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : (dz > 0 ? 2 : 0); // wie UPH: 0 −z, 1 +x, 2 +z, 3 −x
+const bFront = (x, z, d, y) => { const v = UPH[d]; return v[0] ? ['w', x + (v[0] > 0 ? 1 : 0), y, z, 1] : ['w', x, y, z + (v[1] > 0 ? 1 : 0), 0]; };
+const bLevel = a => Math.max(0, Math.round((a.y - .05) / H));
+const ownWall = (a, k) => { const p = World.pieces.get(World.key(...k)); return p && p.alive && p.owner === a ? p : null; };
+// Peek: eigene Wand kurz aufeditieren (Fenster, Breite Öffnung oder Tür), schießen, wieder schließen
+function botPeek(a, A, p, b) {
+  if (!p || A.peek) return false; const up = b.y > a.y + 1.6, low = b.y < a.y - 1.6, close = Math.hypot(b.x - a.x, b.z - a.z) < 7 && a.ground;
+  const opts = up ? [448, 56] : low ? [23, 56] : close ? [18, 56, 504] : [504, 56, 504], m = opts[(A.pf = (A.pf || 0) + 1) % opts.length];
+  if (!editWall(a, p, m)) return false; A.peek = { p, t: BLV[A.lv].pk * (.8 + Math.random() * .5) }; BOT.stats.peeks++; botThink(a, A); A.t = .12; return true;
+}
+// Rampen-Rush Richtung Gegner: Wand vorne, Rampe dahinter, je Stufe eine Ebene höher
+function rushStart(a, A, b) {
+  if (!hasMats(a) || !a.ground) return false; const d = bDir(b.x - a.x, b.z - a.z), v = UPH[d], c = botCell(a), y = bLevel(a);
+  const n = [c[0] + v[0], c[2] + v[1]]; botPut(a, 'w', ...bFront(n[0], n[1], d, y).slice(1)); if (!botPut(a, 'r', n[0], y, n[1], d)) return false;
+  A.rr = { d, x: n[0], z: n[1], y, n: 1, t: 0, w: 0 }; BOT.stats.ramps++; return true;
+}
+function rushStep(a, A, b, inp, dt) {
+  const R = A.rr, v = UPH[R.d], BL = BLV[A.lv]; R.t += dt; R.w -= dt; const c = botCell(a), d = Math.hypot(b.x - a.x, b.z - a.z);
+  inp.mx = v[0]; inp.mz = v[1]; inp.sprint = true; if (a.ground && R.k !== 'f' && c[0] === R.x - v[0] && c[2] === R.z - v[1]) inp.jump = true; // auf die Rampe
+  const on = c[0] === R.x && c[2] === R.z, top = R.k === 'f' ? Math.hypot(a.x - (R.x + .5) * T, a.z - (R.z + .5) * T) < T * .95 && Math.abs(a.y - R.y * H) < 1.2 : (on && a.y > R.y * H + H * .15) || (a.on && a.on.t === 'r' && a.on.x === R.x && a.on.z === R.z && a.on.y === R.y);
+  const lvl = R.k === 'f' ? R.y : R.y + 1, high = a.y > b.y + H * 1.6, end = R.n >= BL.rush * 2 || !hasMats(a) || R.t > 2 * R.n + 2.5 || a.y < R.y * H - H * .8 || (high && d < 15) || (!high && R.n >= BL.rush && d < 12);
+  if (top && R.w <= 0) {
+    const n = [R.x + v[0], R.z + v[1]], d2 = bDir(b.x - a.x, b.z - a.z);
+    if (end) { if (R.k !== 'f') botPut(a, 'f', n[0], lvl, n[1], 0); botPut(a, 'w', ...bFront(R.k === 'f' ? R.x : n[0], R.k === 'f' ? R.z : n[1], d2, lvl).slice(1)); A.rr = null; A.hold = 2 + Math.random() * 2; return; }
+    const side = A.lv >= 3 ? UPH[(R.d + (Math.random() < .5 ? 1 : 3)) & 3] : null, sw = s => s[0] ? ['w', n[0] + (s[0] > 0 ? 1 : 0), lvl, n[1], 1] : ['w', n[0], lvl, n[1] + (s[1] > 0 ? 1 : 0), 0];
+    botPut(a, 'w', ...bFront(n[0], n[1], R.d, lvl).slice(1)); if (side) botPut(a, ...sw(side));
+    const k = high ? 'f' : 'r'; // hoch genug: flach weiter (Boden + Wand), sonst noch eine Rampe
+    if (!botPut(a, k, n[0], lvl, n[1], k === 'r' ? R.d : 0)) { A.rr = null; return; } Object.assign(R, { x: n[0], z: n[1], y: lvl, k, n: R.n + 1, w: BL.bs, t: R.t }); return;
+  }
+  if (R.t > 2 * R.n + 2.5) A.rr = null;
+}
+// Pro-Entscheidungen im Kampf. Rückgabe true: dieser Teil steuert die Bewegung
+function botPro(a, A, b, inp, dt, d, vis) {
+  const BL = BLV[A.lv], L = LVL[A.lv]; A.pc = (A.pc || 0) - dt;
+  if (A.rr) { rushStep(a, A, b, inp, dt); return true; }
+  // eigene Wand verdeckt den Gegner: aufeditieren und schießen
+  if (!vis && A.own && A.own.t === 'w' && !A.peek && d < 55 && A.pc <= 0) { A.pc = BL.pe; if (Math.random() < BL.ed && botPeek(a, A, A.own, b)) return false; }
+  // gegnerische Wand eben zerstört und nah: Platz übernehmen, eigene Wand setzen und reineditieren
+  if (A.took && G.t - A.took.t < 1.2 && !A.took.p.alive && d < 14 && hasMats(a)) { const p = A.took.p, q = botPut(a, 'w', p.x, p.y, p.z, p.d); A.took = null; if (q) { BOT.stats.edits++; setTimeout(() => { if (q.alive && a.alive) botPeek(a, A, q, b); }, Math.max(60, BL.bs * 1000)); } }
+  if (A.pc > 0 || A.plan || !hasMats(a)) return false;
+  const hot = a.hitT && G.t - a.hitT < .8, r = Math.random(); A.pc = BL.pe;
+  // beschossen oder Gegner steht höher: sofort Wand + Rampe (Höhe holen)
+  if ((hot || (b.y > a.y + H * .7 && d < 40)) && a.ground && r < L.build && !A.hold) { if (rushStart(a, A, b)) return true; }
+  // Nahkampf: Box bauen, darin per Edit peeken
+  if (d < 16 && a.ground && nearCenter(a) && r < BL.box * (hot ? 1 : .75) && G.t > (A.boxCd || 0)) { botBox(a, A); return false; }
+  // Mitteldistanz: mit Rampen auf den Gegner zu pushen und Höhe holen
+  if (d > 15 && d < 65 && a.ground && !A.hold && r < .3 + .12 * A.lv && G.t > (A.rushCd || 0)) { A.rushCd = G.t + 3 - A.lv * .4; if (rushStart(a, A, b)) return true; }
+  // Mitteldistanz ohne Deckung: Wand zum Gegner hinstellen (Deckung für Peeks)
+  if (hot && vis && d > 12 && d < 60 && a.ground && r < .3 + .12 * A.lv) { const c = botCell(a), dd = bDir(b.x - a.x, b.z - a.z), y = bLevel(a); botPut(a, 'w', ...bFront(c[0], c[2], dd, y).slice(1)); A.pc = BL.pe * 2; }
+  return false;
+}
+
 bot = function (a, dt) {
   const A = a.ai, L = LVL[A.lv], BL = BLV[A.lv]; A.t -= dt; A.st -= dt; const inp = { mx: 0, mz: 0, jump: false, crouch: false, sprint: true }, me = G.me, f = A.follow;
   if (a.down) return botDown(a, A, inp, dt);
   if (a.ride) { const r = G.manta; stepActor(a, inp, dt); if (f) { if (!f.ride && (A.fj = (A.fj ?? .5) - dt) < 0) { a.ride = false; a.chute = false; a.vx = a.vz = 0; a.vy = -5; } return; } const d = Math.hypot(A.lx - r.x, A.lz - r.z); if (r.t > 1.5 && (d > (A.ld || 1e9) && d < 190 || r.t > r.T - 1)) { a.ride = false; a.chute = false; a.vx = a.vz = 0; a.vy = -5; } A.ld = d; return; }
   if (a.glide) { if (a.chute === false && a.y - Math.max(World.height(a.x, a.z), 0) < (A.chH ??= 55 + Math.random() * 45)) a.chute = true; if (f && f.alive) { A.lx = f.x + 4; A.lz = f.z + 3; } const dx = A.lx - a.x, dz = A.lz - a.z, l = Math.hypot(dx, dz) || 1; inp.mx = dx / Math.max(l, 8); inp.mz = dz / Math.max(l, 8); a.yaw = Math.atan2(-dx, -dz); stepActor(a, inp, dt); return; }
+  if (G.mode === 'br' && !A.gift && !a.inf) { A.gift = 1; if (a.mats[0] + a.mats[1] + a.mats[2] < 60) a.mats = [80 + 60 * A.lv, 40 * A.lv, 20 * A.lv]; } // Profis haben schon gefarmt
   A.far = !!me && Math.hypot(a.x - me.x, a.z - me.z) > 130 && !(G.spec && Math.hypot(a.x - G.spec.x, a.z - G.spec.z) < 130);
   if (A.t <= 0) { A.t = (A.far && !A.tg ? .8 : .26) + Math.random() * .12; botThink(a, A); }
   if (A.tg && (!A.tg.alive || (A.mem -= dt) < 0)) { A.tg = null; A.alert = null; A.vy = -1; }
   const armed = a.slots.some(s => s && !WPN[s.k].use && (s.mag > 0 || a.ammo[WPN[s.k].am] > 0 || a.inf)), Z = G.zone; let gx = null, gz = null, fight = false, still = false;
   // Peek beenden: Wand wieder schließen
-  if (A.peek) { A.peek.t -= dt; if (A.peek.t <= 0 || !A.peek.p.alive) { if (A.peek.p.alive) editWall(a, A.peek.p, 0); A.peek = null; } }
+  if (A.peek) { A.peek.t -= dt; if (A.peek.t < BLV[A.lv].pk * .5 && A.vy < 0 && !A.peek.no) { A.peek.no = 1; A.peek.t = Math.min(A.peek.t, .08); } if (A.peek.t <= 0 || !A.peek.p.alive) { if (A.peek.p.alive) editWall(a, A.peek.p, 0); A.peek = null; } }
   const building = botRunPlan(a, A, dt);
   if (A.tg && armed) {
     fight = true; const b = A.tg, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), dy = b.y - a.y, vis = A.vy >= 0; if (vis) A.seen += dt;
@@ -1991,31 +2046,25 @@ bot = function (a, dt) {
     // Zielen: auf die sichtbare Stelle, sonst auf den letzten Ort
     A.ea += dt * 2.3; const ay = vis ? A.vy : b.h * .6, e = L.err * (1 + (b.spd || 0) * .05) * (A.seen < 1 ? 1.6 : 1), ex = brk ? 0 : 1, ty = Math.atan2(-dx, -dz) + Math.sin(A.ea) * e * ex, tp = Math.atan2(b.y + ay - eyeY(a), d) + Math.cos(A.ea * 1.3) * e * .6 * ex;
     a.yaw += clamp(angDiff(ty, a.yaw), -L.turn * dt, L.turn * dt); a.pitch += clamp(tp - a.pitch, -4 * dt, 4 * dt);
-    a.ads = d > 14 && !building; const s = held(a), w = s && WPN[s.k], aimed = Math.abs(angDiff(ty, a.yaw)) < .1 && Math.abs(tp - a.pitch) < .12;
-    if (!building) {
-      if (vis && w && !w.use && A.seen > L.react && aimed && d < w.range) { if (!w.scope || Math.random() < .04) { if (shoot(a)) BOT.stats.shots++; } }
-      else if (brk && aimed) { if (pick) { if (a.cur < 0) pickaxe(a); } else if (w && !w.use && d < w.range) shoot(a); if (A.blk && !A.blk.p.alive) { BOT.stats.breaks++; A.blk = null; } }
+    a.ads = d > 14 && !building; const s = held(a), w = s && WPN[s.k], aimed = Math.abs(angDiff(ty, a.yaw)) < Math.max(.07, Math.min(.2, 1.6 / Math.max(d, 1))) && Math.abs(tp - a.pitch) < Math.max(.08, Math.min(.22, 1.8 / Math.max(d, 1)));
+    { // Profis schießen auch zwischen zwei Bauteilen
+      if (vis && w && !w.use && A.seen > L.react && aimed && d < w.range) { if (!w.scope || Math.random() < .3) { if (shoot(a)) BOT.stats.shots++; } }
+      else if (brk && aimed) { if (pick) { if (a.cur < 0) pickaxe(a); } else if (w && !w.use && d < w.range) shoot(a); if (A.blk && !A.blk.p.alive) { BOT.stats.breaks++; if (A.blk.p.t === 'w') A.took = { p: A.blk.p, t: G.t }; A.blk = null; } }
       if (w && w.mag && s.mag <= 0) reload(a);
     }
     // Bewegen: Abstand je Waffe, seitlich ausweichen in weichen Bögen, springen, ducken
     if (A.st <= 0) { A.st = .45 + Math.random() * .9; A.sd = Math.random() < .5 ? -1 : 1; A.jmp = Math.random() < .2 + .12 * A.lv; A.crT = A.lv && d > 18 && Math.random() < .3 ? .7 : 0; }
-    const want = s && s.k === 'sg' ? 4.5 : s && s.k === 'smg' ? 10 : s && w && w.scope ? 45 : 18, high = a.y > b.y + 2.5 && a.on, k = brk ? (pick ? .8 : 0) : high ? 0 : d > want + 3 ? 1 : d < want - 4 ? -.7 : .15, ux = dx / (d || 1), uz = dz / (d || 1);
+    const want = s && s.k === 'sg' ? 4.5 : s && s.k === 'smg' ? 8 : s && w && w.scope ? 45 : A.lv >= 2 ? 10 : 16, high = a.y > b.y + 2.5 && a.on, k = brk ? (pick ? .8 : 0) : high ? 0 : d > want + 3 ? 1 : d < want - 4 ? -.7 : .15, ux = dx / (d || 1), uz = dz / (d || 1);
     let mx = ux * k - uz * A.sd * .85, mz = uz * k + ux * A.sd * .85; A.fx = lerp(A.fx ?? mx, mx, Math.min(1, dt * 5)); A.fz = lerp(A.fz ?? mz, mz, Math.min(1, dt * 5)); [mx, mz] = [A.fx, A.fz];
     if (Math.hypot(mx, mz) > .2) { const [sx, sz] = botSteer(a, A, mx, mz, dt, false); const m = Math.min(1, Math.hypot(mx, mz)); inp.mx = sx * m; inp.mz = sz * m; if (A.njump && a.ground) inp.jump = true; }
     inp.sprint = k === 1 && d > 28; if (A.jmp && a.ground && d < 30) { inp.jump = true; A.jmp = false; } if (A.crT > 0) { A.crT -= dt; inp.crouch = !inp.jump; }
     // Bauen und Editieren
     A.bc = (A.bc || 0) - dt; const boxed = inBox(a, A);
-    if (boxed) { still = true; A.box.t += dt; if (!vis && A.own && !A.peek && A.bc <= 0 && d < 45 && (A.box.n = (A.box.n || 0)) < (A.lv >= 3 ? 14 : 5)) { A.bc = A.lv >= 3 ? .22 : .5; if (Math.random() < BL.ed) { A.box.n++; const m = b.y > a.y + 1.6 ? 448 : 16; if (editWall(a, A.own, m)) { A.peek = { p: A.own, t: BL.pk * (.8 + Math.random() * .5) }; BOT.stats.peeks++; } } }
-      if (!A.peek && (A.box.t > 11 || (A.box.t > 5 && (a.hp + a.sh > 80 || A.box.n >= 5)))) { const c = A.box.c, q = World.pieces.get(World.key(...cellWall(c, dx, dz))); if (q && q.owner === a) editWall(a, q, 18); A.box = null; A.boxCd = G.t + 10; } }
-    if (!A.plan && A.bc <= 0 && hasMats(a) && !boxed) {
-      const hot = a.hitT && G.t - a.hitT < .6, low = a.hp + a.sh < 75, r = Math.random(); A.bc = A.lv >= 3 ? .1 : .25;
-      if (low && (hot || !vis) && r < BL.box && nearCenter(a) && a.ground && G.t > (A.boxCd || 0)) { botBox(a, A); A.bc = .6; }
-      else if (hot && r < L.build) { const yw = Math.atan2(-dx, -dz); BOT.stats.ramps++; botPlan(A, [() => botBuild(a, 'w', yw, 0), () => botBuild(a, 'r', yw, .2), () => botBuild(a, 'f', yw, -1.2)]); A.bc = .5 + (1 - L.build) * 1.5; }
-      else if (dy > 2.2 && (b.on || dy > 4) && d < 34 && r < L.build) { const yw = Math.atan2(-dx, -dz); BOT.stats.ramps++; botPlan(A, [() => { if (!botBuild(a, 'r', yw, .25)) { A.plan = null; A.bc = 1.2; } }, () => botBuild(a, 'w', yw, .1), () => { A.climb = .7; }]); A.climb = .7; A.bc = .2; }
-      else if (A.lv >= 3 && d < 16 && r < (A.lv === 4 ? .55 : .4) && a.ground) { const yw = Math.atan2(-dx, -dz), sd = Math.random() < .5 ? 1.57 : -1.57; BOT.stats.ramps++; // Edit-Parkour: Wand + Rampe hoch, oben 90 drehen, Wand vor dem Gegner, dann Fenster/Tür hineineditieren und durch
-        botPlan(A, [() => botBuild(a, 'w', yw, 0), () => botBuild(a, 'r', yw, .2), () => { A.climb = .55; }, () => botBuild(a, 'f', yw, -1.2), () => botBuild(a, 'w', yw + sd, 0), () => botBuild(a, 'r', yw + sd, .2), () => { const c = [Math.floor(a.x / T), Math.round(a.y / H), Math.floor(a.z / T)], q = World.pieces.get(World.key(...cellWall(c, dx, dz))); if (q && q.owner === a) { editWall(a, q, Math.random() < .5 ? 16 : 18); A.peek = { p: q, t: BL.pk }; BOT.stats.edits++; } }]); A.bc = .15; }
-      else if (vis && d < 9 && r < L.build * .35) { const yw = Math.atan2(-dx, -dz) + (Math.random() < .5 ? 1.57 : -1.57); botPlan(A, [() => botBuild(a, 'w', Math.atan2(-dx, -dz), 0), () => botBuild(a, 'r', yw, .2)]); A.bc = .8; } // 90 nach oben drehen
-    }
+    if (boxed) { still = true; A.box.t += dt; if (!vis && A.own && !A.peek && A.bc <= 0 && d < 45 && (A.box.n = (A.box.n || 0)) < 6 + A.lv * 6) { A.bc = BL.pe; if (Math.random() < BL.ed) { A.box.n++; botPeek(a, A, A.own, b); } }
+      if (!A.peek && (A.box.t > 14 || (A.box.t > 4 && a.hp + a.sh > 80 && A.box.n >= 3))) { const c = A.box.c, q = World.pieces.get(World.key(...cellWall(c, dx, dz))); if (q && q.owner === a) editWall(a, q, 18); A.box = null; A.boxCd = G.t + 6 - A.lv; } }
+    if (A.hold > 0) { A.hold -= dt; if (A.hold <= 0) A.hold = 0; }
+    if (!boxed && botPro(a, A, b, inp, dt, d, vis)) { A.lx = b.x; A.lz = b.z; stepActor(a, inp, dt); return; }
+    if (A.hold > 0 && a.y > b.y + 1) still = !vis ? still : true;
     if (A.climb > 0) { A.climb -= dt; inp.mx = ux; inp.mz = uz; inp.sprint = false; if (a.ground && A.climb < .5) inp.jump = true; }
     if (a.hp + a.sh < 70 && (!vis || boxed) && !A.plan) heal(a);
     A.lx = b.x; A.lz = b.z;
@@ -2031,11 +2080,11 @@ bot = function (a, dt) {
     if (gx !== null && !still) { const dx = gx - a.x, dz = gz - a.z, l = Math.hypot(dx, dz) || 1; if (l > 1) { const [sx, sz] = botSteer(a, A, dx / l, dz / l, dt, true); inp.mx = sx; inp.mz = sz; if (A.njump && a.ground) inp.jump = true; a.yaw += clamp(angDiff(Math.atan2(-sx, -sz), a.yaw), -6 * dt, 6 * dt); } a.pitch = lerp(a.pitch, 0, dt * 4); inp.sprint = l > 4; if (f && l < 14) inp.sprint = false; const s = held(a), w = s && WPN[s.k]; if (w && w.mag && s.mag < w.mag * .6) reload(a); }
     if (A.box && !inBox(a, A)) A.box = null;
   }
-  if (still) inp.mx = inp.mz = 0;
+  if (still || (A.peek && fight)) inp.mx = inp.mz = 0;
   // festgefahren: springen, ausweichen, zuletzt durchhacken
   if (Math.hypot(inp.mx, inp.mz) > .3) { A.pt2 = (A.pt2 || 0) + dt; if (A.pt2 > .5) { const mv = Math.hypot(a.x - (A.px || 0), a.z - (A.pz || 0)); A.pt2 = 0; A.px = a.x; A.pz = a.z; if (mv < .9) { A.stuck = (A.stuck || 0) + 1; inp.jump = true; if (A.stuck > 1) { A.side = -(A.side || 1); A.nv = 0; A.sd = -A.sd; } if (A.stuck > 3 && !fight) { A.smash = 1.6; A.stuck = 0; BOT.stats.stuck++; } } else A.stuck = 0; } }
   if (A.smash > 0 && !fight) { A.smash -= dt; a.cur = -1; pickaxe(a); }
-  else if (!fight && G.mode === 'br' && armed && a.mats[0] < 90) { A.hv = (A.hv || 0) - dt; if (A.hv <= 0) { A.hv = 1; const c = World.cellAt(Math.floor(a.x / T), Math.floor(a.z / T)); if (c) for (const o of c.o) if (o.mat === 0 && Math.hypot(o.x - a.x, o.z - a.z) < 2.6) { a.cur = -1; a.yaw = Math.atan2(-(o.x - a.x), -(o.z - a.z)); pickaxe(a); A.hv = .6; break; } } }
+  else if (!fight && G.mode === 'br' && armed && a.mats[0] < 120 + 60 * A.lv) { A.hv = (A.hv || 0) - dt; if (A.hv <= 0) { A.hv = 1; const c = World.cellAt(Math.floor(a.x / T), Math.floor(a.z / T)); if (c) for (const o of c.o) if (o.mat === 0 && Math.hypot(o.x - a.x, o.z - a.z) < 2.6) { a.cur = -1; a.yaw = Math.atan2(-(o.x - a.x), -(o.z - a.z)); pickaxe(a); A.hv = .6; break; } } }
   stepActor(a, inp, dt);
 };
 
@@ -2069,6 +2118,7 @@ player = function (a, dt) {
 function teamTick(dt) {
   for (const a of G.actors) {
     if (!a.alive || !a.down) continue; a.crouch = true;
+    if (a.net) { const r = a.rev, ok = r && r.by === G.me && G.me.alive && !G.me.down && Math.hypot(G.me.x - a.x, G.me.z - a.z) < 2.6 && !(In.fire || G.me.build || G.me.edit || Math.hypot(G.me.vx, G.me.vz) > 2.5); if (r && !ok) a.rev = null; else if (r) r.t += dt; if (!!a.rev !== !!a.rvS && typeof Duo === 'object' && Duo.on) { a.rvS = !!a.rev; Duo.ev(['rvs', a.rev ? 1 : 0]); } continue; }
     const r = a.rev; if (r) { const b = r.by, ok = b.alive && !b.down && Math.hypot(b.x - a.x, b.z - a.z) < 2.6 && !(b === G.me && (In.fire || b.build || b.edit || Math.hypot(b.vx, b.vz) > 2.5)); if (!ok) a.rev = null; else { r.t += dt; if (r.t >= 4.5) { a.down = false; a.rev = null; a.hp = 30; a.sh = 0; BOT.stats.revives++; Snd.play('heal', a.x, a.y, a.z); burst(a.x, a.y + 1, a.z, World.C.glow, 14, 4, .14, 1); if (a === G.me) UI.banner('Wiederbelebt'); else if (b === G.me) UI.toast(a.name + ' ist wieder dabei'); continue; } } }
     if (!a.rev) { a.hp -= dt * (G.zone && Math.hypot(a.x - G.zone.x, a.z - G.zone.z) > G.zone.r ? 6 : 2.5); if (a.hp <= 0) kill(a, a.downBy, 'bleed'); }
   }
@@ -2111,8 +2161,26 @@ function botHud() {
   const o = document.getElementById('ov'); if (!o || G.mode === 'menu' || !G.me) return; const x = o.getContext('2d'), W0 = innerWidth, H0 = innerHeight, me = G.me, u = clamp(Math.min(W0, H0) / 620, .62, 1.6);
   if (me.team !== undefined) for (const a of G.actors) { if (a === me || !a.alive || a.team !== me.team || a.ride) continue; const p = Gfx.project(a.x, a.y + a.h + .55, a.z); if (!p) continue; x.font = '700 ' + Math.round(13 * u) + 'px Outfit,sans-serif'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#33283f'; x.fillStyle = a.down ? '#ff8a7a' : '#8fe0f5'; const t = (a.down ? '✚ ' : '') + a.name; x.strokeText(t, p[0], p[1]); x.fillText(t, p[0], p[1]); const w = 54 * u; x.fillStyle = '#33283fcc'; x.fillRect(p[0] - w / 2 - 1, p[1] + 4, w + 2, 6 * u); x.fillStyle = a.down ? '#e5694e' : '#5fd0b4'; x.fillRect(p[0] - w / 2, p[1] + 5, w * clamp(a.hp / 100, 0, 1), 4 * u); if (a.sh > 0 && !a.down) { x.fillStyle = '#8fe0f5'; x.fillRect(p[0] - w / 2, p[1] + 5 + 4 * u, w * a.sh / 100, 2 * u); } }
   const rv = G.actors.find(a => a.alive && a.down && a.rev && (a === me || a.rev.by === me)); if (rv || me.down) { const k = rv ? rv.rev.t / 4.5 : 0, cx = W0 / 2, cy = H0 * .68, w = 220 * u; x.fillStyle = '#33283fcc'; x.fillRect(cx - w / 2 - 3, cy - 3, w + 6, 14 * u + 6); x.fillStyle = rv ? '#5fd0b4' : '#e5694e'; x.fillRect(cx - w / 2, cy, w * (rv ? k : clamp(me.hp / 100, 0, 1)), 14 * u); x.font = '800 ' + Math.round(15 * u) + 'px Outfit,sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#33283f'; x.fillStyle = '#fff1dc'; const t = rv ? (rv === me ? 'Du wirst wiederbelebt' : rv.name + ' wiederbeleben') + ' … ' + Math.max(0, 4.5 - rv.rev.t).toFixed(1) + ' s' : 'Niedergeschlagen – kriech zu deinem Partner'; x.strokeText(t, cx, cy - 8); x.fillText(t, cx, cy - 8); }
-  else { const m = downMate(me); if (m) { x.font = '800 ' + Math.round(15 * u) + 'px Outfit,sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#33283f'; x.fillStyle = '#fff1dc'; const t = 'Benutzen: ' + m.name + ' wiederbeleben'; x.strokeText(t, W0 / 2, H0 * .68); x.fillText(t, W0 / 2, H0 * .68); } }
+  else { const m = !Touch.on && downMate(me); if (m) { x.font = '800 ' + Math.round(15 * u) + 'px Outfit,sans-serif'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = '#33283f'; x.fillStyle = '#fff1dc'; const t = 'Benutzen: ' + m.name + ' wiederbeleben'; x.strokeText(t, W0 / 2, H0 * .68); x.fillText(t, W0 / 2, H0 * .68); } }
+  mateCard(x, me, u);
   const w = G.win; if (w) drawVictory(x, W0, H0, w);
+}
+// Kleine Partner-Anzeige links unter der eigenen Lebensleiste: Name, Leben, Schild, Zustand, Abstand
+function mateCard(x, me, u) {
+  if (me.team === undefined || G.mode !== 'br' || G.win) return; const L = G.actors.filter(q => q !== me && q.team === me.team); if (!L.length) return;
+  const ref = document.getElementById('info') || document.getElementById('bhp'), r = ref && ref.getBoundingClientRect(); if (!r || !r.width) return;
+  const w = Math.max(150, Math.min(210, r.width)), h = 38 * clamp(u, .9, 1.1), x0 = r.left, R = (a, b, c, d, e) => { x.beginPath(); if (x.roundRect) x.roundRect(a, b, c, d, Math.min(e, d / 2)); else x.rect(a, b, c, d); };
+  L.forEach((a, i) => {
+    const y0 = r.bottom + 6 + i * (h + 5), dead = !a.alive, dn = a.alive && a.down, k = clamp(u, .9, 1.1);
+    x.fillStyle = dn ? 'rgba(90,24,24,.82)' : 'rgba(16,20,30,.74)'; R(x0, y0, w, h, 9); x.fill(); x.strokeStyle = dn ? '#ff6b5a' : '#3ee0c8aa'; x.lineWidth = 1.5; x.stroke();
+    x.fillStyle = '#' + ((a.col >>> 0) & 0xffffff).toString(16).padStart(6, '0'); R(x0 + 7, y0 + 7, 6, h - 14, 3); x.fill();
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.font = '800 ' + Math.round(12.5 * k) + 'px Outfit,sans-serif'; x.fillStyle = dead ? '#9aa0aa' : '#fff';
+    let n = String(a.name || 'Partner').replace(/^Partner /, ''); while (x.measureText(n).width > w - 70 && n.length > 3) n = n.slice(0, -1); x.fillText(n, x0 + 19, y0 + 15 * k);
+    x.textAlign = 'right'; x.font = '700 ' + Math.round(11 * k) + 'px Outfit,sans-serif'; x.fillStyle = dn ? '#ffb3a8' : '#c9d3e0';
+    x.fillText(dead ? 'Raus' : dn ? (a.rev ? 'Wird belebt' : '✚ Am Boden') : Math.round(Math.hypot(a.x - me.x, a.z - me.z)) + ' m', x0 + w - 8, y0 + 15 * k);
+    const bx = x0 + 19, bw = w - 27, by = y0 + h - 15 * k; x.fillStyle = '#0008'; R(bx, by, bw, 7 * k, 3); x.fill();
+    if (!dead) { x.fillStyle = dn ? '#e5694e' : '#5fd06a'; R(bx, by, bw * clamp(a.hp / 100, 0, 1), 7 * k, 3); x.fill(); if (a.sh > 0 && !dn) { x.fillStyle = '#4fb4ff'; R(bx, by - 4 * k, bw * clamp(a.sh / 100, 0, 1), 3 * k, 2); x.fill(); } if (dn && a.rev) { x.fillStyle = '#5fd0b4'; R(bx, by, bw * clamp(a.rev.t / 4.5, 0, 1), 7 * k, 3); x.fill(); } }
+  });
 }
 function drawVictory(x, W0, H0, w) { // Siegesmoment: Blitz, Strahlen, Stempel "#1" mit Druckwelle, Buchstaben fallen einzeln ein, Goldglanz, Funken
   const t = w.t, s = Math.min(W0, H0) / 620 * (w.big ? 1 : .78), cx = W0 / 2, cy = H0 * (w.big ? .32 : .28), cl = q => clamp(q, 0, 1), eo = q => 1 - Math.pow(1 - cl(q), 3), back = q => { q = cl(q); const c = 2.2; return 1 + (c + 1) * Math.pow(q - 1, 3) + c * Math.pow(q - 1, 2); }, fade = t > w.T - .7 ? cl((w.T - t) / .7) : 1;
@@ -2639,7 +2707,7 @@ const Fx = { ev: [], hits: [],
 'use strict';
 const $ = i => document.getElementById(i), el = (t, p, ...k) => { const e = Object.assign(document.createElement(t), p || {}); e.append(...k); return e; };
 const coarse = matchMedia('(pointer:coarse)').matches;
-const DEF = { name: '', col: 0, cam: 0, hpbar: true, camd: 300, autoSprint: true, autoPick: true, autoSwitch: true, turbo: true, instant: true, editRel: false, editAuto: true, af: 2, afSr: true, simpleT: true, simple: false, tassist: 70, pfollow: 25, level: 1, bots: 19, rounds: 5, nums: true, shake: true, fps: false, glass: false, trans: 30, fov: 80, scale: 100, view: 1, shadow: true, sky: 1, grass: true, cap: 0, mode: 0, showFps: false, hud: 100, lowLat: !coarse, sx: 50, sy: 50, ads: 65, scope: 45, inv: false, px: 50, py: 45, pads: 60, pbuild: 200, pedit: 220, sbuild: 100, sedit: 100, tbuild: 100, tedit: 100, noPre: false, resetBuild: false, holdEdit: false, editHold: 10, dead: 10, curve: 1, vib: true, assist: 50, tsens: 50, tsize: 100, talpha: 85, vol: 60 };
+const DEF = { name: '', col: 0, cam: 0, hpbar: true, camd: 300, autoSprint: true, autoPick: true, autoSwitch: true, turbo: true, instant: true, editRel: false, editAuto: true, af: 2, afSr: true, simpleT: true, simple: false, tassist: 70, pfollow: 25, level: 3, bots: 19, rounds: 5, nums: true, shake: true, fps: false, glass: false, trans: 30, fov: 80, scale: 100, view: 1, shadow: true, sky: 1, grass: true, cap: 0, mode: 0, showFps: false, hud: 100, lowLat: !coarse, sx: 50, sy: 50, ads: 65, scope: 45, inv: false, px: 50, py: 45, pads: 60, pbuild: 200, pedit: 220, sbuild: 100, sedit: 100, tbuild: 100, tedit: 100, noPre: false, resetBuild: false, holdEdit: false, editHold: 10, dead: 10, curve: 1, vib: true, assist: 50, tsens: 50, tsize: 100, talpha: 85, vol: 60 };
 const KEYS = { fwd: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', jump: 'Space', crouch: 'ControlLeft', sprint: 'ShiftLeft', fire: 'Mouse0', aim: 'Mouse2', reload: 'KeyR', use: 'KeyE', pick: 'Digit1', s1: 'Digit2', s2: 'Digit3', s3: 'Digit4', s4: 'Digit5', s5: 'Digit6', wall: 'KeyQ', floor: 'KeyX', ramp: 'KeyC', roof: 'KeyV', half: 'KeyG', edit: 'KeyF', mat: 'KeyT', emote: 'KeyB', inv: 'Tab', clear: 'KeyN', view: 'KeyP' };
 const KN = { fwd: 'Vorwärts', back: 'Rückwärts', left: 'Links', right: 'Rechts', jump: 'Springen', crouch: 'Ducken', sprint: 'Sprinten', fire: 'Schießen / Bauen', aim: 'Zielen', reload: 'Nachladen / Rampe drehen', use: 'Benutzen', pick: 'Hacke', s1: 'Platz 1', s2: 'Platz 2', s3: 'Platz 3', s4: 'Platz 4', s5: 'Platz 5', wall: 'Wand', floor: 'Boden', ramp: 'Rampe', roof: 'Dach', half: 'Halbe Wand', edit: 'Bauteil bearbeiten', mat: 'Material wechseln', emote: 'Tanzrad (halten)', inv: 'Inventar', clear: 'Bauten löschen (Training)', view: 'Kamera wechseln' };
 const PADN = ['A / Kreuz', 'B / Kreis', 'X / Quadrat', 'Y / Dreieck', 'LB / L1', 'RB / R1', 'LT / L2', 'RT / R2', 'View / Share', 'Menü / Options', 'Linker Stick', 'Rechter Stick', 'Kreuz hoch', 'Kreuz runter', 'Kreuz links', 'Kreuz rechts', 'PS / Home', 'Touchpad'];
@@ -2647,7 +2715,7 @@ const PADS = ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', '', '', 'L3', 
 const PADK = { jump: 0, pbm: 1, reload: 2, pick: 3, prev: 4, next: 5, aim: 6, fire: 7, view: 8, edit: 10, crouch: 11, emote: 14, inv: 12, mat: 13, clear: -1, use: 15 }, PADB = { wall: 7, ramp: 6, floor: 5, roof: 4, half: 15 }, PADE = { sel: 5, reset: 7 }, PADM = { map: 17, mark: 0, zin: 4, zout: 7, close: 1 };
 const PN = { jump: 'Springen', pbm: 'Baumodus an/aus, Edit abbrechen', reload: 'Benutzen / Nachladen / Rampe drehen', pick: 'Hacke, im Baumodus zurück zur Waffe', prev: 'Waffe zurück', next: 'Waffe vor', aim: 'Zielen', fire: 'Schießen', view: 'Kamera wechseln', edit: 'Bauteil bearbeiten', crouch: 'Ducken', emote: 'Tanzrad (halten)', inv: 'Inventar', mat: 'Material wechseln', clear: 'Bauten löschen (Training)', use: 'Benutzen' }, BN = { wall: 'Wand', ramp: 'Rampe', floor: 'Boden', roof: 'Dach', half: 'Halbe Wand' }, EN = { sel: 'Felder wählen', reset: 'Zurücksetzen' }, MN = { map: 'Karte öffnen', mark: 'Markierung setzen', zin: 'Reinzoomen', zout: 'Rauszoomen', close: 'Karte schließen' };
 let store = {}; try { store = JSON.parse(localStorage.getItem('laternensturm') || '{}') || {}; } catch (e) { }
-const S = Object.assign({}, DEF, store.s); if (!S.real2) { S.sky = 1; S.real2 = 1; } const Keys = Object.assign({}, KEYS, store.k), PadK = Object.assign({}, PADK, store.p), PadB = Object.assign({}, PADB, store.b), PadE = Object.assign({}, PADE, store.e), PadM = Object.assign({}, PADM, store.m);
+const S = Object.assign({}, DEF, store.s); if (!S.real2) { S.sky = 1; S.real2 = 1; } if (!S.pro1) { if ((S.level | 0) < 3) S.level = 3; S.pro1 = 1; } const Keys = Object.assign({}, KEYS, store.k), PadK = Object.assign({}, PADK, store.p), PadB = Object.assign({}, PADB, store.b), PadE = Object.assign({}, PADE, store.e), PadM = Object.assign({}, PADM, store.m);
 if (store.s && store.v === 3 && PadK.edit === 11 && PadK.crouch === 10) { PadK.edit = 10; PadK.crouch = 11; }
 if (store.s && !(store.v >= 7)) { if (PadK.emote === 12) PadK.emote = 14; if (PadK.clear === 14) PadK.clear = -1; }
 if (store.s && !(store.v >= 6)) { S.fov = 82; if (S.scale === 85) S.scale = 100; }
@@ -2847,7 +2915,11 @@ function netPanel() { const p = $('netb'), say = t => el('p', { textContent: t }
   p.replaceChildren(el('div', { id: 'code', textContent: Net.code }), say(Net.foe ? 'Dein Gegner ist da: ' + Net.foe.n + (Net.auto ? '. Gleich geht es los.' : '') : Net.auto ? 'Suche einen Gegner. Wer als Nächstes auf „Schnelles Spiel“ tippt, spielt gegen dich.' : 'Warte auf deinen Freund …'), el('div', { className: 'maps' }, ...mapCards(Net.map, i => Net.setMap(i), !Net.host)), Net.host ? el('button', { className: 'btn p', textContent: 'Duell starten', disabled: !Net.foe, onclick: () => Net.start() }) : say('Der Gastgeber wählt die Karte und startet.')); }
 document.querySelectorAll('.back').forEach(b => b.onclick = () => UI.back()); $('pset').onclick = () => { tab(UI.tab || (Touch.on ? 'Touch' : 'Spiel')); UI.go('sett'); }; $('phud').onclick = () => Hed.open(); $('brgo').onclick = () => startBR(...landing); $('dgo').onclick = () => startDuel(dmap); $('pgo').onclick = () => UI.resume(); $('pex').onclick = $('eex').onclick = () => UI.menu(); $('ew').onclick = () => UI.show(null);
 $('eag').onclick = () => { if (G.mode === 'br') startBR(...landing); else if (G.mode === 'duel') startDuel(G.map); else Net.start(); };
-const full = () => { const d = document; try { if (d.fullscreenElement) d.exitFullscreen(); else { const p = d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } } catch (e) { } };
+const iosHelp = () => { let o = document.getElementById('iosfs'); if (!o) { const st = document.createElement('style'); st.textContent = '#iosfs{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#000a;padding:20px}#iosfs>div{max-width:420px;background:#141a26;border:1.5px solid #ffffff2a;border-radius:18px;padding:18px 20px;color:#fff;font:600 15px/1.45 Outfit,sans-serif}#iosfs b{font:800 19px Outfit,sans-serif;display:block;margin-bottom:8px}#iosfs ol{margin:8px 0 14px 18px;padding:0}#iosfs li{margin:6px 0}#iosfs button{width:100%;height:46px;border-radius:12px;border:0;background:#ffd45a;color:#1a1424;font:800 17px Outfit,sans-serif}'; document.head.append(st); o = el('div', { id: 'iosfs' }); o.innerHTML = '<div><b>Vollbild auf dem iPhone</b>Safari lässt Webseiten auf dem iPhone kein Vollbild öffnen. So startet das Spiel wie eine App ohne Leisten:<ol><li>Unten auf <b style="display:inline;font-size:inherit">Teilen</b> tippen (Quadrat mit Pfeil)</li><li><b style="display:inline;font-size:inherit">Zum Home-Bildschirm</b> wählen, dann <b style="display:inline;font-size:inherit">Hinzufügen</b></li><li>Das Spiel ab jetzt über das neue Symbol starten</li></ol><button type="button">Verstanden</button></div>'; o.addEventListener('click', e => { if (e.target === o || e.target.tagName === 'BUTTON') o.remove(); }); } document.body.append(o); };
+const full = () => { const d = document, de = d.documentElement, ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  if (!de.requestFullscreen && de.webkitRequestFullscreen && !d.webkitFullscreenElement) { try { de.webkitRequestFullscreen(); } catch (e) { } return; } if (d.webkitFullscreenElement && d.webkitExitFullscreen) { d.webkitExitFullscreen(); return; }
+  if (!de.requestFullscreen || (ios && !d.fullscreenElement && !de.webkitRequestFullscreen)) { if (app) UI.toast('Läuft schon im Vollbild'); else iosHelp(); return; }
+  try { if (d.fullscreenElement) d.exitFullscreen(); else { const p = d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); if (p && p.then) p.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } } catch (e) { } };
 function menuScene() { clearGame(); G.mode = 'menu'; if (World.kind !== 'lobby') World.loadLobby(); bigImg = null; const x = 0, z = 0, y = World.heroY; G.hero = mkActor({ ...meOpts(), x, z, y, floor: y, ground: true, yaw: 0, name: '', cur: 0, slots: [gun('ar', 2), null, null, null, null] }); G.me = null; }
 let mc = null; function menuCam(dt) { // Figur in der Mitte, im Spind und Shop rückt sie neben die Liste
   const h = G.hero, c = Gfx.cam, p = innerWidth < innerHeight, tb = LV.tab, gd = tb && LV.cat === 'glide', em = tb && LV.cat === 'emote', t = G.t * .12, w = p ? [0, gd ? 7.4 : 5.2, gd ? 3 : 1.75] : [tb ? (gd ? 2.6 : 1.45) : 0, gd ? 6.4 : em ? 4.4 : tb ? 3.6 : 4.3, gd ? 1.75 : 1.12]; if (!mc) mc = w.slice(); mc = mc.map((v, i) => lerp(v, w[i], Math.min(1, dt * 7))); const a = .12 + Math.sin(t) * .06; c.yaw = a; c.pitch = p ? -.3 : -.03; c.fov = 66; c.x = h.x + Math.sin(a) * mc[1] - Math.cos(a) * mc[0]; c.z = h.z + Math.cos(a) * mc[1] + Math.sin(a) * mc[0]; c.y = h.y + mc[2]; h.ground = !h.glide; h.yaw = a + Math.PI - (tb && !p ? .38 : .28) + Math.sin(t * 2) * .1; if (h.loopE) { if (!h.emote) { h.emote = h.loopE; h.emoteT = 0; } emoteTick(h, dt); } effects(dt); }
@@ -3353,12 +3425,13 @@ const Duo = (() => {
   }
   const byNid = i => i === -1 ? null : i === 0 && !D.host ? D.hostP : G.actors.find(q => q.nid === i && !q.duoP);
   const nidOf = a => a === G.me ? (D.host ? 0 : -1) : a.duoP ? (D.host ? -1 : 0) : a.nid;
-  const pack = a => { const s = held(a), r = v => Math.round(v * 10) / 10; return [r(a.x), r(a.y), r(a.z), r(a.yaw % TAU), r(a.pitch), r(a.vx), r(a.vz), (a.alive ? 1 : 0) | (a.ride ? 2 : 0) | (a.glide ? 4 : 0) | (a.chute === false ? 8 : 0) | (a.crouch ? 16 : 0) | (a.build || a.edit ? 32 : 0), Math.round(a.hp), Math.round(a.sh), s ? s.k : '']; };
-  const unpack = (a, s) => { if (!a || !Array.isArray(s)) return; a.buf = { x: +s[0] || 0, y: +s[1] || 0, z: +s[2] || 0, yaw: +s[3] || 0, pitch: +s[4] || 0, vx: +s[5] || 0, vz: +s[6] || 0, at: performance.now() }; const f = s[7] | 0; if (a !== G.me) { a.alive = !!(f & 1); a.ride = !!(f & 2); a.glide = !!(f & 4); a.chute = f & 8 ? false : true; a.crouch = !!(f & 16); a.build = f & 32 ? 'w' : null; a.hp = s[8]; a.sh = s[9]; const k = String(s[10] || ''); if (WPN[k]) { if (!a.slots[0] || a.slots[0].k !== k) a.slots[0] = gun(k); a.cur = 0; } else a.cur = -1; } };
+  const pack = a => { const s = held(a), r = v => Math.round(v * 10) / 10; return [r(a.x), r(a.y), r(a.z), r(a.yaw % TAU), r(a.pitch), r(a.vx), r(a.vz), (a.alive ? 1 : 0) | (a.ride ? 2 : 0) | (a.glide ? 4 : 0) | (a.chute === false ? 8 : 0) | (a.crouch ? 16 : 0) | (a.build || a.edit ? 32 : 0) | (a.down ? 64 : 0), Math.round(a.hp), Math.round(a.sh), s ? s.k : '']; };
+  const unpack = (a, s) => { if (!a || !Array.isArray(s)) return; a.buf = { x: +s[0] || 0, y: +s[1] || 0, z: +s[2] || 0, yaw: +s[3] || 0, pitch: +s[4] || 0, vx: +s[5] || 0, vz: +s[6] || 0, at: performance.now() }; const f = s[7] | 0; if (a !== G.me) { a.alive = !!(f & 1); a.ride = !!(f & 2); a.glide = !!(f & 4); a.chute = f & 8 ? false : true; a.crouch = !!(f & 16); a.build = f & 32 ? 'w' : null; const dn = !!(f & 64); if (a.down && !dn) { a.rev = null; if (f & 1) UI.toast(a.name + ' ist wieder dabei'); } a.down = dn; a.hp = s[8]; a.sh = s[9]; const k = String(s[10] || ''); if (WPN[k]) { if (!a.slots[0] || a.slots[0].k !== k) a.slots[0] = gun(k); a.cur = 0; } else a.cur = -1; } };
   D.netStep = (a, dt) => { const b = a.buf; if (!b) return; const ag = Math.min(.25, (performance.now() - b.at) / 1000), tx = b.x + b.vx * ag, tz = b.z + b.vz * ag, k = Math.min(1, dt * 12); if (Math.hypot(tx - a.x, tz - a.z) > 10 || Math.abs(b.y - a.y) > 10) { a.x = tx; a.z = tz; a.y = b.y; } a.x = lerp(a.x, tx, k); a.z = lerp(a.z, tz, k); a.y = lerp(a.y, b.y, k); a.yaw += angDiff(b.yaw, a.yaw) * k; a.pitch = lerp(a.pitch, b.pitch, k); a.vx = b.vx; a.vz = b.vz; a.h = lerp(a.h, a.crouch ? CRO : HGT, k); a.spd = Math.hypot(b.vx, b.vz); a.ph += a.spd * dt * 1.75; a.ground = !a.glide && !a.ride; };
   D.tick = dt => { if (!D.on || !D.conn) return; if (G.mode !== 'br') { D.on = false; return; } D.sendT -= dt; D.snapT -= dt;
     if (D.host && D.snapT <= 0) { D.snapT = .1; const Z = G.zone, L = G.actors.filter(q => q !== D.guest).map(q => [q.nid, ...pack(q)]); send({ t: 's', a: L, z: Z ? [Z.x, Z.z, Z.r, Z.nx, Z.nz, Z.nr, Z.st, Z.t, Z.ph, Z.dmg].map(v => Math.round(v * 10) / 10) : null }); }
-    if (!D.host && D.sendT <= 0) { D.sendT = .05; send({ t: 'p', s: pack(G.me) }); } };
+    if (!D.host && D.sendT <= 0) { D.sendT = .05; send({ t: 'p', s: pack(G.me) }); }
+    if (!G.me.alive && !G.over && !G.win && D.mate !== undefined) { const p = D.host ? D.guest : D.hostP; if (p && !p.alive) { G.over = true; const left = new Set(G.actors.filter(q => q.alive).map(q => q.team ?? q)).size; G.me.place = left + 1; UI.end(false, G.me.place); } } };
   function onMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'hi') { D.mate = { n: String(m.p && m.p.n || 'Freund').slice(0, 16), sk: clamp(m.p.sk | 0, 0, SKINS.length - 1), col: m.p.col | 0 }; D.state = 'lobby'; Party.render(); return; }
@@ -3378,11 +3451,13 @@ const Duo = (() => {
       case 'o': { const o = World.objs[e[1] | 0]; if (o && o.alive) World.damageObj(o, +e[2] || 0); break; }
       case 'f': { const a = byNid(e[1]) || who; if (!a) break; const k = String(e[2]); if (!WPN[k]) break; a.recoil = 1; tracer(muzzle(a), [+e[3], +e[4], +e[5]], k); Snd.play(k, a.x, a.y, a.z); break; }
       case 'c': { const c = World.chests[e[1] | 0]; if (c && !c.open) finishChest(c, byNid(e[2]) || who); break; }
-      case 'hb': if (D.host) { const t = byNid(e[1]); if (t && t.alive) hurt(t, +e[2] || 0, D.guest, !!e[3]); } break;
+      case 'hb': if (D.host) { const t = byNid(e[1]); if (t && t.alive) { D.applying = false; try { hurt(t, +e[2] || 0, D.guest, !!e[3]); } finally { D.applying = true; } } } break;
       case 'h': if (!D.host && G.me.alive) hurt(G.me, +e[1] || 0, byNid(e[3]) || null, !!e[2], e[4] || undefined); break;
       case 'kf': UI.feed(e[1] || null, e[2], e[3] || null, !!e[4]); break;
       case 'kc': G.me.kills++; earn(COIN.kill); coinPop(COIN.kill, 'Kill'); Snd.play('elim'); break;
-      case 'dead': if (D.host && D.guest.alive) { D.guest.alive = false; burst(D.guest.x, D.guest.y + 1.2, D.guest.z, hex(D.guest.col), 16, 7, .22, .7); checkWin(); } break;
+      case 'dead': if (D.host && D.guest && D.guest.alive) { D.guest.down = true; D.applying = false; try { kill(D.guest, D.guest.downBy || null, 'bleed'); } finally { D.applying = true; } } break;
+      case 'rvs': if (G.me.alive && G.me.down) G.me.rev = e[1] ? { by: who, t: G.me.rev && G.me.rev.by === who ? G.me.rev.t : 0 } : null; break;
+      case 'bye': if (G.me.alive) { G.me.down = true; D.applying = false; try { kill(G.me, G.me.downBy || null, 'bleed'); } finally { D.applying = true; } } break;
       case 'win': if (!D.host) victory(true); break;
       case 'mk': Mark.mate = e[1] === null ? null : { x: +e[1], z: +e[2] }; if (Mark.mate) UI.toast((D.mate ? D.mate.n : 'Partner') + ' hat markiert'); break;
     }
@@ -3401,7 +3476,7 @@ const Duo = (() => {
     g('hurt', o => function (a, d, from, head, k) {
       if (D.on && !D.applying) { if (D.host && a === D.guest) { if (!a.alive) return; D.ev(['h', Math.max(1, Math.round(d)), head ? 1 : 0, from ? nidOf(from) : -2, k || '']); if (from === G.me) showHit(a, d, head); return; } if (!D.host && a.net && a !== G.me) { if (!a.alive || a.duoP) return; D.ev(['hb', a.nid, d, head ? 1 : 0]); if (from === G.me) showHit(a, Math.round(d), head); return; } }
       return o.apply(this, arguments); });
-    g('kill', o => function (a, from, k) { const r = o.apply(this, arguments); if (D.on && D.host && !D.applying) { D.ev(['kf', from && from !== a ? from.name : null, a.name, k === 'storm' ? 'im Sturm erloschen' : null, from === D.guest || a === D.guest ? 1 : 0]); if (from === D.guest && a !== D.guest) D.ev(['kc']); } if (D.on && !D.host && a === G.me) D.ev(['dead']); return r; });
+    g('kill', o => function (a, from, k) { const r = o.apply(this, arguments); if (D.on && D.host && !D.applying && !a.alive) { D.ev(['kf', from && from !== a ? from.name : null, a.name, k === 'storm' ? 'im Sturm erloschen' : null, from === D.guest || a === D.guest ? 1 : 0]); if (from === D.guest && a !== D.guest) D.ev(['kc']); } if (D.on && !D.host && a === G.me && !a.alive) D.ev(['dead']); if (D.on && !D.applying && a.duoP && !a.alive) D.ev(['bye']); return r; });
     g('checkWin', o => function () { if (D.on && !D.host) return; return o.apply(this, arguments); });
     g('tickZone', o => function (dt) { if (D.on && !D.host) return; return o.apply(this, arguments); });
     g('victory', o => function (big) { if (D.on && D.host && !D.applying) D.ev(['win']); return o.apply(this, arguments); });
@@ -3438,6 +3513,16 @@ const Party = (() => {
   function open() { if (!sec) { const st = document.createElement('style'); st.textContent = css; document.head.append(st); sec = E('section', { id: 'party', className: 'scr pan' }); document.body.append(sec); } UI.go('party'); render(); }
   addEventListener('load', () => { try { MODES.push(['party', 'Party mit Freunden', 'Freunde einladen, Duo Battle Royale online', () => open()]); } catch (e) { } });
   return { open, render };
+})();
+
+// ---- Wiederbeleben-Knopf (Touch): erscheint neben dem niedergeschlagenen Partner
+(() => {
+  let rb = null;
+  const mk = () => { const st = document.createElement('style'); st.textContent = `#revb{position:fixed;left:50%;bottom:calc(34% + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:10px;padding:12px 22px;border-radius:18px;border:2px solid #7dffd9;background:#0f2a26e6;color:#fff;font:800 18px/1.1 Outfit,sans-serif;letter-spacing:.02em;pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent;box-shadow:0 0 22px #3ee0c866}#revb i{font-style:normal;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#3ee0c8;color:#0b1a18;font-size:24px}#revb.on{border-color:#ffd45a;background:#2a2410e6}`; document.head.append(st);
+    rb = document.createElement('button'); rb.id = 'revb'; rb.type = 'button'; rb.innerHTML = '<i>✚</i><span></span>'; document.body.append(rb);
+    rb.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); const me = G.me, m = me && downMate(me); if (!m) return; if (m.rev && m.rev.by === me) return; m.rev = { by: me, t: 0 }; In.fire = false; Snd.play('click'); }); };
+  const tick = () => { requestAnimationFrame(tick); try { const me = G.me, m = me && G.mode === 'br' && me.alive && !me.down && !UI.open && typeof downMate === 'function' ? downMate(me) : null, show = !!m && (Touch.on || !Pad.active); if (!rb) { if (!show) return; mk(); } rb.style.display = show ? 'flex' : 'none'; if (show) { const on = m.rev && m.rev.by === me; rb.classList.toggle('on', !!on); const t = on ? 'Stillhalten … ' + Math.max(0, 4.5 - m.rev.t).toFixed(1) + ' s' : String(m.name).replace(/^Partner /, '') + ' wiederbeleben'; if (rb.lastChild.textContent !== t) rb.lastChild.textContent = t; } } catch (e) { } };
+  addEventListener('load', () => requestAnimationFrame(tick));
 })();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));</script></body></html>
