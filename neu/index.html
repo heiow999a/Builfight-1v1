@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0f16">
+<meta name="theme-color" content="#0b0f16"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
 <title>Buildfight 2</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f16; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -51,7 +51,7 @@
   #dmgdir { position: fixed; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .3s; } #dmgdir::before { content: ""; position: absolute; left: 95px; top: 0; border: 15px solid transparent; border-bottom: 26px solid #ff4a3add; }
   body.instorm #app { filter: saturate(.6) hue-rotate(25deg) brightness(.85); }
   body.scoped #app { filter: none; } #scope { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 4; background: radial-gradient(circle at center, transparent 0 32vh, #000 32.5vh); } body.scoped #scope { display: block; } body.scoped #cross { width: 400px; height: 400px; margin: -200px; } body.scoped #cross::before { left: 199px; height: 400px; top: 0; width: 1px; } body.scoped #cross::after { top: 199px; width: 400px; left: 0; height: 1px; }
-  #toast { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 6; background: #0d1320d8; border-radius: 12px; padding: 8px 16px; opacity: 0; transition: opacity .2s; pointer-events: none; } #toast.on { opacity: 1; }
+  #toast { position: fixed; left: 50%; top: 24%; transform: translateX(-50%); z-index: 60; background: #0d1320d8; border-radius: 12px; padding: 8px 16px; opacity: 0; transition: opacity .2s; pointer-events: none; } #toast.on { opacity: 1; }
   #usehint { position: fixed; left: 50%; top: 60%; transform: translateX(-50%); z-index: 4; text-shadow: 0 1px 3px #000; pointer-events: none; } body.touch #usehint { display: none; }
   .num { position: fixed; z-index: 6; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 2px 3px #000; pointer-events: none; animation: up .7s ease-out forwards; } .num.head { color: #ffd45a; font-size: 22px; }
   .coinpop { position: fixed; left: 50%; top: 34%; transform: translateX(-50%); z-index: 6; color: #ffd45a; font-weight: 900; font-size: 20px; text-shadow: 0 2px 4px #000; animation: up 1.2s ease-out forwards; pointer-events: none; }
@@ -74,11 +74,40 @@
   #dropbtn { width: 84px; height: 84px; bottom: 120px; right: calc(max(14px, env(safe-area-inset-right)) + 10px); background: #3a5a9ad8; border-color: #9cc4ff; display: none !important; } body.inbus #dropbtn, body.falling #dropbtn { display: grid !important; }
   body.inbus .tb:not(#dropbtn), body.falling .tb:not(#dropbtn) { display: none !important; }
   .bp { width: 50px; height: 50px; display: none !important; } body.building .bp { display: grid !important; }
-  #b_pW { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); } #b_pF { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pR { bottom: 210px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pC { bottom: 150px; right: calc(max(14px, env(safe-area-inset-right)) + 172px); } #b_mat { bottom: 330px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); }
+  #b_pW { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 100px); } #b_pF { bottom: 270px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pR { bottom: 210px; right: calc(max(14px, env(safe-area-inset-right)) + 160px); } #b_pC { bottom: 150px; right: calc(max(14px, env(safe-area-inset-right)) + 172px); } #b_mat { bottom: 40px; right: calc(max(14px, env(safe-area-inset-right)) + 178px); }
   body.building #b_fire { background: #2a5a9ab8; border-color: #9cc4ff; } body.building #b_fire::after { content: "BAUEN"; position: absolute; } body.building #b_fire span { visibility: hidden; }
   .be { display: none !important; } body.editing .be { display: grid !important; } body.editing #b_fire, body.editing #b_jump { display: none !important; }
   #b_editdone { width: 76px; height: 76px; bottom: 110px; background: #2a6a3ad0; border-color: #7be07a; } #b_editreset { width: 60px; height: 60px; bottom: 200px; right: calc(max(14px, env(safe-area-inset-right)) + 10px); }
   #slots .slot { touch-action: none; }
+  .tb { transform: scale(var(--bs, 1)); opacity: var(--bo, .85); } .tb.on { opacity: 1; }
+  .mbtns .btn { flex: 1; white-space: nowrap; }
+  .cbtn { cursor: pointer; font-size: 15px; padding: 3px 10px; } #mini { cursor: pointer; }
+  /* Overlays */
+  .ov { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: #05080dcc; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .ov.show { display: grid; }
+  .panel { background: #111826f2; border: 1px solid #ffffff1c; border-radius: 18px; padding: 16px 18px; width: min(680px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+  .panel.small { width: min(360px, 92vw); align-items: stretch; } .panel.side { width: min(560px, 60vw); justify-self: end; height: 92vh; }
+  .panel h2 { margin: 0; font-size: 20px; letter-spacing: .03em; } .panel p, .panel ol { margin: 0; color: #cfd6e0; font-weight: 500; } .panel li { margin: 4px 0; }
+  .phead { display: flex; align-items: center; gap: 10px; } .phead h2 { flex: 1; } #l_coins { color: #ffd45a; }
+  .btn.big { font-size: 17px; padding: 12px; } .btn.warn { background: #5a1f1f; border-color: #ff8a7a55; }
+  .tabs { display: flex; gap: 6px; } .tabs .btn { flex: 1; padding: 8px 6px; }
+  #s_body { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
+  .srow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 4px; border-bottom: 1px solid #ffffff0f; } .srow small { display: block; color: #8b96a6; font-size: 11px; font-weight: 500; }
+  .sctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } .rv { min-width: 34px; text-align: right; font-size: 12px; color: #ffd45a; }
+  .sctl input[type=range] { width: 150px; } #admcode { width: 90px; background: #0b0f16; color: #fff; border: 1px solid #ffffff33; border-radius: 10px; padding: 8px; font: inherit; }
+  .note { color: #8b96a6; font-size: 12px; font-weight: 500; padding: 8px 4px; }
+  #l_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; overflow-y: auto; }
+  .card { background: #1a2232; border: 2px solid #ffffff14; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; } .card i { height: 34px; border-radius: 8px; } .card span { font-size: 12px; color: #ffd45a; } .card.eq { border-color: #7be07a; } .card.eq span { color: #7be07a; } .card.sel { border-color: #ffd45a; }
+  body.inlocker #menu { visibility: hidden; }
+  #locker { place-items: stretch; background: linear-gradient(90deg, #05080d22, #05080dcc 45%); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  #bigmap { grid-template-columns: auto auto; justify-content: center; gap: 10px; } #bmc { border-radius: 14px; border: 2px solid #ffffff33; touch-action: none; }
+  .bmside { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 96px; } .bmside b { text-align: center; } .bmside small { color: #8b96a6; font-weight: 500; font-size: 11px; }
+  /* Tasten anordnen */
+  #laybar { position: fixed; z-index: 45; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: none; gap: 8px; align-items: center; background: #111826f2; border-radius: 14px; padding: 6px 10px; border: 1px solid #ffffff22; }
+  body.layout #laybar { display: flex; } body.layout .tb { display: grid !important; outline: 2px dashed #ffd45a; cursor: move; } body.layout #stick { display: block; }
+  body.layout #menu { display: none !important; }
+  /* Controller: Touch-Tasten ausblenden */
+  body.pad:not(.layout) .tb, body.pad #stick { display: none !important; }
 </style>
 </head>
 <body>
@@ -93,8 +122,7 @@
     <div class="row"><button class="btn" id="skl">◀</button><div id="skinname"></div><button class="btn" id="skr">▶</button></div>
     <div class="lbl">Bots im Spiel: <span id="botsv"></span></div>
     <input type="range" id="botsr" min="1" max="99">
-    <div class="lbl">Grafik</div>
-    <div class="row"><button class="btn q" data-q="niedrig">Niedrig</button><button class="btn q" data-q="mittel">Mittel</button><button class="btn q" data-q="hoch">Hoch</button></div>
+    <div class="row mbtns"><button class="btn" id="m_lock">🎒 Spind</button><button class="btn" id="m_set">⚙ Einstellungen</button><button class="btn" id="m_full">⛶ Vollbild</button></div>
     <button id="play">SPIELEN</button>
   </div>
 </div>
@@ -102,8 +130,8 @@
 
 <div id="hurt"></div><div id="dmgdir"></div><div id="scope"></div>
 <div id="cross" class="hud"></div><div id="hitm"></div>
-<div id="topl" class="hud"><canvas id="mini" width="130" height="130"></canvas><div id="info"><span class="chip" id="stormt"></span><span class="chip" id="fps"></span></div></div>
-<div id="topr" class="hud"><span class="chip">👥 <b id="alive"></b></span><span class="chip">💀 <b id="kills"></b></span><span class="chip">🪙 <b id="coins"></b></span></div>
+<div id="topl" class="hud"><canvas id="mini" data-b="map" width="130" height="130"></canvas><div id="info"><span class="chip" id="stormt"></span><span class="chip" id="fps"></span><span class="chip" id="markd" style="display:none"></span></div></div>
+<div id="topr" class="hud"><span class="chip">👥 <b id="alive"></b></span><span class="chip">💀 <b id="kills"></b></span><span class="chip">🪙 <b id="coins"></b></span><span class="chip cbtn" data-b="map">🗺</span><span class="chip cbtn" data-b="pause">⚙</span></div>
 <div id="feed" class="hud"></div>
 <div id="mats" class="hud"><div>Holz <b id="m_wood">0</b></div><div>Stein <b id="m_stone">0</b></div><div>Metall <b id="m_metal">0</b></div></div>
 <div id="bars" class="hud"><div class="bar"><i id="shb" style="width:0"></i><span id="sht">0</span></div><div class="bar"><i id="hpb" style="width:100%"></i><span id="hpt">100</span></div></div>
@@ -127,10 +155,20 @@
 <div class="tb ui bp" id="b_mat" data-b="mat">MAT.</div>
 <div class="tb r ui be" id="b_editdone" data-b="editdone">FERTIG</div>
 <div class="tb ui be" id="b_editreset" data-b="editreset">RESET</div>
+<!-- Overlays -->
+<div class="ov" id="pause"><div class="panel small"><h2>Pause</h2><button class="btn big" id="p_go">Weiter</button><button class="btn big" id="p_map">🗺 Karte</button><button class="btn big" id="p_set">⚙ Einstellungen</button><button class="btn big" id="p_full">⛶ Vollbild</button><button class="btn big warn" id="p_quit">Spiel verlassen</button></div></div>
+<div class="ov" id="set"><div class="panel"><div class="phead"><h2>Einstellungen</h2><button class="btn" id="s_close">✕ Fertig</button></div>
+  <div class="tabs"><button class="btn tab" data-t="allg">Allgemein</button><button class="btn tab" data-t="steu">Steuerung</button><button class="btn tab" data-t="pad">Controller</button><button class="btn tab" data-t="adm">Admin</button></div>
+  <div id="s_body"></div></div></div>
+<div class="ov" id="locker"><div class="panel side"><div class="phead"><h2>Spind</h2><span id="l_coins"></span><button class="btn" id="l_close">✕</button></div>
+  <div class="tabs"><button class="btn tab" data-t="skin">Skins</button><button class="btn tab" data-t="glide">Gleiter</button></div><div id="l_grid"></div></div></div>
+<div class="ov" id="bigmap"><canvas id="bmc"></canvas><div class="bmside"><button class="btn" id="bm_close">✕</button><button class="btn" id="bm_in">＋</button><b id="bmz"></b><button class="btn" id="bm_out">－</button><button class="btn" id="bm_clr">📍✕</button><small>Tippen: Markierung setzen</small></div></div>
+<div class="ov" id="iosfs"><div class="panel small"><h2>Vollbild auf dem iPhone</h2><p>Safari erlaubt auf dem iPhone kein echtes Vollbild. So geht’s trotzdem:</p><ol><li>Unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>Zum Home-Bildschirm</b> wählen</li><li>Das Spiel über das neue Symbol starten – dann läuft es ohne Leisten</li></ol><button class="btn big" id="iosok">Verstanden</button></div></div>
+<div id="laybar"><b>Tasten verschieben</b><button class="btn" id="lay_reset">Zurücksetzen</button><button class="btn sel" id="lay_ok">Fertig</button></div>
 <script>
   const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
   addEventListener('error', e => showErr(e.message || e.error)); addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
 </script>
-<script type="module" src="lib/game.js?v=3"></script>
+<script type="module" src="lib/game.js?v=5"></script>
 </body>
 </html>
