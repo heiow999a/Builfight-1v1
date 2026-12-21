@@ -60,6 +60,12 @@
   <div class="b" data-b="sprint">RENNEN</div>
 </div>
 <div class="b ui" id="fireL" data-b="fire">FEUER</div>
+<script>
+  const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="text-align:center;max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
+  addEventListener('error', e => showErr(e.message || e.error));
+  addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
+  try { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) showErr('Dieses Gerät oder dieser Browser unterstützt kein WebGL.'); } catch (e) { }
+</script>
 <script type="module" src="lib/game.js"></script>
 </body>
 </html>
