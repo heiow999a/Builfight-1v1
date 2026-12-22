@@ -61,7 +61,8 @@ func takt(dt: float) -> void:
 			_alt = s
 			if t >= WARTE:
 				phase = "einstieg"; t = 0; sp.ton.motor(.45); var i := 0
-				klappe.rotation.x = OFFEN; voll = -1.0; var alle: Array = gaeste.duplicate(); for id: int in sp.akt: if not sp.akt[id].bot: alle.append(id)
+				klappe.rotation.x = OFFEN; voll = -1.0; var alle: Array = []; for g in gaeste: alle.append(g)
+				for id: int in sp.akt: if not sp.akt[id].bot: alle.append(id)
 				alle.sort_custom(func(p: Variant, q: Variant) -> bool: return _ort(p).z < _ort(q).z) # wer näher steht, geht zuerst
 				for k: Variant in alle: # Weg: Startplatz, Rampenfuß, Kante, Sitzplatz im Laderaum
 					var bahn: float = [-.95, .95, 0.0][i % 3]; var weg: Array[Vector3] = [_ort(k), ORT + Vector3(bahn, .02, 1.6), ORT + Vector3(bahn, .02, .75), ORT + Vector3(bahn, 1.86, -6.0), ORT + Vector3(bahn * 1.15, 1.86, -19.0 + (i / 3) * 1.7)]; start[k] = [weg, (i / 3) * .42 + (i % 3) * .14]; i += 1

@@ -213,7 +213,8 @@ func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Contr
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	G.args["auftakt"] = "1"; Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 31); var pr: Spiel = m.spiel; var ph := ""
 	while pr.auftakt.phase != "spiel" and pr.t < 90:
-		if pr.auftakt.phase != ph and not pr.auftakt.gesprungen: ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
+		if pr.auftakt.phase == "einstieg" and pr.auftakt.voll > 0 and ph != "voll": ph = "voll"; print("EINSTIEG alle drin t=%.1f, Spieler im Laderaum=%s, Teilnehmer=%d" % [pr.auftakt.t, pr.ich.global_position.distance_to(pr.auftakt.flieger.global_position) < 9.0, pr.auftakt.start.size()])
+		if pr.auftakt.phase != ph and ph != "voll" and not pr.auftakt.gesprungen or ph == "voll" and pr.auftakt.phase == "flug": ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
 		if ph == "flug" and pr.auftakt.fortschritt() > .4 and not pr.auftakt.gesprungen: m.hud._tat("sprung", true)
 		if pr.ich.modus != ph and pr.auftakt.gesprungen and pr.ich.modus != "fall" and ph != "x": print("  Modus ", pr.ich.modus, " t=%.1f y=%.1f über Grund %.1f" % [pr.t, pr.ich.global_position.y, pr.ich.global_position.y - m.welt.hoch(pr.ich.global_position.x, pr.ich.global_position.z)]); ph = pr.ich.modus
 		pass
