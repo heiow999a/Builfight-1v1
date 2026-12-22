@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, shadows_disabled;
+render_mode cull_disabled;
 // Kurzes Wiesengras: ein Netz für alle Büschel, INSTANCE_CUSTOM.xy wählt das Bild, .z die Wuchshöhe. Wind, weiches Ausblenden am Rand
 uniform sampler2D c : source_color, repeat_disable, filter_linear_mipmap; uniform float weit = 40.; uniform vec3 pos;
 varying float h; varying float fern;

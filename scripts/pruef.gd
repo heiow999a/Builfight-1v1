@@ -362,7 +362,7 @@ func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
 	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(384, 384); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
 	for q: Array in [[Vector3(-32, 28, 0), 1.7, Color(1, .95, .86)], [Vector3(-10, 200, 0), 1.3, Color(.55, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
 	var c := Camera3D.new(); c.fov = 28; sv.add_child(c); c.make_current()
-	for i in 21:
+	for i in 25:
 		var f := Soldat.new(Color.WHITE, "s%02d" % i if i else ""); sv.add_child(f); f.nimm(""); f.waffe.visible = false; f.rotation.y = PI - .42; f.tanze("t04")
 		for z in 8: f._hist = 0; f._takt = 0; f.schritt(.05)
 		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)

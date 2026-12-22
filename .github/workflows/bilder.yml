@@ -2,7 +2,7 @@ name: Bilder
 on:
   push:
     branches: [godot-8]
-    paths: ['scripts/**', 'shaders/**', 'tex/**', 'modelle/**', 'project.godot', '.github/workflows/bilder.yml', 'pruef.txt']
+    paths: ["pruef.txt"]
 permissions:
   contents: write
 concurrency: { group: b8, cancel-in-progress: true }
