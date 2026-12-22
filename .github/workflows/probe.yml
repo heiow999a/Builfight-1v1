@@ -11,16 +11,11 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
+      T: "worn_plaster_wall damaged_plaster worn_cracked_plaster red_brick_plaster_patch_02 plaster_brick_01 rough_plaster_brick_02 rough_plaster_brick_04 broken_brick_wall wall_bricks_plaster rough_plaster_broken plastered_wall_04 worn_mossy_plasterwall red_brick_03 worn_brick_wall mixed_brick_wall factory_brick rusty_corrugated_iron worn_corrugated_iron corrugated_iron corrugated_iron_02 corrugated_iron_03 box_profile_metal_sheet rusty_metal_04 rusty_metal_05 green_metal_rust cracked_concrete cracked_concrete_02 concrete_floor_damaged_01 damaged_concrete_floor concrete_wall_008 concrete_wall_003 asphalt_02 asphalt_04 asphalt_05 worn_asphalt aerial_asphalt_01 roof_tiles_14 clay_roof_tiles_02 clay_roof_tiles_03 roof_09 ceramic_roof_01 weathered_planks weathered_brown_planks worn_planks wood_planks_grey old_planks_02 brown_planks_03 old_wooden_floor_01 old_wooden_floor_02 wood_floor_worn raw_plank_wall wood_table_worn grass_path_2 grass_path_3 sparse_grass aerial_grass_rock forrest_ground_01 leafy_grass withered_grass grass_ground dirt gravelly_sand stony_dirt_path brown_mud_03 rocky_trail forest_ground_04 dirt_floor gravel_road rock_face_03 pine_bark bark_brown_02 denim_fabric_04 concrete_debris fir_tree_01 fir_sapling fir_sapling_medium pine_tree_01 pine_sapling_medium pine_sapling_small tree_small_02 island_tree_01 island_tree_02 island_tree_03 jacaranda_tree shrub_01 shrub_02 shrub_03 shrub_04 grass_medium_01 grass_medium_02 grass_bermuda_01 weed_plant_02 nettle_plant searsia_lucida searsia_burchellii wild_rooibos_bush concrete_road_barrier concrete_road_barrier_02 modular_chainlink_fence modular_electricity_poles kloppenheim_06_puresky kloofendal_overcast_puresky kloofendal_48d_partly_cloudy_puresky kloppenheim_01_puresky table_mountain_2_puresky overcast_soil_puresky wasteland_clouds_puresky hilly_terrain_01_puresky"
     steps:
       - run: |
-          mkdir out && cd out
-          UA="SturmfrontBuild/1.0 (github.com/heiow999a)"
-          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=models" -o models.json || true
-          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=textures" -o textures.json || true
-          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=hdris" -o hdris.json || true
-          gh api repos/godotengine/webrtc-native/releases --jq '.[]|[.tag_name,(.assets[].name)]|@tsv' > webrtc.txt || true
-          gh api repos/godotengine/godot/releases --jq '.[]|.tag_name' > godot.txt || true
-          ls $ANDROID_HOME/build-tools > sdk.txt; ls $ANDROID_HOME/platforms >> sdk.txt; java -version 2>> sdk.txt; google-chrome --version >> sdk.txt
-          cp $(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar .
+          mkdir out && cd out && mkdir t
+          for a in $T; do echo "https://cdn.polyhaven.com/asset_img/thumbs/$a.png?width=200&height=200|$a"; done | xargs -P 12 -I{} sh -c 'x="{}"; curl -sfL -A "SturmfrontBuild/1.0" "${x%%|*}" -o "t/${x##*|}.png" || echo "fehlt ${x##*|}"'
+          for a in rusty_corrugated_iron fir_sapling grass_medium_01 pine_tree_01; do curl -sL -A SturmfrontBuild/1.0 https://api.polyhaven.com/files/$a -o files_$a.json; done
           git init -q -b godot-out . && git config user.name build && git config user.email build@users.noreply.github.com
           git add -A && git commit -qm "Probelauf" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-out
