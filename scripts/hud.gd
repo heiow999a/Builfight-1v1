@@ -1,7 +1,7 @@
 class_name Hud
 extends Control
 # Anzeige und Touch-Steuerung. Alles in einer Zeichenfläche mit festen Plätzen, nichts überlappt.
-var sp: Spiel; var karte: TextureRect; var f: Font; var tf: Font; var tips: Array = []; var hin := ""; var hin_t := 0.0; var plus_: Array = []; var tz := 0.0; var tz_kopf := false; var schadenszahl := 0.0; var rot := 0.0; var rot_w := 0.0; var knoepfe := {}; var gedr := {}; var stick := -1; var stick_0 := Vector2.ZERO; var stick_p := Vector2.ZERO; var schau := {}; var ende_ := {}; var pausiert := false; var ks: ShaderMaterial; var S := 1.0; var ln := 0.0; var naechst: Array = []; var bx := 0.0
+var sp: Spiel; var karte: TextureRect; var f: Font; var tf: Font; var tips: Array = []; var hin := ""; var hin_t := 0.0; var plus_: Array = []; var tz := 0.0; var tz_kopf := false; var schadenszahl := 0.0; var rot := 0.0; var rot_w := 0.0; var knoepfe := {}; var gedr := {}; var stick := -1; var stick_0 := Vector2.ZERO; var stick_p := Vector2.ZERO; var schau := {}; var ende_ := {}; var pausiert := false; var ks: ShaderMaterial; var S := 1.0; var ln := 0.0; var naechst: Array = []; var bx := 0.0; var bau_zeit := 0.0
 signal raus
 var adm: Adm; var gk: Grosskarte
 static var ps := false # PlayStation-Controller: andere Tastennamen
@@ -395,6 +395,10 @@ func _draw() -> void:
 	if sp.auftakt and sp.auftakt.phase == "flug": _flug(M, u, K, Rk, wt)
 	if sp.auftakt and sp.auftakt.phase == "insel": _insel(M, u); st = "Spawninsel"
 	var br := Rect2(20 * S, (24 + (184 if karte.visible else 0)) * S, maxf(184 * S, f.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x + 18 * S), 26 * S); kasten(br); txt(br.position + Vector2(9, 18) * S, st, 14)
+	if sp.modus != "bau" and karte.visible: # Abschüsse groß unter der Karte
+		var kb := Rect2(br.position + Vector2(0, 31 * S), Vector2(92, 36) * S); kasten(kb, Color(.04, .05, .05, .50)); var kc := kb.position + Vector2(20, 18) * S; draw_arc(kc, 9 * S, 0, TAU, 32, Color(1, .45, .35), 2 * S, true)
+		for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: draw_line(kc + q * 5 * S, kc + q * 13 * S, Color(1, .45, .35), 2 * S, true)
+		txt(kb.position + Vector2(82, 26) * S, str(a.abschuesse), 23, HELL, 2)
 	_kompass(Vector2(r * .5, 0), a.gier)
 	for id: int in sp.marken: # Markierungen: Nadel in der Welt und auf der kleinen Karte
 		var mc: Color = Spiel.MF[posmod(sp.akt.keys().find(id), 4)]; var mw: Vector2 = sp.marken[id]; var d2 := mw - Vector2(a.global_position.x, a.global_position.z); draw_circle(K + (d2.rotated(a.gier) / wt).limit_length(.93) * Rk, 5.5 * S, mc); var mp := Vector3(mw.x, sp.welt.hoch(mw.x, mw.y) + 3.0, mw.y)
@@ -404,6 +408,11 @@ func _draw() -> void:
 	# Leben und Schild
 	var L := Vector2(22 * S, u - 66 * S); kasten(Rect2(L - Vector2(6, 6) * S, Vector2(252, 52) * S), Color(.04, .05, .05, .36))
 	for i in 2: var v := clampf((a.sch if i == 0 else a.hp) / 100, 0, 1); var o := L + Vector2(24, 4 + i * 21) * S; draw_rect(Rect2(o, Vector2(176, 9) * S), Color(0, 0, 0, .45)); draw_rect(Rect2(o, Vector2(176 * v, 9) * S), BLAU if i == 0 else (Color(.90, .91, .89) if v > .3 else Color(.82, .25, .18))); txt(o + Vector2(184, 10) * S, str(int(ceilf((a.sch if i == 0 else maxf(0, a.hp))))), 14)
+	if a.modus == "boden":
+		for i in 3: # Material: Bild und Menge, das gewählte ist hell umrandet, unter 10 wird die Zahl rot
+			var n: String = Bauten.ARTEN[i]; var an := sp.bau_art == n and sp.baut; var o := L + Vector2(-6 + i * 85, -52) * S; var rr := Rect2(o, Vector2(82, 40) * S); var v: int = a.mat[n]; draw_rect(rr, Color(.04, .05, .05, .50)); draw_rect(rr, Color(1, 1, 1, .9 if an else .16), false, (2.2 if an else 1.0) * S); var fa := [Color(.80, .60, .36), Color(.74, .36, .25), Color(.68, .72, .76)][i] as Color
+			for q in 3: draw_rect(Rect2(o + Vector2(7 + q * 2, 9 + q * 8) * S, Vector2(20, 6) * S), fa.darkened(q * .14))
+			txt(o + Vector2(77, 27) * S, str(v) if sp.modus != "bau" else "∞", 18, HELL if v >= 10 or sp.modus == "bau" else Color(1, .35, .28), 2)
 	var s0 := L + Vector2(10, 8) * S; draw_polyline(PackedVector2Array([s0 + Vector2(-6, -5) * S, s0 + Vector2(0, -7) * S, s0 + Vector2(6, -5) * S, s0 + Vector2(5, 3) * S, s0 + Vector2(0, 7) * S, s0 + Vector2(-5, 3) * S, s0 + Vector2(-6, -5) * S]), BLAU, 1.8 * S, true); s0.y += 21 * S; draw_line(s0 - Vector2(6, 0) * S, s0 + Vector2(6, 0) * S, W, 3.4 * S); draw_line(s0 - Vector2(0, 6) * S, s0 + Vector2(0, 6) * S, W, 3.4 * S)
 	if a.modus == "boden" and a.lebt and knoepfe.has("s0") and knoepfe.has("s5"): _slots(a)
 	for i in tips.size(): txt(Vector2(r - 20 * S, (92 + yy * 46 + 14 + i * 20) * S), tips[i][0], 13, Color(1, 1, 1, clampf(tips[i][1], 0, .85)), 2)
@@ -529,7 +538,7 @@ func _admin(M: Vector2) -> void:
 		for q in sp.gegner(): pk.append(q.global_position)
 		for id: int in sp.ferne: pk.append(sp.fernort(id))
 		for p: Vector3 in pk: var q := Vector2(p.x - a.global_position.x, p.z - a.global_position.z).rotated(a.gier) / (260.0 if a.modus != "boden" else 105.0); if q.length() < .95: draw_circle(K + q * Rk, 3 * S, rot_)
-	txt(Vector2(M.x, 64 * S), "ADMIN", 11, Color(gr, .9), 1)
+	txt(Vector2(M.x, 64 * S if G.touch else 84 * S), "ADMIN", 11, Color(gr, .9), 1)
 func _kompass(o: Vector2, gier: float) -> void:
 	var grad := fposmod(-rad_to_deg(gier), 360.0); var B := 270 * S
 	for i in 24: var x := o.x - B + i * B / 12; var al := .34 * (1 - absf(i + .5 - 12) / 12); draw_rect(Rect2(roundf(x), 16 * S, roundf(x + B / 12) - roundf(x), 30 * S), Color(.06, .07, .07, al))
@@ -556,10 +565,9 @@ func _slots(a: Akteur) -> void:
 			var nm: String = Waffen.W[x.art].name; if Waffen.ist_waffe(x.art): nm = Waffen.STUFE[x.st][0] + " • " + nm
 			txt(Vector2(size.x - 20 * S, size.y - 98 * S) if not G.touch else Vector2(bx, size.y - 22 * S), nm, 14, Waffen.STUFE[x.st][1].lightened(.35) if x.has("st") else HELL, 2 if not G.touch else 1)
 	if sp.baut:
-		var B := Vector2(bx, size.y - 128 * S)
-		for i in 3: var n: String = Bauten.ARTEN[i]; var an := sp.bau_art == n; var c := B + Vector2((i - 1) * 62, 0) * S; kasten(Rect2(c - Vector2(28, 22) * S, Vector2(56, 44) * S), Color(.05, .06, .06, .42), Color(1, 1, 1, .8 if an else .15)); var fa := [Color(.72, .56, .36), Color(.66, .32, .22), Color(.60, .63, .66)][i] as Color; draw_rect(Rect2(c + Vector2(-15, -14) * S, Vector2(24, 5) * S), fa); draw_rect(Rect2(c + Vector2(-12, -8) * S, Vector2(24, 5) * S), fa.darkened(.15)); draw_rect(Rect2(c + Vector2(-9, -2) * S, Vector2(24, 5) * S), fa.darkened(.3)); txt(c + Vector2(0, 17) * S, str(a.mat[n]) if sp.modus != "bau" else "∞", 13, HELL, 1)
 		for i in 4: var c: Vector2 = knoepfe["b%d" % i][0]; var an: bool = sp.bau_t == ["w", "b", "r", "d"][i]; kasten(Rect2(c - Vector2(36, 34) * S, Vector2(72, 68) * S), Color(.10, .22, .34, .55) if an else Color(.05, .08, .11, .42), Color(.75, .9, 1, .95 if an else .25)); _bauteil(i, c, Color(.62, .84, 1.0) if an else Color(.45, .66, .82, .85)); if not G.touch: txt(c + Vector2(0, -40) * S, ([tn("RT"), tn("RB"), tn("LT"), tn("LB")] if G.pad else ["Q", "X", "C", "V"])[i], 12, MATT, 1)
-	if not G.touch:
+	if not G.touch and sp.t < 40 or not G.touch and (sp.baut or sp.edit.size()) and bau_zeit < 25:
+		if sp.baut or sp.edit.size(): bau_zeit += .016
 		var hz := ""
 		if G.pad:
 			var w9 := [["RB", "Felder"], ["B", "Fertig"], ["RT", "Zurücksetzen"], ["X", "Drehen"]] if sp.edit.size() else ([["B", "Baumodus aus"], ["L3", "Editieren"], ["", "Kreuz runter Material"]] if sp.baut else [["B", "Bauen"], ["L3", "Editieren"], ["X", "Laden"], ["Y", "Hacke"], ["LB", "/"], ["RB", "Waffe"], ["", "Kreuz hoch Tanz"], ["", "Kreuz links Heilen"], ["", "Touchpad Karte"]]); for w8: Array in w9: hz += (tn(w8[0]) + " " + w8[1] + "   ") if w8[0] != "" else str(w8[1]) + "   "

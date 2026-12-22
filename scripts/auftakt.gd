@@ -2,10 +2,11 @@ class_name Auftakt
 extends Node3D
 # Beginn einer Battle-Royale-Runde: Spawninsel mit Countdown, Einstieg ins Transportflugzeug, Flug quer über die Karte, Absprung
 const ORT := Vector3(0, 0, 1800); const R := 62.0; const WARTE := 10.0; const HOEHE := 175.0; const TEMPO := 36.0
-var sp: Spiel; var phase := "insel"; var t := 0.0; var flieger := Node3D.new(); var props: Array[Node3D] = []; var a := Vector3.ZERO; var b := Vector3.ZERO; var dauer := 1.0; var insel := Node3D.new(); var gaeste: Array[Soldat] = []; var start := {}; var blende := 0.0; var gesprungen := false; var _alt := 11
+const KL := 6.9; const OFFEN := .272; const ZU := -.398; const LAUF := 6.4 # Rampe: Länge, Winkel offen und zu; Lauftempo beim Einsteigen
+var sp: Spiel; var phase := "insel"; var t := 0.0; var flieger := Node3D.new(); var props: Array[Node3D] = []; var a := Vector3.ZERO; var b := Vector3.ZERO; var dauer := 1.0; var insel := Node3D.new(); var gaeste: Array[Soldat] = []; var start := {}; var blende := 0.0; var klappe := Node3D.new(); var voll := -1.0; var gesprungen := false; var _alt := 11
 func _init(s: Spiel, saat: int) -> void:
 	sp = s; var r := RandomNumberGenerator.new(); r.seed = saat * 31 + 7; var w := r.randf() * TAU; var d := Vector3(cos(w), 0, sin(w)); var q := Vector3(-d.z, 0, d.x) * r.randf_range(-Welt.RAND * .42, Welt.RAND * .42); var l := Welt.RAND * 1.25; a = q - d * l + Vector3(0, HOEHE, 0); b = q + d * l + Vector3(0, HOEHE, 0); dauer = a.distance_to(b) / TEMPO
-func platz(k: int) -> Vector3: return ORT + Vector3(-3 + k * 2.2, .1, 38)
+func platz(k: int) -> Vector3: return ORT + Vector3(-3 + k * 2.2, .1, 25)
 func _ready() -> void:
 	add_child(insel); insel.position = ORT; _insel(); add_child(flieger); _flieger(); flieger.position = ORT + Vector3(0, 3.55, -14)
 	if G.args.has("test") and not G.args.has("auftakt"): _absprung_direkt()
@@ -34,7 +35,7 @@ func _insel() -> void:
 		for k in 7: var w := (i * 7 + k) * 2.399; var l := 30.0 + fposmod(k * 7.3 + i * 3.1, 23.0); var p := Vector3(cos(w) * l, -.05, sin(w) * l); if absf(p.x) < 25: p.x = 25.0 * (1 if p.x >= 0 else -1) + p.x * .8; mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, w * 3) * .8, p)); mm.set_instance_color(k, Color(.95, .95, .9))
 		var mn := MultiMeshInstance3D.new(); mn.multimesh = mm; insel.add_child(mn)
 	for i: int in int([5, 7, 9][G.qual]): # andere Teilnehmer vertreiben sich die Zeit
-		var id := (i * 5 + int(sp.saat)) % 20 + 1; var g := Soldat.new(Color.WHITE, "s%02d" % id); insel.add_child(g); var w := -1.25 + i * 2.5 / 8.0; g.position = Vector3(sin(w) * 13.0, 0, 34 + cos(w) * 5.0 - (i % 3) * 3.4); g.rotation.y = r.randf() * TAU; g.nimm("hacke" if i % 4 == 3 else "gewehr"); if i % 4 != 3: g.tanze("t%02d" % ((i * 7 + int(sp.saat)) % 10 + 1))
+		var id := (i * 5 + int(sp.saat)) % 20 + 1; var g := Soldat.new(Color.WHITE, "s%02d" % id); insel.add_child(g); var w := -1.25 + i * 2.5 / 8.0; g.position = Vector3(sin(w) * 11.0, 0, 19 + cos(w) * 5.0 - (i % 3) * 2.4); g.rotation.y = r.randf() * TAU; g.nimm("hacke" if i % 4 == 3 else "gewehr"); if i % 4 != 3: g.tanze("t%02d" % ((i * 7 + int(sp.saat)) % 10 + 1))
 		gaeste.append(g)
 	var bd := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = R * 1.02; cy.height = 4; cs.shape = cy; cs.position.y = -2; bd.add_child(cs); insel.add_child(bd); var zb := StaticBody3D.new() # unsichtbarer Rand: niemand fällt ins Wasser
 	for i in 24: var z := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(17, 6, 1); z.shape = bx; var w := TAU * i / 24; z.position = Vector3(sin(w) * (R - 4), 3, cos(w) * (R - 4)); z.rotation.y = w; zb.add_child(z)
@@ -42,6 +43,9 @@ func _insel() -> void:
 func _flieger() -> void:
 	var m := MeshInstance3D.new(); m.mesh = Soldat.teil("flieger"); m.scale = Vector3.ONE * 10; flieger.add_child(m); var k := StaticBody3D.new(); k.name = "Rumpf"; var c := CollisionShape3D.new(); var f := ConcavePolygonShape3D.new(); f.backface_collision = true; var v := m.mesh.get_faces(); for i in v.size(): v[i] *= 10.0
 	f.set_faces(v); c.shape = f; k.add_child(c); flieger.add_child(k)
+	klappe.position = Vector3(0, -1.72, 8.0); flieger.add_child(klappe); var kb := Bauer.new(); kb.ton = Color(1, 1, 1); kb.box("olivlack", Vector3(0, -.07, KL * .5), Vector3(3.24, .13, KL)); for i in 13: kb.box("dunkel", Vector3(0, .012, .45 + i * .5), Vector3(2.7, .035, .07))
+	for q: float in [-1.0, 1.0]: kb.box("gold", Vector3(q * 1.5, .015, KL * .5), Vector3(.10, .03, KL - .2)); kb.box("olivlack", Vector3(q * 1.6, .05, KL * .5), Vector3(.07, .16, KL))
+	var km := MeshInstance3D.new(); km.mesh = kb.netz(); klappe.add_child(km); var ks := StaticBody3D.new(); var kc := CollisionShape3D.new(); var kx := BoxShape3D.new(); kx.size = Vector3(3.24, .14, KL); kc.shape = kx; kc.position = Vector3(0, -.07, KL * .5); ks.add_child(kc); klappe.add_child(ks); klappe.rotation.x = ZU
 	for x: float in [-13.0, -7.2, 7.2, 13.0]: # vier Propeller
 		var p := Node3D.new(); p.position = Vector3(x, 2.35, -(3.4 - .12 * absf(x)) - 4.3); flieger.add_child(p); props.append(p)
 		for i in 4: var bl := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(.26, 2.0, .05); bl.mesh = bm; bl.material_override = Mats.hol("dunkel"); var w := TAU * i / 4; bl.transform = Transform3D(Basis(Vector3.BACK, w), Basis(Vector3.BACK, w) * Vector3(0, 1.05, 0)); p.add_child(bl)
@@ -55,29 +59,43 @@ func takt(dt: float) -> void:
 		"insel":
 			var s := ceili(rest()); if s != _alt and s <= 5 and s > 0: sp.ton.hier("nimm", -2)
 			_alt = s
+			klappe.rotation.x = lerpf(ZU, OFFEN, smoothstep(1.0, 3.2, t)) # Rampe fährt zu Beginn herunter
 			if t >= WARTE:
 				phase = "einstieg"; t = 0; sp.ton.motor(.45); var i := 0
-				for id: int in sp.akt: var x: Akteur = sp.akt[id]; if not x.bot: start[id] = [x.global_position, i]; i += 1
-				for g in gaeste: start[g] = [g.global_position, i]; i += 1; g.tanze("")
+				klappe.rotation.x = OFFEN; voll = -1.0; var alle: Array = gaeste.duplicate(); for id: int in sp.akt: if not sp.akt[id].bot: alle.append(id)
+				alle.sort_custom(func(p: Variant, q: Variant) -> bool: return _ort(p).z < _ort(q).z) # wer näher steht, geht zuerst
+				for k: Variant in alle: # Weg: Startplatz, Rampenfuß, Kante, Sitzplatz im Laderaum
+					var bahn: float = [-.95, .95, 0.0][i % 3]; var weg: Array[Vector3] = [_ort(k), ORT + Vector3(bahn, .02, 1.6), ORT + Vector3(bahn, .02, .75), ORT + Vector3(bahn, 1.86, -6.0), ORT + Vector3(bahn * 1.15, 1.86, -19.0 + (i / 3) * 1.7)]; start[k] = [weg, (i / 3) * .42 + (i % 3) * .14]; i += 1
+				for g in gaeste: g.tanze(""); g.nimm("gewehr")
 				ich.zielen = false; ich.ducken = false; sp.tanzen("")
 				if sp.baut: sp.baut = false
 		"einstieg": # alle laufen über die Rampe in den Laderaum, dann hebt die Maschine ab
-			var fuss := ORT + Vector3(0, .1, 3.5); var drin := ORT + Vector3(0, 2.0, -9.0)
+			var fertig := true
 			for k: Variant in start:
-				var p0: Vector3 = start[k][0]; var n: int = start[k][1]; var seit := Vector3((n % 3 - 1) * 1.0, 0, (n / 3) * 1.5); var f := t / 4.6 - n * .035; var ziel: Vector3 = p0.lerp(fuss + seit, clampf(f / .55, 0, 1)) if f < .55 else (fuss + seit).lerp(drin + Vector3(seit.x, 0, 0), clampf((f - .55) / .45, 0, 1)); var node: Node3D = sp.akt.get(k) if k is int else k
+				var node: Node3D = sp.akt.get(k) if k is int else k
 				if node == null or not is_instance_valid(node): continue
-				var v := (ziel - node.global_position) / maxf(dt, .001); node.global_position = ziel
+				var weg: Array[Vector3] = start[k][0]; var rest_ := maxf(0, t - float(start[k][1])) * LAUF; var ziel := weg[0]; var ri := Vector3.ZERO; var da := false
+				for z in weg.size() - 1:
+					var l := weg[z].distance_to(weg[z + 1]); ri = (weg[z + 1] - weg[z]) / maxf(l, .01); ziel = weg[z] + ri * minf(rest_, l); if rest_ < l: break
+					rest_ -= l; da = z == weg.size() - 2
+				if da: ri = Vector3.ZERO
+				else: fertig = false
+				if t < float(start[k][1]): ri = Vector3.ZERO
+				if voll >= 0: ziel += flieger.position - (ORT + Vector3(0, 3.55, -14)) # im Flugzeug mitfahren
+				node.global_position = ziel; var v := ri * LAUF
 				if node is Akteur:
-					var x := node as Akteur; x.netz_ziel = ziel; x.velocity = v.limit_length(5.5); x.neig = 0
-					if v.length() > .5: x.gier = lerp_angle(x.gier, atan2(-v.x, -v.z), .2)
+					var x := node as Akteur; x.netz_ziel = ziel; x.velocity = v; x.neig = 0; x.modus = "boden"
+					if v.length() > .5: x.gier = lerp_angle(x.gier, atan2(-v.x, -v.z), .18)
 				else:
-					var g := node as Soldat; g.tempo = v.limit_length(5.5)
-					if v.length() > .5: g.rotation.y = lerp_angle(g.rotation.y, atan2(-v.x, -v.z), .2)
-				node.visible = f < .97
-			sp.ton.motor(clampf(.45 + t * .09, 0, 1)); var u := maxf(0, t - 4.7)
-			if u > 0: flieger.position = ORT + Vector3(0, 3.55 + maxf(0, u - 1.3) * maxf(0, u - 1.3) * 3.2, -14 - u * u * 6.5); flieger.rotation.x = clampf((u - 1.1) * .16, 0, .2)
-			if t > 7.6: blende = 1.0 if t > 7.9 else (t - 7.6) / .3
-			if t > 7.9: _flug()
+					var g := node as Soldat; g.tempo = v
+					if v.length() > .5: g.rotation.y = lerp_angle(g.rotation.y, atan2(-v.x, -v.z), .18)
+				if voll >= 0 and t - voll > 1.7: node.visible = false
+			if fertig and voll < 0: voll = t + .25 # erst wenn der Letzte sitzt
+			if voll < 0: sp.ton.motor(clampf(.3 + t * .03, 0, .6)); return
+			var u := maxf(0, t - voll); klappe.rotation.x = lerpf(OFFEN, ZU, smoothstep(0.0, 1.6, u)); sp.ton.motor(clampf(.5 + u * .15, 0, 1)); u = maxf(0, u - 1.5)
+			flieger.position = ORT + Vector3(0, 3.55 + maxf(0, u - 1.5) * maxf(0, u - 1.5) * 3.0, -14 - u * u * 6.5); flieger.rotation.x = clampf((u - 1.2) * .16, 0, .2)
+			if u > 3.2: blende = clampf((u - 3.2) / .3, 0, 1)
+			if u > 3.5: _flug()
 		"flug":
 			flieger.global_position = a.lerp(b, fortschritt()) + Vector3(0, sin(t * .7) * .5, 0); flieger.rotation.z = sin(t * .5) * .025
 			if not gesprungen: ich.global_position = flieger.global_position + flieger.global_basis * Vector3(0, -1.0, 6); ich.netz_ziel = ich.global_position; ich.velocity = (b - a).normalized() * TEMPO
@@ -86,6 +104,7 @@ func takt(dt: float) -> void:
 			if fortschritt() >= 1.0: _fertig()
 	for g in gaeste: g.schritt(dt)
 	for p in props: p.rotate_z(dt * (30.0 if phase != "insel" else 3.0))
+func _ort(k: Variant) -> Vector3: return (sp.akt[k] as Node3D).global_position if k is int else (k as Node3D).global_position
 func _flug() -> void:
 	phase = "flug"; t = 0; sp.ton.motor(.7); for g in gaeste: g.queue_free()
 	gaeste.clear(); start.clear(); insel.queue_free(); flieger.rotation = Vector3.ZERO; flieger.look_at_from_position(a, b); (flieger.get_node("Rumpf") as StaticBody3D).collision_layer = 0; var ich := sp.ich; ich.modus = "flug"; ich.gier = flieger.rotation.y; ich.neig = -.38; ich.velocity = Vector3.ZERO; ich.global_position = a; ich.netz_ziel = a
@@ -100,9 +119,8 @@ var blickw := 0.0
 func kamera(dt: float) -> bool: # wahr, wenn der Auftakt die Kamera führt
 	var k := sp.kam
 	if phase == "einstieg":
-		var o := flieger.global_position if t > 4.7 else ORT + Vector3(0, 3.55, -14)
-		if t < 4.7: var f := smoothstep(0, 4.7, t); k.global_position = ORT + Vector3(lerpf(15, 9, f), lerpf(3.2, 2.2, f), lerpf(33, 14, f)); k.look_at(ORT + Vector3(0, 2.4, lerpf(16, -4, f)))
-		else: k.global_position = k.global_position.lerp(o + Vector3(26, 3 - minf(t - 4.7, 2) * 1.2, 24), minf(1, dt * 1.8)); k.look_at(o + Vector3(0, 1, 0))
+		if voll < 0 or t - voll < 1.5: var f := smoothstep(0, 5.5, t); k.global_position = ORT + Vector3(lerpf(12, 7.5, f), lerpf(3.4, 2.6, f), lerpf(22, 12.5, f)); k.look_at(ORT + Vector3(0, 1.9, lerpf(8, -3, f)))
+		else: var o := flieger.global_position; k.global_position = k.global_position.lerp(o + Vector3(26, 3 - minf(t - voll - 1.5, 2) * 1.2, 24), minf(1, dt * 1.8)); k.global_basis = k.global_basis.slerp(Basis.looking_at(o + Vector3(0, 1, 0) - k.global_position), minf(1, dt * 5)).orthonormalized()
 		k.fov = 58; return true
 	if phase == "flug" and not gesprungen: # frei umsehen rund um die Maschine
 		var ich := sp.ich; flieger.global_position = a.lerp(b, clampf((t + Engine.get_physics_interpolation_fraction() / 60.0) / dauer, 0, 1)) + Vector3(0, sin(t * .7) * .5, 0); var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, clampf(ich.neig, -1.2, .35)); k.global_position = flieger.global_position + bs * Vector3(0, 7, 46); k.global_basis = bs; k.fov = 66; return true

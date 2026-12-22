@@ -6,10 +6,23 @@ func _ready() -> void:
 	var li := Licht.aufbauen(self); env = li[0]; sonne = li[1]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
-	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms"); la.stand(.97, "Lobby"); await get_tree().process_frame; cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; bereit = true; la.weg()
+	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
+	for fi in 20: # alle Skins vorab laden, sonst ruckelt es, wenn der erste Bot damit auftaucht
+		var fk := "s%02d" % (fi + 1); Soldat.teil(fk); Soldat.teil(fk + "f"); Soldat.haut(fk)
+		if fi % 3 == 2: la.stand(.93 + .003 * fi, "Figuren"); await get_tree().process_frame
+	cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; la.stand(1.0, "Aufwärmen"); await _vorwaermen(); bereit = true; la.weg()
 	_android_hz()
 	if G.args.has("test"): Pruef.new(self, str(G.args["test"]))
 	else: intro_an()
+func _vorwaermen() -> void: # alles einmal hinter dem Ladebild zeichnen: Shader und Texturen sind dann fertig, im Spiel ruckelt nichts
+	var o := Node3D.new(); add_child(o); kam.position = Vector3(19, welt.hoch(19, 8) + 1.6, 9); kam.look_at(Vector3(19, welt.hoch(19, 8) + 1.2, 0)); o.position = kam.position + Vector3(0, -1.2, -5); var t := Truhe.new(); o.add_child(t); var bt := Bauten.new(); bt.welt = welt; bt.fest = welt.fest; var x := -3.0
+	for art: String in Bauten.ARTEN: for typ: String in ["w", "b", "r", "d"]: for st in 3: var mi := MeshInstance3D.new(); var nz: Array = bt.netz(typ, art, 0, false, st); mi.mesh = nz[0]; o.add_child(mi); mi.scale = Vector3.ONE * .12; mi.position = Vector3(x, 1.5, 0); x += .18
+	for i in 20: var s := Soldat.new(Color.WHITE, "s%02d" % (i + 1)); o.add_child(s); s.position = Vector3(-3 + i * .32, 0, -1.5); s.nimm(["gewehr", "flinte", "smg", "praezision", "pistole"][i % 5]); s.schritt(.05)
+	for i in 5: var ri := MeshInstance3D.new(); ri.mesh = Spiel._ring(i); ri.position = Vector3(-2 + i, .1, .5); o.add_child(ri)
+	for a: String in ["Barrel_01", "cement_bag", "ammo_box", "palette", "metal_jerrycan_green"]: var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit(a); o.add_child(mi)
+	for n in 2: await get_tree().process_frame
+	t.auf(); for n in 3: await get_tree().process_frame
+	o.queue_free(); bt.free()
 func intro_an() -> void: lobby.visible = false; puppe.visible = false; intro = Intro.new(self); add_child(intro); intro.fertig.connect(func() -> void: intro.queue_free(); intro = null; lobby.visible = true; puppe.visible = true; lobby.modulate.a = 0; lobby.create_tween().tween_property(lobby, "modulate:a", 1.0, .5))
 var sonne: DirectionalLight3D; var opt: Optionen
 func optionen() -> void: if opt == null: opt = Optionen.new(self); cl.add_child(opt)

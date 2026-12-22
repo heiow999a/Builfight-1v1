@@ -266,7 +266,11 @@ static func paletten_netz() -> ArrayMesh:
 	for i in 7: b.box("bauholz", Vector3(-.54 + i * .18, .13, 0), Vector3(.13, .022, .8), Basis.IDENTITY, 2)
 	for z: float in [-.35, 0.0, .35]: b.box("bauholz", Vector3(0, .108, z), Vector3(1.2, .022, .1), Basis.IDENTITY, 0); b.box("bauholz", Vector3(0, .011, z), Vector3(1.2, .022, .1), Basis.IDENTITY, 0); for x: float in [-.53, 0.0, .53]: b.box("bauholz", Vector3(x, .06, z), Vector3(.13, .078, .1), Basis.IDENTITY, 0)
 	return b.netz()
+static var _rq := {} # einmal laden, danach sofort da
 static func requisit(n: String) -> Mesh:
+	if not _rq.has(n): _rq[n] = _requisit(n)
+	return _rq[n]
+static func _requisit(n: String) -> Mesh:
 	if n == "palette": return paletten_netz()
 	if n == "sack" or n == "rad": return Soldat.lade_netz(n)
 	var s: Node = (load("res://requisiten/%s.glb" % n) as PackedScene).instantiate(); var m: Mesh = null

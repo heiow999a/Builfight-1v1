@@ -106,10 +106,7 @@ func _ziehen(tr: Transform3D) -> Transform3D:
 	var m := tr.interpolate_with(hol, z); m.origin += Vector3(.10, .05, -.14) * sin(z * PI) # Bogen um Helm und Rucksack
 	if wechsel < .22: m.basis = m.basis * Basis(Vector3.RIGHT, -.10 * sin(wechsel / .22 * PI)) # kurzes Nachschwingen beim Anlegen
 	return m
-func _tragen(sichtbar: bool) -> void: # zweite Waffe am Rucksack
-	ruecken.visible = sichtbar and ruecken_art != "" and ruecken_art != w_art and ruecken_art != "pistole"; if not ruecken.visible: return
-	if ruecken.get_meta("n", "") != ruecken_art: ruecken.mesh = waffennetz(ruecken_art); ruecken.set_meta("n", ruecken_art)
-	_ruhe(); var i: int = BI.Spine2; var q := (gq[i] * GR[i].inverse()).normalized(); ruecken.transform = Transform3D(Basis(q) * Basis(Vector3.BACK, .10) * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.BACK, PI / 2), gp[i] + q * Vector3(.255, -.20, .15)) * _korr_fuer(ruecken_art)
+func _tragen(_sichtbar: bool) -> void: ruecken.visible = false # nur die Waffe in der Hand ist zu sehen
 func hell(l: float) -> void: # Raumlicht auf die Figur
 	licht = lerpf(licht, l, .12); var k := lerpf(.42, 1.0, licht); _mat.albedo_color = Color(farbe.r * k, farbe.g * k, farbe.b * k); _mat2.albedo_color = _mat.albedo_color
 	if _haut: _haut.set_shader_parameter("licht", k)
@@ -138,7 +135,7 @@ func schritt(dt: float) -> void:
 	if dt < .011 and e > 60: alle *= 2 # bei hoher Bildrate rechnen entfernte Figuren jedes zweite Bild
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.8)
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.05)
 	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; landung = maxf(0, landung - dt * 2.4)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
 	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
@@ -153,16 +150,19 @@ func schritt(dt: float) -> void:
 		var q := probe(I, ti, i)
 		if geh > .01: q = q.slerp(probe(W, phase, i).slerp(probe(R, phase, i), renn), geh)
 		lr[i] = q
-	var hoc := ducken * .36; _wurzel = Vector3(0, -hoc - .03 * geh * renn, 0); var h: int = BI.Hips
+	var hoc := ducken * .40; _wurzel = Vector3(0, -hoc - .03 * geh * renn, -.04 * renn * geh + .05 * ducken); var h: int = BI.Hips
 	# Hüfte folgt der Laufrichtung, Oberkörper bleibt am Ziel
 	var lauf := 0.0
 	if sp > .4: var vv := v if v.z < .3 else -v; lauf = clampf(atan2(-vv.x, -vv.z), -1.0, 1.0)
 	ax = lerpf(ax, lauf * geh, minf(1, dt * 9)); var stand := (1 - geh) * anlegen * (1 - gleit) * .38; fk(); dreh(h, Quaternion(Vector3.UP, ax - stand)); fk()
 	if ducken > .01 or gleit > .01 or stand > .05: _beine(stand)
+	abs_t += dt; if sprung > .01: _sprungbeine()
 	var dy := -.52 * anlegen * (1 - schlag * .5) - ax + stand if w_art != "hacke" else -ax + stand; var s1: int = BI.Spine; var s2: int = BI.Spine1; var s3: int = BI.Spine2
 	if gleit > .5: dy = 0
+	var beuge := 0.0
+	if w_art == "hacke" and schlag > 0: var hl := _hieb_lage(); dy += hl[2]; beuge = hl[3]
 	for i: int in [s1, s2, s3]: dreh(i, Quaternion(Vector3.UP, dy / 3.0)); fk()
-	var nq := Quaternion(Vector3.RIGHT, (neig * .85 - .10 * anlegen - .10 * renn * geh) / 3.0 * (1 - gleit)); for i: int in [s1, s2, s3]: dreh(i, nq); fk()
+	var nq := Quaternion(Vector3.RIGHT, (neig * .85 - .10 * anlegen - .22 * renn * geh - .24 * ducken * (1 - zielen * .6) - .12 * sprung + beuge) / 3.0 * (1 - gleit)); for i: int in [s1, s2, s3]: dreh(i, nq); fk()
 	dreh(BI.Neck, Quaternion(Vector3.UP, -dy * .45)); fk(); dreh(BI.Head, Quaternion(Vector3.UP, -dy * .5) * Quaternion(Vector3.RIGHT, .16 * anlegen * zielen)); fk()
 	if gleit > .5: _haengen()
 	elif w_art == "hacke": _hacke()
@@ -170,6 +170,8 @@ func schritt(dt: float) -> void:
 	else: waffe.visible = false
 	_tragen(gleit < .5)
 	_setzen(); ducken = dk
+var sprung := 0.0; var vy := 0.0; var bein := 1.0; var abs_t := 9.0 # Haltung in der Luft
+func absprung() -> void: bein = -bein; abs_t = 0.0
 var pend := 0.0; var pv := 0.0; var pendz := 0.0; var pzv := 0.0; var pendv := 0.0; var luft_ab := 0.0; var landung := 0.0 # Pendel am Gleiter, Abfedern beim Aufsetzen
 var tanz := ""; var tanz_ab := 0.0; var _uhr := 0.0; var kurve := 0.0; var sturz := 0.0; var _hart := ""; var _von: Array[Quaternion] = []; var _vonw := Vector3.ZERO; var _ueb := 0.0
 func tanze(n: String) -> void: tanz = n; tanz_ab = _uhr
@@ -193,9 +195,14 @@ func _haltung(p: Dictionary) -> void:
 		else: var rk := (au.normalized() * (-1.0 if au.dot(W.basis * Vector3(sx, .3, 0)) < 0 else 1.0)); _hand(S, fi, rk)
 		var fz: Vector3 = p.lf if li else p.rf; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var gi: float = p.ly if li else p.ry; var ti: float = p.get("lt" if li else "rt", 0.0); var yq := Quaternion(Vector3.UP, deg_to_rad(gi)); var kipp := deg_to_rad(ti)
 		var kn := R * (fz + Vector3(0, .1525, 0) + yq * Vector3(0, .125 * sin(maxf(kipp, 0)), -.10 * (1 - cos(kipp)))); ik(o, u, fu, kn, W.basis * (yq * Vector3(0, .25, -1))); gq[fu] = rq * yq * Quaternion(Vector3.RIGHT, -kipp) * GR[fu]; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
+func _sprungbeine() -> void: # Absprung: ein Knie zieht hoch, das andere Bein streckt nach; im Fallen kommen beide Füße nach vorn unten
+	var f := smoothstep(2.5, -5.0, vy); var z := sin(_uhr * 6.0) * .02
+	for s: float in [-1.0, 1.0]:
+		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var vorn := s == bein; var auf := Vector3(s * .13, .46, -.20) if vorn else Vector3(s * .12, .17, .34); var ab := Vector3(s * .16, .20 if vorn else .27, -.17 if vorn else .10); var ziel := auf.lerp(ab, f) + Vector3(0, z * s, 0); var qf := gq[fu]; ik(o, u, fu, gp[fu].lerp(ziel, sprung), Vector3(s * .2, .1, -1)); gq[fu] = Quaternion(Vector3.RIGHT, (lerpf(-.35 if vorn else -.75, .12, f)) * sprung) * qf; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
+	fk()
 func _beine(stand: float) -> void: # Füße auf den Boden, Knie nach vorn
 	for s: float in [-1.0, 1.0]:
-		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var f: int = BI[S + "Foot"]; var z := gp[f] + Vector3(0, ducken * .36, 0)
+		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var f: int = BI[S + "Foot"]; var z := gp[f] + Vector3(0, ducken * .40, 0)
 		z = z.lerp(Vector3(s * .17, .15, .20 * s - .02 + ducken * (.12 * s)), (1 - geh) * maxf(ducken, stand * 2.4) * (1 - gleit)); if gleit > .5: z = Vector3(s * .13, .34, .30 + s * .05)
 		var qf := gq[f]; ik(o, u, f, z, Vector3(s * .25, 0, -1)); var dq := Quaternion(Vector3.UP, -s * .22 - stand * .4) * Quaternion(Vector3.RIGHT, .5 * gleit); gq[f] = dq * qf; lr[f] = gq[u].inverse() * gq[f]
 	fk()
@@ -227,9 +234,22 @@ func _korr() -> Transform3D: return _korr_fuer(w_art)
 func _korr_fuer(w: String) -> Transform3D: # Fremdmodelle auf unsere Achsen (Lauf nach -Z, Ursprung am Griff)
 	if w == "pistole": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.12, -.06))
 	return Transform3D.IDENTITY
+# Hieb mit beiden Händen, abwechselnd von rechts und links: [Zeit, Griffort (relativ zum Hals), Stielrichtung, Drehung im Rumpf, Vorbeuge]
+const HIEB := [[0.0, Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0], [.20, Vector3(.25, .02, -.12), Vector3(.42, .72, .56), -.62, .12], [.27, Vector3(.24, .06, -.16), Vector3(.40, .70, .60), -.60, .10], [.36, Vector3(.10, .02, -.46), Vector3(.12, .62, -.78), -.05, -.12], [.42, Vector3(-.02, -.30, -.55), Vector3(-.16, -.10, -1.0), .42, -.36], [.52, Vector3(-.10, -.46, -.46), Vector3(-.42, -.40, -.82), .56, -.40], [.72, Vector3(.02, -.50, -.36), Vector3(-.10, .30, -.80), .28, -.16], [1.0, Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0]]
+var hieb_n := 0
+func hieb() -> void: schlag = 1.0; hieb_n += 1
+func _hieb_lage() -> Array: # [Ort, Richtung, Drehung, Beuge]
+	var t := 1.0 - schlag if schlag > 0 else 0.0; var k := 0
+	while k < HIEB.size() - 2 and t > HIEB[k + 1][0]: k += 1
+	var a: Array = HIEB[k]; var b: Array = HIEB[k + 1]; var f := clampf((t - a[0]) / (b[0] - a[0]), 0, 1); f = f * f if k == 2 else (f if k == 3 else f * f * (3 - 2 * f)); var vo: Array = HIEB[maxi(k - 1, 0)]; var na: Array = HIEB[mini(k + 2, HIEB.size() - 1)]
+	var o: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], vo[1], na[1], f) if k in [2, 3] else (a[1] as Vector3).lerp(b[1], f); var u := (a[2] as Vector3).normalized().slerp((b[2] as Vector3).normalized(), f); var dr := lerpf(a[3], b[3], f); var be := lerpf(a[4], b[4], f)
+	if hieb_n % 2 == 0 and schlag > 0: # von links: gespiegelt, Anfang und Ende bleiben gleich
+		var w := smoothstep(0.0, .16, t) * smoothstep(1.0, .74, t); o = o.lerp(Vector3(.10 - o.x, o.y, o.z), w); u = u.lerp(Vector3(-u.x, u.y, u.z), w).normalized(); dr *= 1 - 2 * w
+	return [o, u, dr, be]
 func _hacke() -> void:
-	waffe.visible = true; var hal := gp[BI.Neck]; var s := schlag; var aus := sin(clampf((1 - s) * 1.6, 0, 1) * PI) if s > 0 else 0.0; var w := lerpf(-.35, 1.5, smoothstep(.55, .95, s)) if s > .55 else lerpf(-1.25, -.35, 1 - s / .55) if s > 0 else -.25
-	var tr := Transform3D(Basis(Vector3.UP, .35) * Basis(Vector3.RIGHT, w), Vector3(.10, hal.y - .30 + .16 * aus, hal.z - .36 - .1 * aus)); tr = _ziehen(tr); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.8, -1, .2)); _greif("Left", tr, Vector3(0, -.22, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.8, -1, .2))
+	waffe.visible = true; var hal := gp[BI.Neck]; var q := _hieb_lage(); var ruhe := smoothstep(0.0, .15, 1.0 - schlag) * smoothstep(1.0, .8, 1.0 - schlag) if schlag > 0 else 0.0; var wipp := sin(phase * TAU * 2) * .018 * geh * (1 - ruhe); var quer := sin(phase * TAU) * .03 * geh * (1 - ruhe)
+	var u: Vector3 = (q[1] as Vector3 + Vector3(quer * 1.5, 0, -.35 * renn * geh * (1 - ruhe))).normalized(); var o := hal + (q[0] as Vector3) + Vector3(quer, wipp - .05 * renn * geh * (1 - ruhe), 0); var sch := Vector3(-.22 * (1 if hieb_n % 2 or schlag <= 0 else -1), -.75, -.62); var z := -(sch - u * sch.dot(u)).normalized(); var x := u.cross(z).normalized()
+	var tr := _ziehen(Transform3D(Basis(x, u, z), o)); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.9, -.9, .25)); _greif("Left", tr, Vector3(0, -.21, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.9, -.9, .25))
 func _haengen() -> void:
 	waffe.visible = w_art != ""; waffe.transform = Transform3D(Basis(Vector3.BACK, 1.15) * Basis(Vector3.UP, PI * .5), gp[BI.Spine2] + Vector3(.02, -.12, .44)); _ruhe()
 	for s: float in [-1.0, 1.0]: var S := "Left" if s < 0 else "Right"; var z := Vector3(s * .33, gp[BI.Neck].y + .24, -.12); ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], z, Vector3(s, -.7, .2)); _hand(S, Vector3(0, .25, -1).normalized(), Vector3(s, 0, 0))

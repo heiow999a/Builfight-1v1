@@ -172,7 +172,7 @@ func netz_tat(von: int, a: Array) -> void:
 				bau.entfernen(k)
 		"teilhp": bau.zeige(a[1], a[2], a[3])
 		"schuss": schuss_zeigen(von if a.size() < 4 else a[3], a[1], a[2])
-		"hieb": if akt.has(von): akt[von].sol.schlag = 1.0
+		"hieb": if akt.has(von): akt[von].sol.hieb()
 		"schaden": if Netz.meister(): _schaden(a[1], a[2], von)
 		"teilsch": if Netz.meister(): _teilschaden(a[1], a[2], akt[von].global_position if akt.has(von) else Vector3.ZERO)
 		"heil":
@@ -320,9 +320,9 @@ func schiessen() -> void:
 		if k is Akteur: hud.trefferzeichen(summe.has("k"), summe[k]); ton.hier("treffer", -8); Netz.chef(["schaden", (k as Akteur).id, summe[k]])
 		elif k is String and k != "k": teil_getroffen(k); Netz.chef(["teilsch", k, summe[k]])
 func _hieb() -> void:
-	ich.takt = Waffen.W.hacke.takt; ich.sol.schlag = 1.0; Netz.alle(["hieb"]); await get_tree().create_timer(.2).timeout; if not is_inside_tree() or not ich.lebt: return
+	ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); await get_tree().create_timer(.2).timeout; if not is_inside_tree() or not ich.lebt: return
 	var s := strahl(ich.kopf(), -kam.global_basis.z, Waffen.W.hacke.weit, ich); if s.is_empty(): return
-	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .5)
+	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .9); ruck = 2.2
 	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20); return
 	var k := Fest.was(s); var l := bau.leben(k); if k == "" or l.is_empty(): return
 	teil_getroffen(k); Netz.chef(["teilsch", k, 50.0]); if bau.teile.has(k): return # Eigene Bauteile geben nichts zurück
@@ -554,7 +554,8 @@ func _geist() -> void:
 	if edit.size(): return
 	geist.visible = baut and ich.lebt and ich.modus == "boden"; if not geist.visible: return
 	var l := _loesung(bau_t); var schon: bool = l.grund == "Steht schon"; geist.visible = not schon; if schon: return
-	bau_z = l.z; bau_ok = l.grund; geist.mesh = bau.netz(bau_t, bau_art, 0)[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; m.albedo_color = Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else Color(.5, .12, .08)
+	bau_z = l.z; bau_ok = l.grund; geist.mesh = bau.netz(bau_t, bau_art, 0)[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; var arm := modus != "bau" and not G.a("infMats") and ich.mat.values().max() < 10; if arm: bau_ok = "Zu wenig Material"
+	m.albedo_color = Color(1.0, .10, .06, .48) if arm else Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else (Color(1.0, .10, .04) if arm else Color(.5, .12, .08))
 # ---------- Sturm
 func _neue_zone() -> void:
 	von_z = zone; von_r = zr; var f: float = PHASEN[mini(phase, 5)][2]; ziel_r = zr * f if phase else Welt.RAND * .74; var w := rng.randf() * TAU; var l := rng.randf() * maxf(0, minf(zr - ziel_r, 150)) * .8; ziel_z = zone + Vector2(cos(w), sin(w)) * l; ziel_z = ziel_z.clamp(Vector2(-210, -210), Vector2(210, 210)); pt = PHASEN[mini(phase, 5)][0] + (25.0 if phase == 0 else 0.0); zieht = false
@@ -751,7 +752,7 @@ func _bot(a: Akteur, dt: float) -> void:
 	a.laufen(dt, welt.hoch(p.x, p.z))
 func _bot_schuss(a: Akteur, o: Akteur, e: float) -> void:
 	if a.waffe == "hacke":
-		if e < 2.4: a.takt = .7; a.sol.schlag = 1.0; _schaden(o.id, 15, a.id); ton.da("hacke", o.global_position)
+		if e < 2.4: a.takt = .7; a.sol.hieb(); _schaden(o.id, 15, a.id); ton.da("hacke", o.global_position)
 		return
 	var W: Dictionary = Waffen.W[a.waffe]; if a.magazin.get(a.waffe, 0) <= 0: a.ladezeit = W.laden; return
 	a.magazin[a.waffe] -= 1; a.ki.sal += 1; a.takt = maxf(W.takt * 1.35, .15); if a.waffe != "flinte" and a.ki.sal % 5 == 0: a.takt = rng.randf_range(.5, 1.1)
@@ -786,7 +787,6 @@ func _physics_process(dt: float) -> void:
 			elif baut: pass
 			elif Waffen.W[ich.waffe].get("auto", false) or not feuer_alt or ich.waffe == "hacke": schiessen()
 		feuer_alt = feuer; blick_t -= dt; if edit.is_empty(): _bau_takt(dt)
-		_geist()
 	else: geist.visible = false
 	for id: int in akt: var a: Akteur = akt[id]; if not a.lokal and (not a.bot or not Netz.meister()): a.folgen(dt)
 	if Netz.meister() and not fertig:
@@ -812,7 +812,8 @@ func _process(dt: float) -> void:
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
 		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
-	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if edit.size(): _edit_takt()
+	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt: _geist()
+	if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
 	welt.gras_um(kam.global_position)
 var wind_p: CPUParticles3D

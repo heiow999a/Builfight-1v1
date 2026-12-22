@@ -213,7 +213,7 @@ func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Contr
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	G.args["auftakt"] = "1"; Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 31); var pr: Spiel = m.spiel; var ph := ""
 	while pr.auftakt.phase != "spiel" and pr.t < 90:
-		if pr.auftakt.phase != ph: ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
+		if pr.auftakt.phase != ph and not pr.auftakt.gesprungen: ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
 		if ph == "flug" and pr.auftakt.fortschritt() > .4 and not pr.auftakt.gesprungen: m.hud._tat("sprung", true)
 		if pr.ich.modus != ph and pr.auftakt.gesprungen and pr.ich.modus != "fall" and ph != "x": print("  Modus ", pr.ich.modus, " t=%.1f y=%.1f über Grund %.1f" % [pr.t, pr.ich.global_position.y, pr.ich.global_position.y - m.welt.hoch(pr.ich.global_position.x, pr.ich.global_position.z)]); ph = pr.ich.modus
 		pass
@@ -334,7 +334,7 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 		it.queue_free(); m.intro = null; m.set_process(true); m.lobby.visible = true
 	if w.call("auftakt"):
 		G.args["auftakt"] = "1"; m.beginnen("br", 77); var s: Spiel = m.spiel; var a: Auftakt = s.auftakt; await warte(6); await bild("a_insel"); a.t = 9.9; await warte(3)
-		for z: float in [2.2, 5.6, 7.2]:
+		for z: float in [2.2, 4.4, 6.6, 8.2, 10.2]:
 			while a.phase == "einstieg" and a.t < z: await phys(1)
 			await warte(2); await bild("a_%d" % int(z * 10))
 		while a.phase != "flug": await phys(1)
@@ -366,8 +366,22 @@ func luft() -> void: # Filmstreifen der Flughaltungen: Seite, vorn, hinten
 		for k in 3: c.position = [Vector3(6.2, 1.6, 0), Vector3(1.5, 1.2, -6.0), Vector3(0, 2.8, 6.6)][k] * (1.5 if g else .82); c.look_at(Vector3(0, 1.9 if g else 1.0, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, z * 300))
 		a.queue_free(); await warte(1)
 	im.save_webp("%s/luft.webp" % aus)
+	im = Image.create(1800, 600, false, Image.FORMAT_RGBA8); c.fov = 30; var hf := Soldat.new(Color.WHITE, "s20", "h06"); sv.add_child(hf); hf.nimm("hacke"); hf.waffe.visible = true
+	for k in 40: hf._hist = 0; hf._takt = 0; hf.schritt(.05)
+	for reihe in 2:
+		hf.hieb()
+		for k in 6:
+			var zp: float = [.02, .22, .36, .43, .56, .8][k]; hf.schlag = 1 - zp; hf._hist = 0; hf._takt = 0; hf.schritt(.0001); c.position = Vector3(3.4, 1.7, -3.6) if reihe == 0 else Vector3(-1.4, 2.2, 4.6); c.look_at(Vector3(0, 1.05, -.2)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, reihe * 300))
+		hf.schlag = 0
+	hf.queue_free(); im.save_webp("%s/hieb.webp" % aus)
 	var tr := Truhe.new(); sv.add_child(tr); im = Image.create(1200, 300, false, Image.FORMAT_RGBA8); c.fov = 30
 	for k in 4:
 		if k == 2: tr.auf(); await m.get_tree().create_timer(.7).timeout
 		c.position = [Vector3(1.6, 1.7, 3.4), Vector3(-2.2, 1.5, -3.0), Vector3(1.6, 1.9, 3.4), Vector3(3.6, 1.5, .6)][k]; c.look_at(Vector3(0, .42, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, 0))
-	im.save_webp("%s/truhe.webp" % aus); print("LUFT fertig")
+	im.save_webp("%s/truhe.webp" % aus); tr.queue_free(); im = Image.create(1800, 600, false, Image.FORMAT_RGBA8); hf = Soldat.new(Color.WHITE, "s04"); sv.add_child(hf); hf.nimm("gewehr"); c.fov = 32
+	for k in 12: # Rennen, geduckt gehen, Absprung, Scheitel, Fallen, Landen
+		var fall: Array = [[-6.5, 0, 0, 0, 0], [-6.5, 0, 0, 0, 0], [-6.5, 0, 0, 0, 0], [-2.4, 1, 0, 0, 0], [-2.4, 1, 0, 0, 0], [0, 1, 0, 0, 0], [-5, 0, 1, 6, 0], [-5, 0, 1, 1, 0], [-5, 0, 1, -7, 0], [-3, 0, 0, 0, .55], [0, 0, 0, 0, 0], [-4.3, 0, 0, 0, 0]][k]; hf.tempo = Vector3(0, 0, fall[0]); hf.ducken = fall[1]; hf.landung = 0
+		for q in 30 + k * 2: hf._hist = 0; hf._takt = 0; hf.sprung = fall[2]; hf.vy = fall[3]; hf.schritt(.03)
+		if fall[4] > 0: hf.landung = fall[4]; hf._hist = 0; hf._takt = 0; hf.schritt(.001)
+		c.position = Vector3(5.0, 1.3, -.6); c.look_at(Vector3(0, .95, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k % 6 * 300, k / 6 * 300))
+	im.save_webp("%s/lauf.webp" % aus); print("LUFT fertig")
