@@ -1,11 +1,11 @@
 name: Bau (Web und Android)
 on:
   push:
-    branches: [godot]
-    paths: ['version.txt', '.github/workflows/bau.yml']
+    branches: [godot-probe60]
+    paths: ['version.txt']
 permissions:
   contents: write
-concurrency: { group: bau, cancel-in-progress: true }
+concurrency: { group: godot-probe60, cancel-in-progress: true }
 jobs:
   bau:
     runs-on: ubuntu-latest
@@ -36,20 +36,16 @@ jobs:
           timeout 600 $G --headless --path . --export-release Web ausgabe/web/index.html > $O/web.txt 2>&1
           gh release download 1.2.2-stable -R godotengine/webrtc-native -p 'godot-extension*.zip' -O /tmp/w.zip >> $O/ext0.txt 2>&1; unzip -l /tmp/w.zip | head -40 >> $O/ext0.txt; unzip -q /tmp/w.zip -d /tmp/w && cp -r /tmp/w/* . ; ls -d webrtc* > $O/ext.txt; find webrtc* -name '*.gdextension' -exec cat {} \; >> $O/ext.txt
           timeout 300 $G --headless --import . > $O/import2.txt 2>&1
-          timeout 600 $G --headless --path . --export-release Android ausgabe/Sturmfront.apk > $O/android.txt 2>&1
           ls -la ausgabe ausgabe/web > $O/groesse.txt
           # Zwei Geräte über Raumcode: Linux gegen Linux
           C=$(tr -dc A-HJ-NP-Z </dev/urandom | head -c5)
-          timeout 170 $G --headless --path . --audio-driver Dummy -- --test=host --code=$C --name=Anna > $O/netz_host.txt 2>&1 &
-          timeout 170 $G --headless --path . --audio-driver Dummy -- --test=gast --code=$C --name=Ben > $O/netz_gast.txt 2>&1; wait
           # Linux-Gastgeber gegen Browser-Gast (Chrome, Handygröße)
           C=$(tr -dc A-HJ-NP-Z </dev/urandom | head -c5); (cd ausgabe/web && python3 -m http.server 8099 >/dev/null 2>&1 &)
           timeout 290 $G --headless --path . --audio-driver Dummy -- --geduld=220 --test=host --code=$C --name=Anna > $O/web_host.txt 2>&1 &
           (npm i puppeteer-core >/dev/null 2>&1; cat > /tmp/b.cjs <<J
-          const p = require('$PWD/node_modules/puppeteer-core'); (async () => { const b = await p.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const s = await b.newPage(); await s.setViewport({ width: 844, height: 390, hasTouch: true, isMobile: true, isLandscape: true }); s.on('console', m => console.log(m.text())); s.on('pageerror', e => console.log('SEITENFEHLER', e.message)); const t = Date.now(); await s.goto('http://localhost:8099/index.html?test=gast&qual=0&touch=1&name=Ben&code=$C'); for (let i = 0; i < 25; i++) { await new Promise(r => setTimeout(r, 11000)); if (i == 0 || (i > 3 && i < 11) || i > 16) await s.screenshot({ path: '$O/web_' + i + '.png' }).catch(e => console.log(e.message)); } console.log('Speicher MB', (await s.metrics()).JSHeapUsedSize / 1e6); await b.close(); })();
+          const p = require('$PWD/node_modules/puppeteer-core'); (async () => { const b = await p.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const s = await b.newPage(); await s.setViewport({ width: 844, height: 390, hasTouch: true, isMobile: true, isLandscape: true }); s.on('console', m => console.log(m.text())); s.on('error', e => console.log('ABSTURZ', e.message)); b.on('disconnected', () => console.log('CHROME WEG')); const M = () => { try { console.log('RSS', Math.round((Date.now() - t) / 1000) + 's', require('child_process').execSync("ps -eo rss,args | grep 'type=renderer\\|type=gpu' | grep -v grep | awk '{printf \\"%d \\", \\$1/1024}'").toString(), 'frei', Math.round(require('os').freemem() / 1e6)); } catch (e) {} }; setInterval(M, 15000); s.on('pageerror', e => console.log('SEITENFEHLER', e.message)); const t = Date.now(); await s.goto('http://localhost:8099/index.html?test=gast&qual=0&touch=1&name=Ben&code=$C'); for (let i = 0; i < 25; i++) { await new Promise(r => setTimeout(r, 11000)); if (i == 0 || (i > 3 && i < 11) || i > 16) await s.screenshot({ path: '$O/web_' + i + '.png' }).catch(e => console.log(e.message)); } console.log('Speicher MB', (await s.metrics()).JSHeapUsedSize / 1e6); await b.close(); })();
           J
           timeout 330 node /tmp/b.cjs) > $O/web_gast.txt 2>&1; wait
-          timeout 330 node tools/steuer.cjs $PWD $O > $O/steuer.txt 2>&1
-          cp ausgabe/Sturmfront.apk $O/ 2>/dev/null; cp -r ausgabe/web $O/web; ls -la $O $O/web >> $O/groesse.txt; (cd $O; for f in $(find . -size +95M -type f); do split -b 80M $f $f.teil; rm $f; done)
-          cd $O && git init -q -b godot-bau . && git config user.name build && git config user.email build@users.noreply.github.com
-          git add -A && git commit -qm "Bau" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-bau 2>&1 | tail -3
+          cp ausgabe/Sturmfront.apk $O/ 2>/dev/null; sudo dmesg | grep -i "oom\|killed" | tail -5 > $O/oom.txt; ls -la $O $O/web >> $O/groesse.txt; (cd $O; for f in $(find . -size +95M -type f); do split -b 80M $f $f.teil; rm $f; done)
+          cd $O && git init -q -b godot-probe60-erg . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Bau" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-probe60-erg 2>&1 | tail -3
