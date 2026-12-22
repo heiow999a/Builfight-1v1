@@ -17,6 +17,7 @@ func _da(i: int) -> void:
 	elif i == 1: ich_da = true; hallo.rpc_id(1, G.name_ich); status.emit("Verbunden")
 func _weg(i: int) -> void:
 	namen.erase(i); fern.erase(i)
+	for q: String in von.keys(): if von[q] == i: von.erase(q)
 	if not host and i == 1: verlassen(); getrennt.emit("Der Gastgeber hat das Spiel verlassen.")
 	elif host: _namen_senden(); getrennt.emit("")
 	if spiel: spiel.spieler_weg(i)
@@ -52,20 +53,26 @@ func _nachricht(t: String) -> void:
 		"OPEN":
 			offen = true
 			if host: status.emit("Raum offen. Code: " + code)
-			else: _senden("OFFER", PRE + code.to_lower(), {"beitritt": 1})
+			else: # der Beitretende schickt das Verbindungsangebot, wie bei PeerJS üblich
+				var i := randi_range(2, 2000000000); mp = WebRTCMultiplayerPeer.new(); mp.create_client(i); vid = "dc_" + _zuf(10).to_lower(); var c := _verb(i, PRE + code.to_lower(), vid); fern[1] = c; mp.add_peer(c, 1); multiplayer.multiplayer_peer = mp; c.create_offer()
 		"ID-TAKEN": if host: code = _zuf(5); _ws(PRE + code.to_lower()); liste.emit()
 		"EXPIRE": if not host: verlassen(); getrennt.emit("Raum %s wurde nicht gefunden." % code)
 		"OFFER":
-			if host and p.has("beitritt"):
-				if namen.size() >= 4 or von.has(src): return
-				var i := naechste; naechste += 1; von[src] = i; var c := _verb(i, src); fern[i] = c; mp.add_peer(c, i); c.create_offer()
-			elif not host and p.has("sdp"): var i := int(p.nr); mp = WebRTCMultiplayerPeer.new(); mp.create_client(i); var c := _verb(1, src); fern[1] = c; mp.add_peer(c, 1); multiplayer.multiplayer_peer = mp; c.set_remote_description("offer", p.sdp); status.emit("Raum gefunden, verbinde …")
-		"ANSWER": if von.has(src): (fern[von[src]] as WebRTCPeerConnection).set_remote_description("answer", p.sdp)
-		"CANDIDATE": var k: int = von.get(src, 1); if fern.has(k): (fern[k] as WebRTCPeerConnection).add_ice_candidate(p.mid, int(p.idx), p.sdp)
-func _verb(i: int, an_: String) -> WebRTCPeerConnection:
+			if not host or namen.size() >= 4 or von.has(src) or not p.get("sdp") is Dictionary: return
+			var i := int((p.get("metadata", {}) as Dictionary).get("nr", 0)); if i < 2 or fern.has(i): return
+			von[src] = i; var c := _verb(i, src, str(p.get("connectionId", ""))); fern[i] = c; mp.add_peer(c, i); c.set_remote_description("offer", p.sdp.sdp)
+		"ANSWER": if not host and fern.has(1): status.emit("Raum gefunden, verbinde …"); (fern[1] as WebRTCPeerConnection).set_remote_description("answer", p.sdp.sdp)
+		"CANDIDATE":
+			var k: int = von.get(src, 0) if host else 1
+			if fern.has(k) and p.get("candidate") is Dictionary: (fern[k] as WebRTCPeerConnection).add_ice_candidate(str(p.candidate.sdpMid), int(p.candidate.sdpMLineIndex), str(p.candidate.candidate))
+var vid := ""
+func _verb(i: int, an_: String, v: String) -> WebRTCPeerConnection:
 	var c := WebRTCPeerConnection.new(); c.initialize(ICE)
-	c.session_description_created.connect(func(t: String, s: String) -> void: c.set_local_description(t, s); _senden("OFFER" if t == "offer" else "ANSWER", an_, {"sdp": s, "nr": i}))
-	c.ice_candidate_created.connect(func(mid: String, idx: int, s: String) -> void: _senden("CANDIDATE", an_, {"mid": mid, "idx": idx, "sdp": s})); return c
+	c.session_description_created.connect(func(t: String, s: String) -> void:
+		c.set_local_description(t, s); var p := {"sdp": {"type": t, "sdp": s}, "type": "data", "connectionId": v}
+		if t == "offer": p.merge({"metadata": {"nr": i}, "label": v, "reliable": true, "serialization": "binary"})
+		_senden(t.to_upper(), an_, p))
+	c.ice_candidate_created.connect(func(mid: String, idx: int, s: String) -> void: _senden("CANDIDATE", an_, {"candidate": {"candidate": s, "sdpMid": mid, "sdpMLineIndex": idx}, "type": "data", "connectionId": v})); return c
 func _namen_senden() -> void: liste.emit(); if host: namen_neu.rpc(namen)
 @rpc("any_peer", "reliable") func hallo(n: String) -> void: if host: namen[multiplayer.get_remote_sender_id()] = n.left(16); _namen_senden()
 @rpc("authority", "reliable") func namen_neu(n: Dictionary) -> void: namen = n; liste.emit()
