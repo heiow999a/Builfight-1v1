@@ -91,7 +91,7 @@ func _flug() -> void:
 	sp.kpos = a; sp.hud.hinweis("Schau dich um und spring, wo du landen willst", 4)
 func springen() -> void:
 	gesprungen = true; var ich := sp.ich; ich.global_position = flieger.global_position + flieger.global_basis * Vector3(0, -4.5, 17); ich.modus = "fall"; ich.luft_t = 0; ich.spr = false; ich.visible = true; ich.velocity = (b - a).normalized() * TEMPO * .7 + Vector3(0, -6, 0); sp.kpos = ich.kopf(); sp.ton.hier("wusch", 0)
-func _fertig() -> void: phase = "spiel"; flieger.visible = false; sp.ton.motor(0); if is_instance_valid(insel): insel.queue_free()
+func _fertig() -> void: phase = "spiel"; gaeste.clear(); flieger.visible = false; sp.ton.motor(0); if is_instance_valid(insel): insel.queue_free()
 var blickw := 0.0
 func kamera(dt: float) -> bool: # wahr, wenn der Auftakt die Kamera führt
 	var k := sp.kam

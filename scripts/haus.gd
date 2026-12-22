@@ -76,7 +76,7 @@ func _kistenplaetze(W: float, L: float, hallig: bool, plan: Array) -> void: # si
 		var e := 0 if hallig else (q % et); var y := e * H + G.OB; var best := -1e9; var bp := Vector3.ZERO; var bw := 0.0
 		for v in 40:
 			var si: String = "nswo"[r.randi() % 4]; var len := (plan[e][si] as String).length(); var k := r.randi() % len; if plan[e][si][k] in "dt": continue
-			var s := _seite(si, k); var p: Vector3 = s[0] + (s[2] as Vector3) * (D * .5 + .48) + (s[1] as Vector3) * r.randf_range(-1.7, 1.7); if p.x < .8 or p.z < .8 or p.x > W - .8 or p.z > L - .8: continue
+			var s := _seite(si, k); var p: Vector3 = s[0] + (s[2] as Vector3) * (D * .5 + .60) + (s[1] as Vector3) * r.randf_range(-1.7, 1.7); if p.x < .7 or p.z < .7 or p.x > W - .7 or p.z > L - .7: continue
 			if hat_treppe and loch.grow(1.1).has_point(Vector2(p.x, p.z)) or nx == 3 and not hallig and absf(p.x - T) < 1.0: continue
 			if typ in ["halle", "lager"] and p.x > W - 3.6 and absf(p.z - L * .5) < 3.6: continue
 			var frei := 9.0; for z: Array in requ: var o: Vector3 = (z[1] as Transform3D).origin - ort; if absf(o.y - y) < 1.5: frei = minf(frei, Vector2(o.x - p.x, o.z - p.z).length())

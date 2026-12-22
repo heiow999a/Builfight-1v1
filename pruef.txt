@@ -1,1 +1,2 @@
-KOPFLOS=1; ZEIT=400; ARGS="--test=spiel --qual=0 --dauer=60"
+KOPFLOS=1; ZEIT=500; ARGS="--test=spiel --qual=0 --dauer=60"; BILDER="--nur=lobby --qual=1"
+BILDTEST=schau
