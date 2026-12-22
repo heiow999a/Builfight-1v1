@@ -188,14 +188,26 @@ func _haltung(p: Dictionary) -> void:
 	var hue: Vector3 = R * (RP[0] + (p.h as Vector3)); _wurzel = hue - RP[0]; fk(); dreh(0, rq * _q(p.hr)); fk()
 	var bq := (rq * Quaternion.IDENTITY.slerp(_q(p.b), .34) * rq.inverse()).normalized(); for i: int in [BI.Spine, BI.Spine1, BI.Spine2]: dreh(i, bq); fk()
 	var kq := (rq * Quaternion.IDENTITY.slerp(_q(p.k), .5) * rq.inverse()).normalized(); for i: int in [BI.Neck, BI.Head]: dreh(i, kq); fk()
+	if p.has("stange"): # Gleiter: der Körper rückt nach, bis beide Fäuste die Stange umschließen
+		for n in 8:
+			var fehl := Vector3.ZERO
+			for S: String in ["Left", "Right"]: var gf := _stangengriff(S); var v := _gelenk(Transform3D.IDENTITY, gf[0], gf[1], gf[2]) - gp[BI[S + "Arm"]]; var zu := v.length() - _armlang(S); if zu > 0: fehl += v.normalized() * zu * .5
+			if fehl.length() < .002: break
+			_wurzel += fehl * 1.1; hue += fehl * 1.1; fk()
 	for S: String in ["Left", "Right"]:
 		var li := S == "Left"; var sx := -1.0 if li else 1.0; var ha: Vector3 = R * (p.l if li else p.r as Vector3); var heb := smoothstep(1.45, 1.95, ((p.l if li else p.r) as Vector3).y) # Schulter hebt sich mit dem Arm
 		if heb > .01: dreh(BI[S + "Shoulder"], rq * Quaternion(Vector3.BACK, sx * .38 * heb) * rq.inverse()); fk()
-		var A: int = BI[S + "Arm"]; var U: int = BI[S + "ForeArm"]; var Hd: int = BI[S + "Hand"]; ik(A, U, Hd, ha, W.basis * (p.lp if li else p.rp as Vector3)); var fi := (gp[Hd] - gp[U]).normalized(); var ob := (gp[U] - gp[A]).normalized(); var au := fi.cross(ob); if au.length() < .12: au = W.basis * Vector3(sx, 0, .3)
+		var A: int = BI[S + "Arm"]; var U: int = BI[S + "ForeArm"]; var Hd: int = BI[S + "Hand"]
+		if p.has("stange"): var gf := _stangengriff(S); _greif(S, Transform3D.IDENTITY, gf[0], gf[1], gf[2], Vector3(sx, -.35, .05)); _bein(p, S, li, R, rq, W); continue
+		ik(A, U, Hd, ha, W.basis * (p.lp if li else p.rp as Vector3)); var fi := (gp[Hd] - gp[U]).normalized(); var ob := (gp[U] - gp[A]).normalized(); var au := fi.cross(ob); if au.length() < .12: au = W.basis * Vector3(sx, 0, .3)
 		if p.has("flach"): _hand(S, W.basis * Vector3(0, 0, -1), Vector3.UP)
 		else: var rk := (au.normalized() * (-1.0 if au.dot(W.basis * Vector3(sx, .3, 0)) < 0 else 1.0)); _hand(S, fi, rk)
-		var fz: Vector3 = p.lf if li else p.rf; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var gi: float = p.ly if li else p.ry; var ti: float = p.get("lt" if li else "rt", 0.0); var yq := Quaternion(Vector3.UP, deg_to_rad(gi)); var kipp := deg_to_rad(ti)
-		var kn := R * (fz + Vector3(0, .1525, 0) + yq * Vector3(0, .125 * sin(maxf(kipp, 0)), -.10 * (1 - cos(kipp)))); ik(o, u, fu, kn, W.basis * (yq * Vector3(0, .25, -1))); gq[fu] = rq * yq * Quaternion(Vector3.RIGHT, -kipp) * GR[fu]; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
+		_bein(p, S, li, R, rq, W)
+func _stangengriff(S: String) -> Array: # [Ort, Fingerrichtung, Handrücken]: Obergriff, Daumen innen
+	var o := Vector3(-.27 if S == "Left" else .27, STANGE - .39, .02); var f := o - gp[BI[S + "Arm"]]; f.x = 0; f = f.normalized(); return [o, f, Vector3(0, -f.z, f.y)]
+func _bein(p: Dictionary, S: String, li: bool, R: Transform3D, rq: Quaternion, W: Transform3D) -> void:
+	var fz: Vector3 = p.lf if li else p.rf; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var gi: float = p.ly if li else p.ry; var ti: float = p.get("lt" if li else "rt", 0.0); var yq := Quaternion(Vector3.UP, deg_to_rad(gi)); var kipp := deg_to_rad(ti)
+	var kn := R * (fz + Vector3(0, .1525, 0) + yq * Vector3(0, .125 * sin(maxf(kipp, 0)), -.10 * (1 - cos(kipp)))); ik(o, u, fu, kn, W.basis * (yq * Vector3(0, .25, -1))); gq[fu] = rq * yq * Quaternion(Vector3.RIGHT, -kipp) * GR[fu]; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
 func _sprungbeine() -> void: # Absprung: ein Knie zieht hoch, das andere Bein streckt nach; im Fallen kommen beide Füße nach vorn unten
 	var f := smoothstep(2.5, -5.0, vy); var z := sin(_uhr * 6.0) * .02
 	for s: float in [-1.0, 1.0]:
@@ -213,8 +225,21 @@ static var GR: Array[Quaternion] = []
 static func _ruhe() -> void:
 	if GR.size(): return
 	for i in PAR.size(): GR.append(RQ[i] if PAR[i] < 0 else GR[PAR[i]] * RQ[i])
+const FAUST := Vector2(.098, .021) # Mitte der hohlen Faust: so weit vor dem Handgelenk und unter dem Handrücken
+func _gelenk(tr: Transform3D, griff: Vector3, finger: Vector3, ruecken: Vector3) -> Vector3: return tr * griff - (tr.basis * finger).normalized() * FAUST.x + (tr.basis * ruecken).normalized() * FAUST.y
+func _armlang(S: String) -> float: return RP[BI[S + "ForeArm"]].length() + RP[BI[S + "Hand"]].length() - .012
+func _heran(tr: Transform3D, greifer: Array) -> Transform3D: # Gegenstand so weit an den Körper holen, dass jede Hand ihn wirklich fassen kann. greifer: [[Seite, Griff, Finger, Handrücken]]
+	for n in 10:
+		var fehl := Vector3.ZERO
+		for h: Array in greifer: var v := _gelenk(tr, h[1], h[2], h[3]) - gp[BI[h[0] + "Arm"]]; var zu := v.length() - _armlang(h[0]); if zu > 0: fehl -= v.normalized() * zu
+		if fehl.length() < .002: break
+		tr.origin += fehl * .8
+	return tr
+func _faust(S: String, tr: Transform3D, griff: Vector3) -> float: # Abstand der Faustmitte zum Griff, für die Prüfung
+	var i: int = BI[S + "Hand"]; var s := -1.0 if S == "Left" else 1.0; var q := gq[i] * GR[i].inverse(); return (gp[i] + q * Vector3(s, 0, 0) * FAUST.x - q * Vector3.UP * FAUST.y).distance_to(tr * griff)
+var fasst := {} # letzte Griffpunkte je Hand: [Lage, Punkt]
 func _greif(S: String, tr: Transform3D, griff: Vector3, finger: Vector3, ruecken: Vector3, pol: Vector3) -> void:
-	_ruhe(); var F := (tr.basis * finger).normalized(); var R := (tr.basis * ruecken).normalized(); var hg := tr * griff - F * .038 + R * .024 - F * .055; ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], hg, pol); _hand(S, F, R)
+	_ruhe(); var F := (tr.basis * finger).normalized(); var R := (tr.basis * ruecken).normalized(); fasst[S] = [tr, griff]; var hg := _gelenk(tr, griff, finger, ruecken); ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], hg, pol); _hand(S, F, R)
 const GRIFF := {gewehr = [Vector3(0, -.035, .034), Vector3(0, .052, -.175), .0, 1.0], flinte = [Vector3(0, .03, .085), Vector3(0, .040, -.23), .0, 1.0], smg = [Vector3(0, -.032, .032), Vector3(0, .012, -.180), .0, 1.0], praezision = [Vector3(0, -.030, .030), Vector3(0, .026, -.250), .0, 1.0], pistole = [Vector3(0, -.03, .02), Vector3(0, -.05, .0), .0, 1.0]}
 func _halten() -> void:
 	waffe.visible = true; var g: Array = GRIFF.get(w_art, GRIFF.gewehr); var bs := Basis(Vector3.RIGHT, neig)
@@ -224,6 +249,7 @@ func _halten() -> void:
 	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(renn * geh * (1 - zielen), 1 - anlegen) * (1.0 if ducken < .5 else .5)
 	if tief > .02: var t2 := Transform3D(Basis(Vector3.UP, .62) * Basis(Vector3.RIGHT, -.42), Vector3(.13, hal.y - .26, hal.z - .30)); tr = tr.interpolate_with(t2, tief)
 	if laden > 0: var l := sin(clampf(laden, 0, 1) * PI); tr = tr * Transform3D(Basis(Vector3.BACK, -.35 * l) * Basis(Vector3.RIGHT, .22 * l), Vector3(0, -.05 * l, 0))
+	_ruhe(); if _zug() <= 0 and laden <= 0: tr = _heran(tr, [["Right", g[0], Vector3(0, .1, -1), Vector3(1, .0, 0)], ["Left", g[1], Vector3(.2, .1, -1) if pi else Vector3(.80, .40, -.45), Vector3(-1, 0, 0) if pi else Vector3(.12, -1, -.05)]])
 	tr = _ziehen(tr); waffe.transform = tr * _korr(); _greif("Right", tr, g[0], Vector3(0, .1, -1), Vector3(1, .0, 0), Vector3(.75, -1, .25)); var gl: Vector3 = g[1]; if pump > 0 and w_art == "flinte": gl.z += .10 * sin(clampf(pump * 1.6, 0, 1) * PI)
 	if laden > 0: gl = gl.lerp(Vector3(-.02, -.16, -.08), sin(clampf(laden * 1.3, 0, 1) * PI))
 	var zg := _zug()
@@ -237,7 +263,8 @@ func _korr_fuer(w: String) -> Transform3D: # Fremdmodelle auf unsere Achsen (Lau
 	return Transform3D.IDENTITY
 # Hieb: Ausholen über die rechte Schulter, der Kopf der Hacke eilt den Händen nach und schnappt erst kurz vor dem Einschlag durch.
 # Lage: [Griffort zum Hals, Stielrichtung, Drehung im Rumpf, Vorbeuge, Knie, Schneidenrichtung, obere Hand am Stiel]
-const HDAUER := .86; const RUHE := [Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0, 0.0, Vector3(-.22, -.75, -.62), 0.0]
+const HDAUER := .86; const OBEN := {h02 = -.015, h06 = .022, h07 = .10, h13 = .10, h16 = .07, h17 = .08, h18 = .11} # höchster Griffpunkt: darüber beginnt Klinge, Parierstange oder Korpus
+const RUHE := [Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0, 0.0, Vector3(-.22, -.75, -.62), 0.0]
 var hieb_n := 0; var _h0: Array = RUHE
 func hieb() -> void: _h0 = _hieb_lage(); schlag = 1.0; hieb_n += 1
 static func _misch(a: Array, b: Array, f: float) -> Array: return [(a[0] as Vector3).lerp(b[0], f), (a[1] as Vector3).normalized().slerp((b[1] as Vector3).normalized(), f), lerpf(a[2], b[2], f), lerpf(a[3], b[3], f), lerpf(a[4], b[4], f), (a[5] as Vector3).normalized().slerp((b[5] as Vector3).normalized(), f), lerpf(a[6], b[6], f)]
@@ -255,7 +282,9 @@ func _hieb_lage() -> Array:
 func _hacke() -> void:
 	waffe.visible = true; var hal := gp[BI.Neck]; var q := _hieb_lage(); var s := (1.0 - schlag) * HDAUER; var frei_ := 1.0 if schlag <= 0 else smoothstep(.55, HDAUER, s); var wipp := sin(phase * TAU * 2) * .018 * geh * frei_; var quer := sin(phase * TAU) * .03 * geh * frei_
 	var u: Vector3 = (q[1] as Vector3 + Vector3(quer * 1.5, 0, -.35 * renn * geh * frei_)).normalized(); var o := hal + (q[0] as Vector3) + Vector3(quer, wipp - .05 * renn * geh * frei_, 0); var sch: Vector3 = q[5]; var z := -(sch - u * sch.dot(u)).normalized(); var x := u.cross(z).normalized()
-	var tr := _ziehen(Transform3D(Basis(x, u, z), o)); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02 + .15 * float(q[6]), 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.9, -.9, .25)); _greif("Left", tr, Vector3(0, -.21, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.9, -.9, .25))
+	var ob := minf(.02 + .15 * float(q[6]), OBEN.get(hacke_id, .17)); var un := minf(-.21, ob - .115) if ob > -.12 else -.21; _ruhe(); var tr := Transform3D(Basis(x, u, z), o)
+	if _zug() <= 0: tr = _heran(tr, [["Right", Vector3(0, ob, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2)], ["Left", Vector3(0, un, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3)]])
+	tr = _ziehen(tr); waffe.transform = tr; _greif("Right", tr, Vector3(0, ob, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.9, -.9, .25)); _greif("Left", tr, Vector3(0, un, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.9, -.9, .25))
 func _haengen() -> void:
 	waffe.visible = w_art != ""; waffe.transform = Transform3D(Basis(Vector3.BACK, 1.15) * Basis(Vector3.UP, PI * .5), gp[BI.Spine2] + Vector3(.02, -.12, .44)); _ruhe()
 	for s: float in [-1.0, 1.0]: var S := "Left" if s < 0 else "Right"; var z := Vector3(s * .33, gp[BI.Neck].y + .24, -.12); ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], z, Vector3(s, -.7, .2)); _hand(S, Vector3(0, .25, -1).normalized(), Vector3(s, 0, 0))

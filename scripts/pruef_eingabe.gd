@@ -29,13 +29,13 @@ func lauf() -> void:
 	for id: int in s.akt.keys(): if s.akt[id].bot: s.akt[id].queue_free(); s.akt.erase(id)
 	s.ferne.clear(); var a := s.ich
 	# ---------- Controller
-	weg = "Controller"; await frisch(); await pad([], Vector2.ZERO); await tipp(9); ok("Pause", h.pausiert); await tipp(0); ok("Weiter", not h.pausiert)
+	G.edit_auto = false; weg = "Controller"; await frisch(); await pad([], Vector2.ZERO); await tipp(9); ok("Pause", h.pausiert); await tipp(0); ok("Weiter", not h.pausiert)
 	var o := a.global_position; await pad([], Vector2(0, -1)); await p.phys(40); ok("Laufen", a.global_position.distance_to(o) > 1.5); ok("Rennen", a.sprint); await pad([])
 	var g0 := a.gier; await pad([], Vector2.ZERO, Vector2(1, 0), 6); ok("Umsehen", absf(a.gier - g0) > .02); await pad([])
 	await tipp(0); await p.phys(6); ok("Springen", a.global_position.y > s.welt.hoch(a.global_position.x, a.global_position.z) + .15); await p.phys(60); await tipp(11); ok("Ducken", a.ducken); await tipp(11)
 	await pad([6]); ok("Zielen", a.zielen); await pad([6, 7]); await p.phys(12); ok("Schießen", a.sl().mag < 10); await pad([]); ok("Zielen aus", not a.zielen)
 	a.ladezeit = 0; await tipp(2); ok("Nachladen", a.ladezeit > 0); a.ladezeit = 0; await tipp(5); ok("Nächste Waffe", a.platz == 2); await tipp(4); ok("Vorige Waffe", a.platz == 1); await tipp(3); ok("Hacke", a.platz == 0); await tipp(3); ok("Zurück zur Waffe", a.platz > 0)
-	await tipp(14); ok("Verband wählen", a.waffe == "verband"); await pad([7]); await p.phys(4); ok("Verband benutzen", a.heilzeit > 0); await pad([]); a.heilzeit = 0
+	await tipp(14); ok("Verband wählen", a.waffe == "verband"); await p.phys(24); await pad([7]); await p.phys(6); ok("Verband benutzen", a.heilzeit > 0); await pad([]); a.heilzeit = 0
 	await tipp(1); ok("Baumodus an", s.baut)
 	for q: Array in [[7, "w"], [6, "r"], [5, "b"], [4, "d"]]:
 		p.leer(s); p.hin(Vector3(-150, 0, 60), 0); await p.phys(6); a.neig = -.1; await tipp(q[0]); await p.phys(16); var da := false; for k: String in s.bau.teile: if s.bau.teile[k].typ == q[1]: da = true
@@ -52,7 +52,7 @@ func lauf() -> void:
 	gut = 0; nein = []; weg = "Touch"; G.pad = false; G.touch = true; await frisch(); G.touch = true; h._layout(); o = a.global_position; var st: Vector2 = h.pl.stick[0]; await finger(st, true, 5); await wisch(st + Vector2(0, -80) * h.S, 5); await p.phys(40); ok("Laufen", a.global_position.distance_to(o) > 1.5); ok("Rennen", a.sprint); await finger(st, false, 5)
 	g0 = a.gier; var mi := h.size * Vector2(.62, .35); await finger(mi, true); await wisch(mi + Vector2(120, 0)); ok("Umsehen", absf(a.gier - g0) > .02); await finger(mi, false); a.gier = 0
 	await knopf("sprung"); await p.phys(6); ok("Springen", a.global_position.y > s.welt.hoch(a.global_position.x, a.global_position.z) + .15); await p.phys(60); await knopf("ducken"); ok("Ducken", a.ducken); await knopf("ducken"); await knopf("ziel"); ok("Zielen", a.zielen); await knopf("ziel"); await finger(h.knoepfe.feuer[0], true); await p.phys(12); ok("Schießen", a.sl().mag < 10); await finger(h.knoepfe.feuer[0], false); a.ladezeit = 0; await knopf("laden"); ok("Nachladen", a.ladezeit > 0); a.ladezeit = 0
-	await knopf("s2"); ok("Platz 2", a.platz == 2); await knopf("s0"); ok("Hacke", a.platz == 0); await knopf("s3"); await finger(h.knoepfe.feuer[0], true); await p.phys(4); ok("Verband", a.heilzeit > 0); await finger(h.knoepfe.feuer[0], false); a.heilzeit = 0
+	await knopf("s2"); ok("Platz 2", a.platz == 2); await knopf("s0"); ok("Hacke", a.platz == 0); await knopf("s3"); await p.phys(24); await finger(h.knoepfe.feuer[0], true); await p.phys(4); ok("Verband", a.heilzeit > 0); await finger(h.knoepfe.feuer[0], false); a.heilzeit = 0
 	await knopf("bau"); ok("Baumodus an", s.baut)
 	for i in 4:
 		p.leer(s); p.hin(Vector3(-150, 0, 60), 0); await p.phys(6); a.neig = -.1; await knopf("b%d" % i); await p.phys(16); var da := false; for k: String in s.bau.teile: if s.bau.teile[k].typ == ["w", "b", "r", "d"][i]: da = true

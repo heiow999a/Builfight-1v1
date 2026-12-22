@@ -382,10 +382,27 @@ func luft() -> void: # Filmstreifen der Flughaltungen: Seite, vorn, hinten
 	im = Image.create(2100, 1200, false, Image.FORMAT_RGBA8); var gi := 0
 	for gid: Array in Katalog.GLEITER: # alle Gleiter: hält die Hand wirklich die Stange?
 		var a := Akteur.new(Color.WHITE, ["s02", gid[0], ""]); a.modus = "gleit"; sv.add_child(a); a.set_physics_process(false); a.neig = -.4; var gr := 0.0
-		for k in 70: a.velocity = Vector3(sin(k * .1) * 9, -6, -12); a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.04, 1.0); if k > 20: a.sol.fk(); for sn: String in ["LeftHand", "RightHand"]: var hd: Vector3 = a.sol.gp[Soldat.BI[sn]]; var dy := Vector2(hd.y - (Soldat.STANGE + a.sol.schirm.position.y), hd.z - .02).length(); gr = maxf(gr, dy)
-		await m.get_tree().create_timer(.75).timeout; a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.001, 1.0); var nh := 0.0; for sn: String in ["LeftHand", "RightHand"]: nh = maxf(nh, Vector2(a.sol.gp[Soldat.BI[sn]].y - (Soldat.STANGE * a.sol.schirm.scale.y + a.sol.schirm.position.y), a.sol.gp[Soldat.BI[sn]].z - .02).length())
-		print("GRIFF ", gid[0] if gid[0] != "" else "Standard", " Handgelenk zur Stange %.3f m, größter Abstand im Schwung %.3f m" % [nh, gr]); c.fov = 34; c.position = Vector3(2.0, 1.6, -4.2); c.look_at(Vector3(0, 1.65, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(gi % 7 * 300, gi / 7 * 300)); gi += 1; a.queue_free(); await warte(1)
-	im.save_webp("%s/gleiter.webp" % aus); im = Image.create(2400, 600, false, Image.FORMAT_RGBA8); c.fov = 30; var hf := Soldat.new(Color.WHITE, "s20", "h06"); sv.add_child(hf); hf.nimm("hacke"); hf.waffe.visible = true
+		for k in 70:
+			a.velocity = Vector3(sin(k * .1) * 9, -6, -12); a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.04, 1.0)
+			if k > 20: for sn: String in ["Left", "Right"]: gr = maxf(gr, a.sol._faust(sn, Transform3D.IDENTITY, a.sol.fasst[sn][1]))
+		await m.get_tree().create_timer(.75).timeout; a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.001, 1.0); var nh := absf(Soldat.STANGE * a.sol.schirm.scale.y + a.sol.schirm.position.y - a.sol.fasst["Left"][1].y)
+		print("GRIFF ", gid[0] if gid[0] != "" else "Standard", " Stange zum Griffpunkt %.3f m, Faust daneben höchstens %.3f m" % [nh, gr]); c.fov = 34; c.position = Vector3(2.0, 1.6, -4.2); c.look_at(Vector3(0, 1.65, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(gi % 7 * 300, gi / 7 * 300)); gi += 1; a.queue_free(); await warte(1)
+	im.save_webp("%s/gleiter.webp" % aus); im = Image.create(2100, 1800, false, Image.FORMAT_RGBA8); gi = 0; c.fov = 24
+	for hid: Array in Katalog.HACKEN: # alle Hacken: Stand, Rennen, Hieb
+		var f := Soldat.new(Color.WHITE, "s02", hid[0]); sv.add_child(f); f.nimm("hacke"); var gm := [0.0, 0.0, 0.0]
+		for z in 3:
+			f.tempo = Vector3(0, 0, -6.5 if z == 1 else 0.0); if z == 2: f.hieb()
+			for k in 34: f._hist = 0; f._takt = 0; f.schritt(.03); for sn: String in ["Left", "Right"]: gm[z] = maxf(gm[z], f._faust(sn, f.fasst[sn][0], f.fasst[sn][1]))
+		f.tempo = Vector3.ZERO; for k in 30: f._hist = 0; f._takt = 0; f.schritt(.04)
+		print("HACKE ", hid[1], "  Faust neben dem Griff höchstens: Stand %.3f, Rennen %.3f, Hieb %.3f m" % gm); c.position = Vector3(1.6, 1.25, -3.4); c.look_at(Vector3(0, 1.05, -.1)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(gi % 7 * 300, gi / 7 * 600))
+		c.position = Vector3(-.5, 1.3, -2.2); c.look_at(Vector3(.05, 1.0, -.3)); c.fov = 15; await warte(3); await RenderingServer.frame_post_draw; b = sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(gi % 7 * 300, gi / 7 * 600 + 300)); c.fov = 24; gi += 1; f.queue_free(); await warte(1)
+	im.save_webp("%s/hacken.webp" % aus)
+	for wn: String in ["gewehr", "flinte", "smg", "praezision", "pistole"]:
+		var f := Soldat.new(Color.WHITE, "s02"); sv.add_child(f); f.nimm(wn); var gm := [0.0, 0.0, 0.0]
+		for z in 3:
+			f.tempo = Vector3(0, 0, -6.5 if z == 1 else 0.0); f.zielen = 1.0 if z == 2 else 0.0; for k in 30: f._hist = 0; f._takt = 0; f.schritt(.03); if k > 12: for sn: String in ["Left", "Right"]: gm[z] = maxf(gm[z], f._faust(sn, f.fasst[sn][0], f.fasst[sn][1]))
+		print("WAFFE ", wn, "  Faust daneben: Stand %.3f, Rennen %.3f, Zielen %.3f m" % gm); f.queue_free(); await warte(1)
+	im = Image.create(2400, 600, false, Image.FORMAT_RGBA8); c.fov = 30; var hf := Soldat.new(Color.WHITE, "s20", "h06"); sv.add_child(hf); hf.nimm("hacke"); hf.waffe.visible = true
 	for k in 40: hf._hist = 0; hf._takt = 0; hf.schritt(.05)
 	for reihe in 2:
 		hf.hieb()

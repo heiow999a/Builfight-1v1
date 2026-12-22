@@ -45,6 +45,8 @@ func _flieger() -> void:
 	f.set_faces(v); c.shape = f; k.add_child(c); flieger.add_child(k)
 	klappe.position = Vector3(0, -1.72, 8.0); flieger.add_child(klappe); var kb := Bauer.new(); kb.ton = Color(1, 1, 1); kb.box("olivlack", Vector3(0, -.07, KL * .5), Vector3(3.24, .13, KL)); for i in 13: kb.box("dunkel", Vector3(0, .012, .45 + i * .5), Vector3(2.7, .035, .07))
 	for q: float in [-1.0, 1.0]: kb.box("gold", Vector3(q * 1.5, .015, KL * .5), Vector3(.10, .03, KL - .2)); kb.box("olivlack", Vector3(q * 1.6, .05, KL * .5), Vector3(.07, .16, KL))
+	var sb := Bauer.new(); sb.ton = Color(1, 1, 1); for q: float in [-1.0, 1.0]: sb.box("olivlack", Vector3(q * 1.66, .98, 12.35), Vector3(.10, 1.45, 3.0), Basis(Vector3.UP, -q * .10)) # Seitenwände am Heck
+	var sm := MeshInstance3D.new(); sm.mesh = sb.netz(); flieger.add_child(sm)
 	var km := MeshInstance3D.new(); km.mesh = kb.netz(); klappe.add_child(km); var ks := StaticBody3D.new(); var kc := CollisionShape3D.new(); var kx := BoxShape3D.new(); kx.size = Vector3(3.24, .14, KL); kc.shape = kx; kc.position = Vector3(0, -.07, KL * .5); ks.add_child(kc); klappe.add_child(ks); klappe.rotation.x = OFFEN
 	for x: float in [-13.0, -7.2, 7.2, 13.0]: # vier Propeller
 		var p := Node3D.new(); p.position = Vector3(x, 2.35, -(3.4 - .12 * absf(x)) - 4.3); flieger.add_child(p); props.append(p)
