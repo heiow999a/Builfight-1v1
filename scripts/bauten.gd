@@ -216,12 +216,17 @@ func _nachbarn(k: String) -> Dictionary:
 		if fest.kx.has(e): a.merge(fest.kx[e])
 	a.erase(k); return a
 func folgen(erste: Array) -> Array: # was mitfällt, wenn die ersten Teile weg sind: alles ohne Weg zum Boden
-	var tot := {}; var start := {}; var sicher := {}
+	var tot := {}; var start := {}
 	for k: String in erste:
 		tot[k] = 1; start.merge(_nachbarn(k))
 		if fest.st.has(k): # Bauteile, die lose auf der Karte aufliegen, mitprüfen
 			var c := Vector2i(floori(fest.st[k].p.x / G.T), floori(fest.st[k].p.z / G.T))
 			for a in range(-2, 3): for b in range(-2, 3): if zelle.has(c + Vector2i(a, b)): start.merge(zelle[c + Vector2i(a, b)])
+	return _haltlose(start, tot)
+func nach_edit(k: String, vorher: Dictionary) -> Array: # nach einem Edit: Teile, die an der alten Form hingen, prüfen
+	var start := vorher.duplicate(); start.merge(_nachbarn(k)); start[k] = 1; return _haltlose(start, {})
+func _haltlose(start: Dictionary, tot: Dictionary) -> Array:
+	var sicher := {}
 	for s: String in start:
 		if tot.has(s) or sicher.has(s): continue
 		var offen: Array[String] = [s]; var ges := {s: 1}; var ok := false
@@ -261,7 +266,6 @@ func netz(t: String, art: String, form: int, auf := false, stufe := 0) -> Array:
 					var c := Vector3(((i & 1) - .5) * T * .5, q[i][1] * G.H, ((i >> 1) - .5) * T * .5)
 					if q[i][0] < 0:
 						_platte(b, r, art, rah, c, T * .5)
-						for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: b.box(rah, Vector3(c.x + e.x * (T * .25 - .1), c.y * .5, c.z + e.y * (T * .25 - .1)), Vector3(.12, c.y, .12))
 					else: _lauf(b, r, art, rah, c, T * .5, q[i][0], G.H * .5, c.y, q[i][1] == 0.0)
 		"d": _dach(b, r, art, rah, form)
 	var f := ConcavePolygonShape3D.new(); f.backface_collision = true; f.set_faces(b.kol); netze[k] = [b.netz(), f]; return netze[k]
@@ -291,10 +295,7 @@ func _lauf(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vect
 			if fehlt(): var k := g.x * _rs.randf_range(.15, .4); b.box("bauholz", m + qx * (k - g.x) * .5, Vector3(k, .05, .23), dr, 0, 0, false, hell)
 			else: b.box("bauholz", m, g, dr, 0, 0, false, hell)
 	else: _brocken(b, "ziegelwand" if art == "ziegel" else "rostblech", (A + E) * .5, Vector3(l - .02, .1, ln), bs)
-	var un := -y0
-	for s: float in [-1.0, 1.0]:
-		b.box(rah, P.call(s * rd, (hoehe - .3 + un) * .5, -l * .5 + .1), Vector3(.13, hoehe - .3 - un, .13), D)
-		if boden and l > 3: b.box(rah, P.call(s * rd, hoehe * .25 - .12, 0.0), Vector3(.12, hoehe * .5 - .25, .12), D); b.box(rah, P.call(s * rd, .09, 0.0), Vector3(.12, .12, l), D, 2); b.balken(rah, P.call(s * rd, .2, 0.1), P.call(s * rd, hoehe - .8, -l * .5 + .1), .09)
+	var _b := boden
 	b.kbox((A + E) * .5 - bs.y * .06, Vector3(l, .16, ln + .12), bs)
 func _dach(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: int) -> void:
 	var T := G.T; var top := G.H if form else G.H * .62; var P := func(i: int) -> Vector3: return Vector3(((i & 1) - .5) * T, top * Formen.dachhoehe(form, i & 1, i >> 1), ((i >> 1) - .5) * T)

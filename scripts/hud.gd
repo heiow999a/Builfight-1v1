@@ -78,19 +78,19 @@ func _finger(e: InputEventScreenTouch) -> void:
 			return
 		if sp.edit.size() and p.distance_to(Vector2(150 * S, size.y - 200 * S)) > 92 * S: # Finger direkt auf die Felder legen und ziehen
 			sp.edit_zeiger = e.position
-			if sp.edit_feld(true) >= 0: edit_an = true; edit_finger = i; return
+			if sp.edit_feld(false) >= 0: edit_an = true; edit_finger = i; sp.edit_finger(e.position); return
 			sp.edit_zeiger = Vector2(-1, -1)
 		if p.x < size.x * .42 and not stick_an: stick_an = true; stick = i; stick_0 = p; stick_p = p
 		else: schau[i] = p
 	else:
 		if gedr.has(i): _tat(gedr[i], false); gedr.erase(i)
 		if stick_an and stick == i: stick_an = false
-		if edit_an and edit_finger == i: edit_an = false; sp.edit_zeiger = Vector2(-1, -1)
+		if edit_an and edit_finger == i: edit_an = false; sp.edit_finger(e.position); sp.edit_finger(Vector2(-1, -1))
 		schau.erase(i)
 func _wisch(e: InputEventScreenDrag) -> void:
 	var p: Vector2 = get_global_transform_with_canvas().affine_inverse() * e.position; var i := e.index
 	if stick_an and i == stick: stick_p = p
-	elif edit_an and i == edit_finger: sp.edit_zeiger = e.position
+	elif edit_an and i == edit_finger: sp.edit_finger(e.position)
 	elif schau.has(i): var d: Vector2 = p - schau[i]; schau[i] = p; _drehen(d * .0052 / S * _hilfe())
 func _maus(e: InputEventMouseButton) -> void:
 	G.pad = false
@@ -143,6 +143,7 @@ func _drehen(d: Vector2) -> void: var k := G.empf * (.45 if sp.ich.zielen else 1
 func _tat(n: String, an: bool) -> void:
 	var a := sp.ich
 	if n in ["feuer", "feuer2"]:
+		if sp.edit.size(): sp.edit_an_aus(an); sp.feuer = false; return
 		sp.feuer = an
 		if an and sp.baut and sp.edit.is_empty(): sp.bau_druck(sp.bau_t)
 		return
@@ -182,7 +183,7 @@ func _tat(n: String, an: bool) -> void:
 # ---------- Controller, Belegung wie im bisherigen Spiel (Nummern nach Browser-Standard)
 # 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menü, 10 L3, 11 R3, 12 hoch, 13 runter, 14 links, 15 rechts
 const JOY := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, -1, -2, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
-var pv: Array[bool] = []; var pb: Array[bool] = []; var pw := Vector2.ZERO; var b_seit := -1.0
+var pv: Array[bool] = []; var pb: Array[bool] = []; var pw := Vector2.ZERO; var b_seit := -1.0; var b_vor := false
 static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
 	for j in Input.get_connected_joypads():
 		var k: Array[bool] = []; var kn := Input.is_joy_known(j); var l := Vector2(Input.get_joy_axis(j, JOY_AXIS_LEFT_X), Input.get_joy_axis(j, JOY_AXIS_LEFT_Y)); var r := Vector2(Input.get_joy_axis(j, JOY_AXIS_RIGHT_X), Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y))
@@ -218,16 +219,25 @@ func _pad(dt: float) -> void:
 	if ed.call(0): _tat("sprung", true)
 	if ed.call(11): _tat("ducken", true)
 	if ed.call(10): _tat("edit", true)
-	if ed.call(1): b_seit = 0.0 # B tippen: Baumodus, B halten: Editieren
+	if ed.call(1): # B öffnet das Editieren sofort; nur angetippt ohne Auswahl = Baumodus
+		b_seit = 0.0; b_vor = false
+		if sp.edit.is_empty(): sp.editieren(true); b_vor = sp.edit.size() > 0
 	if b_seit >= 0:
 		b_seit += minf(dt, .06) # Ruckler zählen nicht als Halten
-		if b_seit > .18: b_seit = -1; _tat("edit", true)
+		if b_vor and (sp.edit.is_empty() or sp.edit.sel or sp.edit_wahl): b_seit = -1
+		elif b_seit > .18:
+			b_seit = -1
+			if not b_vor: _tat("edit", true)
 		elif not pb[1]:
 			b_seit = -1
-			if sp.edit.size(): sp.edit_fertig()
+			if b_vor: sp.edit_zu(); _tat("bau", true)
+			elif sp.edit.size(): sp.edit_fertig()
 			else: _tat("bau", true)
 	if sp.edit.size():
-		sp.edit_wahl = pb[5]; sp.feuer = false
+		sp.feuer = false
+		if pb[5] and not sp.edit_wahl: sp.edit_an_aus(true)
+		elif not pb[5] and sp.edit_wahl: sp.edit_an_aus(false)
+		if sp.edit.is_empty(): return
 		if ed.call(7): sp.edit_reset()
 		if ed.call(2): _tat("drehen", true)
 	elif sp.baut:

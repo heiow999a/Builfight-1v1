@@ -23,8 +23,10 @@ func _ready() -> void:
 		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = 12; c.lifetime = .8; c.explosiveness = 1; c.direction = Vector3.UP; c.spread = 70; c.initial_velocity_min = .8; c.initial_velocity_max = 2.6; c.gravity = Vector3(0, -3.5, 0); c.scale_amount_min = .4; c.scale_amount_max = 1.3; var q := BoxMesh.new(); q.size = Vector3(.05, .05, .05); var qm := StandardMaterial3D.new(); qm.albedo_color = Color(.46, .41, .34); q.material = qm; c.mesh = q; add_child(c); rauch.append(c)
 	for i in 6:
 		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = [14, 22, 30][G.qual]; c.lifetime = 1.3; c.explosiveness = .96; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.direction = Vector3.UP; c.spread = 85; c.initial_velocity_min = .5; c.initial_velocity_max = 3.4; c.gravity = Vector3(0, -11, 0); c.particle_flag_rotate_y = false; c.angular_velocity_max = 420; c.angular_velocity_min = -420; c.angle_max = 180; c.scale_amount_min = .5; c.scale_amount_max = 1.5; c.mesh = BoxMesh.new(); add_child(c); truemmer.append(c)
+	for ba: String in Bauten.ARTEN: for bt: String in ["w", "r", "d", "b"]: for bf in (512 if bt == "w" else (25 if bt == "r" else 15)): if bf and Formen.name(bt, bf) != "": vor_l.append([bt, ba, bf])
 	_sturmwand()
 var truemmer: Array[CPUParticles3D] = []; var _ti := 0; var _tt := -1.0
+var vor_l: Array = []; var vor_i := 0
 func _bruch(p: Vector3, art: String, g: Vector3) -> void: # Teil zerbricht: Bretter, Brocken oder Blech fliegen
 	if kam.global_position.distance_to(p) > 120: return
 	if _tt != t: _tt = t; ton.da("bruch", p); staub(p, 1.6)
@@ -115,8 +117,9 @@ func netz_tat(von: int, a: Array) -> void:
 		"tuer": bau.tuer(a[1], a[2])
 		"form":
 			if not bau.teile.has(a[1]): return
-			bau.umbauen(a[1], a[2], a[3] if a.size() > 3 else -1); var tl: Dictionary = bau.teile[a[1]]; ton.da("bau", (tl.node as Node3D).global_position)
+			var hing := bau._nachbarn(a[1]) if Netz.meister() else {}; bau.umbauen(a[1], a[2], a[3] if a.size() > 3 else -1); var tl: Dictionary = bau.teile[a[1]]; ton.da("bau", (tl.node as Node3D).global_position)
 			if tl.typ != "w" and ich: _anheben(tl.typ, [tl.i, tl.j, tl.y, tl.r], a[2])
+			if Netz.meister(): var los := bau.nach_edit(a[1], hing); if los.size(): tat_alle(["teilweg", los])
 		"teilweg":
 			for k: String in a[1]:
 				if welt.fest.lebt(k) and welt.fest.st[k].typ == "b": _beute_faellt(welt.fest.st[k])
@@ -351,12 +354,14 @@ func _teil_wahl(o: Vector3, d: Vector3) -> String:
 	for q: Dictionary in L: if q.k != letzt: return q.k
 	return L[0].k if L.size() else ""
 func _meins(t_: Dictionary) -> bool: return modus == "bau" or t_.von == ich.id or modus == "br" and int(t_.von) > 0
-func editieren() -> void: # Edit-Taste: öffnen oder bestätigen
+func editieren(leise := false) -> void: # Edit-Taste: öffnen oder bestätigen
 	if edit.size(): edit_fertig(); return
 	if not ich.lebt or ich.modus != "boden": return
 	var k := _teil_strahl(kam.global_position - kam.global_basis.z * nahe * .9, -kam.global_basis.z)
-	if k == "": hud.hinweis("Kein eigenes Bauteil im Fadenkreuz", 1); return
-	var t: Dictionary = bau.teile[k]; edit = {k = k, mask = int(t.form), r = int(t.r), path = [], an = -1, sel = false, vorher = baut, letzt = Vector2(-1, -1)}; baut = false; bau_halt.clear(); bau_puffer.clear(); ich.zielen = false; feuer = false; edit_wahl = false; ton.hier("laden", -14); (t.node as Node3D).get_child(0).visible = false
+	if k == "":
+		if not leise: hud.hinweis("Kein eigenes Bauteil im Fadenkreuz", 1)
+		return
+	var t: Dictionary = bau.teile[k]; edit = {k = k, mask = int(t.form), r = int(t.r), path = [], an = -1, sel = false, vorher = baut, letzt = Vector2(-1, -1), blick = Vector2.INF}; baut = false; bau_halt.clear(); bau_puffer.clear(); ich.zielen = false; feuer = false; edit_wahl = false; ton.hier("laden", -14); (t.node as Node3D).get_child(0).visible = false
 func edit_zu() -> void:
 	if edit.is_empty(): return
 	if bau.teile.has(edit.k): (bau.teile[edit.k].node as Node3D).get_child(0).visible = true
@@ -373,12 +378,12 @@ func edit_fertig() -> void:
 	if Formen.name(t.typ, edit.mask) == "": hud.hinweis("Diese Form gibt es nicht", 1); edit.mask = int(t.form); edit.path = []; edit.sel = false; return
 	var m: int = edit.mask; var r: int = edit.r; edit_zu(); letzt_k = k; letzt_t = self.t; t.edt = self.t
 	if m != t.form or t.typ == "r" and r != t.r: tat_alle(["form", k, m, r])
-func edit_feld(genau := false) -> int: # Feld unter Fadenkreuz oder Finger
-	var t: Dictionary = bau.teile[edit.k]; var o := kam.global_position; var d := -kam.global_basis.z
+func edit_feld(genau := false, blick := Vector3.ZERO) -> int: # Feld unter Fadenkreuz oder Finger
+	var t: Dictionary = bau.teile[edit.k]; var o := kam.global_position; var d := -kam.global_basis.z if blick == Vector3.ZERO else blick
 	if edit_zeiger.x >= 0: o = kam.project_ray_origin(edit_zeiger); d = kam.project_ray_normal(edit_zeiger)
 	if t.typ == "w":
 		var n: Node3D = t.node; var lo: Vector3 = n.global_transform.affine_inverse() * o; var ld: Vector3 = n.global_basis.inverse() * d; if absf(ld.z) < .001: return -1
-		var s := -lo.z / ld.z; var q := lo + ld * s; var u := (q.x / G.T + .5) * 3; var v := q.y / G.H * 3; var ra := .0 if genau else .8; if s < 0 or u < -ra or u > 3 + ra or v < -ra or v > 3 + ra: return -1
+		var s := -lo.z / ld.z; var q := lo + ld * s; var u := (q.x / G.T + .5) * 3; var v := q.y / G.H * 3; var ra := .04 if genau else .45; if s < 0 or u < -ra or u > 3 + ra or v < -ra or v > 3 + ra: return -1
 		return clampi(floori(v), 0, 2) * 3 + clampi(floori(u), 0, 2)
 	var y: float = t.y * Bauten.S + .1; if absf(d.y) < .001: return -1
 	var s := (y - o.y) / d.y; var q := o + d * s; var u: float = q.x / G.T - t.i; var v: float = q.z / G.T - t.j; var rd := .02 if genau else .3
@@ -395,17 +400,34 @@ func _edit_druck(i: int) -> void:
 	if edit.an < 0: edit.an = 1; edit.path = []
 	var n: int = edit.path.size(); Formen.schritt(edit.path, i); if edit.path.size() != n: ton.hier("hacke", -18)
 	var p := Formen.pfad(edit.path); edit.mask = p[0] if p.size() else -1; edit.r = p[1] if p.size() else int(t.r)
+func edit_an_aus(an: bool) -> void: # Auswahltaste gedrückt oder losgelassen: sofort auswerten, nicht erst im nächsten Takt
+	if edit.is_empty(): return
+	if an: edit_wahl = true; edit.blick = Vector2.INF; _edit_takt()
+	elif edit_wahl: _edit_takt(); edit_wahl = false; _edit_takt()
+func edit_finger(p: Vector2) -> void: # Finger auf den Feldern; p.x < 0 = losgelassen
+	if edit.is_empty(): return
+	edit_zeiger = p; _edit_takt()
 func _edit_takt() -> void:
 	if edit.is_empty(): return
 	if not bau.teile.has(edit.k) or not ich.lebt or ich.global_position.distance_to((bau.teile[edit.k].node as Node3D).global_position) > 13: edit_zu(); return
-	var druck := edit_wahl or feuer or edit_zeiger.x >= 0; var i := edit_feld(false)
-	if druck and i >= 0:
-		if edit_zeiger.x >= 0 and edit.letzt.x >= 0: # schnelles Wischen: Zwischenfelder nicht überspringen
-			var ziel := edit_zeiger; for e in range(1, 8): edit_zeiger = (edit.letzt as Vector2).lerp(ziel, e / 8.0); var j := edit_feld(false); if j >= 0: _edit_druck(j)
-			edit_zeiger = ziel
-		_edit_druck(i); edit.letzt = edit_zeiger
-	elif not druck:
-		edit.letzt = Vector2(-1, -1); edit.an = -1
+	var finger := edit_zeiger.x >= 0; var druck := edit_wahl or feuer or finger; var i := edit_feld(edit.sel) # Spielraum am Rand nur für das erste Feld
+	if druck:
+		if finger: # schnelles Wischen: jedes Feld auf dem Weg zählt
+			var ziel := edit_zeiger; var von: Vector2 = edit.letzt
+			if von.x >= 0 and von != ziel:
+				var n := clampi(int(von.distance_to(ziel) / 12.0), 1, 24)
+				for e in range(1, n): edit_zeiger = von.lerp(ziel, e / float(n)); var j := edit_feld(true); if j >= 0: _edit_druck(j)
+				edit_zeiger = ziel
+			edit.letzt = ziel
+		else: # Fadenkreuz: Blickweg seit dem letzten Bild abtasten
+			var nun := Vector2(ich.gier, ich.neig); var von: Vector2 = edit.get("blick", Vector2.INF)
+			if von != Vector2.INF and von.distance_to(nun) > .02:
+				var n := clampi(int(von.distance_to(nun) / .02), 2, 24)
+				for e in range(1, n): var q := von.lerp(nun, e / float(n)); var j := edit_feld(true, Basis(Vector3.UP, q.x) * Basis(Vector3.RIGHT, q.y) * Vector3.FORWARD); if j >= 0: _edit_druck(j)
+			edit.blick = nun
+		if i >= 0: _edit_druck(i)
+	else:
+		edit.letzt = Vector2(-1, -1); edit.an = -1; edit.blick = Vector2.INF
 		if G.edit_auto and edit.sel: edit_fertig(); return
 	_edit_zeigen(i)
 func _edit_zeigen(hover: int) -> void:
@@ -614,7 +636,7 @@ func _physics_process(dt: float) -> void:
 			elif baut: pass
 			elif Waffen.W[ich.waffe].get("auto", false) or not feuer_alt or ich.waffe == "hacke": schiessen()
 		feuer_alt = feuer; blick_t -= dt; if edit.is_empty(): _bau_takt(dt)
-		_geist(); _edit_takt()
+		_geist()
 	else: geist.visible = false
 	for id: int in akt: var a: Akteur = akt[id]; if not a.lokal and (not a.bot or not Netz.meister()): a.folgen(dt)
 	if Netz.meister() and not fertig:
@@ -639,7 +661,9 @@ func _process(dt: float) -> void:
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
 		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
-	_chams(); kamera(dt); welt.gras_um(kam.global_position)
+	_chams(); kamera(dt); if edit.size(): _edit_takt()
+	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
+	 welt.gras_um(kam.global_position)
 func kamera(dt: float) -> void:
 	var a := ich; if not ich.lebt: if zuschau == null or not is_instance_valid(zuschau) or not zuschau.lebt: for id: int in akt: if akt[id].team == ich.team and akt[id].lebt: zuschau = akt[id]
 	if not ich.lebt and zuschau and is_instance_valid(zuschau): a = zuschau

@@ -79,9 +79,9 @@ func editieren() -> void: # alle Formen bauen, Wege über Felder ziehen, Türen,
 	for quelle: String in ["knopf", "finger"]:
 		if s.edit.is_empty(): s.editieren()
 		if s.edit.is_empty(): print("  öffnet nicht"); break
-		if quelle == "knopf": s.edit_wahl = true
+		if quelle == "knopf": s.edit_an_aus(true)
 		else: s.edit.mask = 0; s.edit_zeiger = m.get_viewport().get_visible_rect().size * Vector2(.5, .5)
-		await phys(5); s.edit_wahl = false; s.edit_zeiger = Vector2(-1, -1); await phys(3); print("LOSLASSEN ", quelle, " offen=", s.edit.size() > 0, " Form=", Formen.name("w", s.bau.teile.values()[0].form))
+		await phys(5); s.edit_an_aus(false); s.edit_finger(Vector2(-1, -1)); await warte(3); print("LOSLASSEN ", quelle, " offen=", s.edit.size() > 0, " Form=", Formen.name("w", s.bau.teile.values()[0].form))
 	s.bau.umbauen(s.bau.teile.keys()[0], 18); await phys(2)
 	G.args["auto"] = "1"; var zw: float = z[1] * G.T; s.ich.global_position.x = (z[0] + .5) * G.T
 	for i in 140: s.ich.wunsch = Vector2(0, -1); await m.get_tree().physics_frame
@@ -161,6 +161,14 @@ func bau_pruefen() -> void:
 	print("ZUFALL ohne Bau=", schl, " schwebend=", na, " falsche Richtung=", rueck, " größte Stufe=%.2f" % ma); s.bau_puffer.clear()
 	# 5 Pyramide aufmachen, dann Wand editieren
 	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(3); var c := Vector2i(floori(-150 / G.T), floori(60 / G.T)); s.bau.setzen("d", [c.x, c.y - 1, 0, 0], "holz"); s.bau.setzen("w", [c.x, c.y - 1, 0, 0], "holz"); s.bau.umbauen(s.bau.teile.keys()[0], 1); s.bau.teile[s.bau.teile.keys()[0]].edt = s.t; s.letzt_k = s.bau.teile.keys()[0]; s.letzt_t = s.t; a.neig = .05; a.global_position.x = c.x * G.T + 3.9; await phys(3); await warte(8); s.editieren(); print("EDIT nach Pyramide wählt ", s.edit.get("k", "nichts"), " (soll w)"); s.edit_zu(); a.neig = 0
+	# Edit dreht die untere Treppe: was daran hing, muss fallen. Schnelles Editieren in einem Bild
+	leer(s); hin(Vector3(-150, 0, 66), 0); await phys(2); s.tat_alle(["bau", "r", [c.x, c.y, 0, 0], "holz"]); s.tat_alle(["bau", "r", [c.x, c.y - 1, 6, 0], "holz"]); s.tat_alle(["form", s.bau.teile.keys()[0], 0, 2]); print("TREPPE GEDREHT übrig=", s.bau.teile.size(), " (soll 1) lose=", lose(s))
+	leer(s); hin(Vector3(-150, 0, 60), 0); a.global_position.x = (c.x + .5) * G.T; await phys(3); s.bau.setzen("w", [c.x, c.y, 0, 0], "holz"); await warte(6); G.edit_auto = true; var fgut := 0
+	for i in 20: # Tür: unteres Mittelfeld bis Mitte in einem einzigen Bild gezogen, dann zurücksetzen
+		s.editieren(); if s.edit.is_empty(): continue
+		var wn: Node3D = s.bau.teile[s.edit.k].node; var p1: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, .5, 0)); var p2: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, 1.9, 0)); s.edit_finger(p1); s.edit_finger(p2); s.edit_finger(Vector2(-1, -1)); if Formen.name("w", s.bau.teile.values()[0].form) == "Tür" and s.edit.is_empty(): fgut += 1
+		s.editieren(); if s.edit.size(): s.edit_reset()
+	print("SCHNELL EDITIERT Türen=", fgut, " von 20 ohne Wartezeit")
 	# 6 Bauen im Haus
 	leer(s); var hn := 0; var hr := 0; var hw := 0; var hd := 0
 	for h: Haus in m.welt.haeuser:
