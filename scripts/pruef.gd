@@ -15,7 +15,8 @@ func _lauf(was: String) -> void:
 	if was == "bilder": await bilder()
 	elif was == "spiel": await spielen()
 	elif was == "host" or was == "gast": await netz(was)
-	print("PRUEFUNG FERTIG"); m.get_tree().quit()
+	print("PRUEFUNG FERTIG")
+	if not OS.has_feature("web"): m.get_tree().quit()
 func bilder() -> void:
 	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
 	await warte(10); gras(); await warte(6); if w.call("lobby"): await bild("lobby")

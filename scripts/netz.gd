@@ -20,7 +20,7 @@ func _da(i: int) -> void:
 	if host: status.emit("Mitspieler verbunden")
 	elif i == 1: ich_da = true; hallo.rpc_id(1, G.name_ich); status.emit("Verbunden")
 func _weg(i: int) -> void:
-	namen.erase(i); fern.erase(i)
+	alt.append(fern.get(i)); namen.erase(i); fern.erase(i)
 	for q: String in von.keys(): if von[q] == i: von.erase(q)
 	if not host and i == 1: verlassen(); getrennt.emit("Der Gastgeber hat das Spiel verlassen.")
 	elif host: _namen_senden(); getrennt.emit("")
@@ -37,7 +37,9 @@ func verlassen() -> void:
 	if ws: ws.close()
 	ws = null; an = false; host = false; namen = {}; von = {}; ich_da = false
 	for k: int in fern: (fern[k] as WebRTCPeerConnection).close()
-	fern = {}; if mp: mp.close()
+	if fern.size() or mp: alt.append([fern.values(), mp]) # Browser: Rückrufe laufen kurz nach, Objekte nicht sofort freigeben
+	fern = {}
+	if mp: mp.close()
 	mp = null; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 func _senden(typ: String, an_: String, p: Dictionary) -> void: if ws and offen: ws.send_text(JSON.stringify({"type": typ, "dst": an_, "payload": p}))
 func _process(dt: float) -> void:
@@ -69,7 +71,7 @@ func _nachricht(t: String) -> void:
 		"CANDIDATE":
 			var k: int = von.get(src, 0) if host else 1
 			if fern.has(k) and p.get("candidate") is Dictionary: (fern[k] as WebRTCPeerConnection).add_ice_candidate(str(p.candidate.sdpMid), int(p.candidate.sdpMLineIndex), str(p.candidate.candidate))
-var vid := ""
+var vid := ""; var alt: Array = []
 func _verb(i: int, an_: String, v: String) -> WebRTCPeerConnection:
 	var c := WebRTCPeerConnection.new(); c.initialize(ICE)
 	c.session_description_created.connect(func(t: String, s: String) -> void:
