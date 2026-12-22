@@ -8,9 +8,10 @@ varying vec3 w; varying vec3 n;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; n = mat3(MODEL_MATRIX) * NORMAL; }
 void fragment() {
 	vec3 a = abs(n); vec2 u = a.y > .65 ? w.xz : (a.x > a.z ? w.zy : w.xy);
-	float c = texture(r, u * .20).r; float fein = texture(r, u * .52 + .37).r; float feld = texture(z, u * .11).r * .7 + texture(z, u * .37).g * .3;
-	float da = smoothstep(.72 - s * .62, .80 - s * .55, feld);
-	float riss = (1. - smoothstep(.02 + .03 * s, .06 + .07 * s, c)) + (1. - smoothstep(.01, .05 + .04 * s, fein)) * .65 * smoothstep(.35, .8, s);
-	float bruch = smoothstep(.80, .90, feld * (.62 + s * .5)) * step(.55, s) * .7;
+	vec2 v = u + (vec2(texture(z, u * .9).r, texture(z, u * .9 + .4).r) - .5) * .35;
+	float c = texture(r, v * .13).r; float fein = texture(r, v * .31 + .37).r; float feld = texture(z, u * .13).r * .65 + texture(z, u * .41).g * .35;
+	float da = smoothstep(.70 - s * .42, .82 - s * .36, feld);
+	float riss = (1. - smoothstep(.002, .012 + .016 * s, c)) + (1. - smoothstep(.002, .010 + .014 * s, fein)) * .7 * smoothstep(.45, .9, s);
+	float bruch = smoothstep(.66, .74, feld * (.70 + s * .32)) * step(.55, s) * .45;
 	ALBEDO = vec3(.030, .024, .018); ALPHA = clamp(max(riss * da, bruch), 0., 1.) * .88;
 }

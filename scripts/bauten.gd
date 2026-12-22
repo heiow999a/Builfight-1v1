@@ -57,7 +57,7 @@ func phase(c: Vector2i, p: Vector3) -> int: # Höhenraster der Umgebung: nächst
 	return f
 func loese(t: String, p: Vector3, gier: float, neig: float, D := Vector3.ZERO, wer := 0, steht := true) -> Dictionary: # {z, grund, neben}
 	var f := Vector3(-sin(gier), 0, -cos(gier)); var E := p + Vector3(0, 1.45, 0); if D == Vector3.ZERO: D = Basis(Vector3.UP, gier) * Basis(Vector3.RIGHT, neig) * Vector3.FORWARD
-	var th := asin(clampf(D.y, -1, 1)); var auf := rampe_unter(p) if steht else {}; var q: bool = achse.get(wer, false); var ax_ := absf(f.x); var az_ := absf(f.z)
+	var th := asin(clampf(D.y, -1, 1)); var auf := rampe_unter(p); var q: bool = achse.get(wer, false); var ax_ := absf(f.x); var az_ := absf(f.z)
 	if ax_ > az_ * 1.18: q = true # knapp an der Diagonale bleibt die letzte Richtung
 	elif az_ > ax_ * 1.18: q = false
 	if auf.size(): var h: Vector2i = HOCH[auf.r]; if absf(h.x * f.x + h.y * f.z) > .55: q = h.x != 0 # auf der Rampe zählt ihre Richtung

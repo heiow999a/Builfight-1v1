@@ -6,7 +6,7 @@ func _init(main: Node3D, was: String) -> void: m = main; aus = str(G.args.get("a
 func merken() -> void: Engine.set_meta("pruef", self)
 func bild(n: String) -> void:
 	if DisplayServer.get_name() == "headless": return
-	await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [aus, n]); print("BILD ", n, " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Aufrufe")
+	await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [aus, n]); print("BILD ", n, " t=", Time.get_ticks_msec() / 1000, " s ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Aufrufe")
 func warte(n: int) -> void: for i in n: await m.get_tree().process_frame
 func gras() -> void: for i in 160: m.welt.gras_um(m.kam.global_position, true)
 func hin(p: Vector3, g: float, n := -.04) -> void: var a: Akteur = m.spiel.ich; a.global_position = p + Vector3(0, maxf(m.welt.hoch(p.x, p.z), .06) + .05, 0); a.velocity = Vector3.ZERO; a.gier = g; a.neig = n; a.modus = "boden"; a.sol.schirm_auf(false)
@@ -55,7 +55,7 @@ func bilder() -> void:
 		s.ich.global_position.x = (c.x - .5) * G.T; s.ich.global_position.z = 66; await warte(16); gras(); await warte(4); s.teil_getroffen(s.bau.teile.keys()[2]); await warte(2); await bild("stufen"); leer(s)
 		var hs: Haus = m.welt.haeuser[2]; hin(hs.ort + Vector3(6, 0, hs.nz * G.T + 9), 0, .1); await warte(6); gras()
 		var n2 := "H2:"; for q: Array in [[0, 0, 1.0], [1, 6, 1.0], [2, 6, .6], [0, 6, .25]]: s._teilschaden(n2 + Bauten.schl("w", hs.gi + q[0], hs.gj + hs.nz, q[1], 0), 300 * q[2])
-		s._teilschaden("H2:D11", 999); await warte(50); await bild("hausloch"); m.welt.fest.heil(); s.ich.global_position = hs.ort + Vector3(hs.loch.position.x + .62, .2, hs.loch.position.y + 5.0); s.ich.gier = 0; s.ich.neig = .45; s.ich.velocity = Vector3.ZERO; await warte(14); await bild("treppenhaus")
+		print("  Haus getroffen ", Time.get_ticks_msec() / 1000); s._teilschaden("H2:D11", 999); await warte(24); await bild("hausloch"); m.welt.fest.heil(); s.ich.global_position = hs.ort + Vector3(hs.loch.position.x + .62, .2, hs.loch.position.y + 5.0); s.ich.gier = 0; s.ich.neig = .45; s.ich.velocity = Vector3.ZERO; await warte(14); await bild("treppenhaus")
 		s.ich.global_position = hs.ort + Vector3(7.5, .2, 8.6); s.ich.gier = .1; s.ich.neig = -.1; await phys(4); s.bau_an("r"); s.bau_druck("r"); s.bau_druck("d"); await warte(20); await bild("imhaus"); s.baut = false; leer(s)
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
