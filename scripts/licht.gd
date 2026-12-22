@@ -1,0 +1,12 @@
+class_name Licht
+# Sonne, Himmelsfoto, Dunst, Farbabstimmung
+static func aufbauen(p: Node3D) -> Array:
+	var we := WorldEnvironment.new(); var e := Environment.new(); var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://himmel/himmel.hdr"); pm.energy_multiplier = 1.0; sk.sky_material = pm; sk.radiance_size = Sky.RADIANCE_SIZE_128
+	e.background_mode = Environment.BG_SKY; e.sky = sk; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 1.0; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.background_energy_multiplier = .95
+	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = .92; e.tonemap_white = 5.0
+	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_light_color = Color(.66, .72, .78); e.fog_density = .0021; e.fog_sky_affect = .12; e.fog_aerial_perspective = .35; e.fog_sun_scatter = .08
+	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = .94
+	we.environment = e; p.add_child(we)
+	var s := DirectionalLight3D.new(); s.light_color = Color(1.0, .925, .80); s.light_energy = 1.9; s.shadow_enabled = true; s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if G.qual > 0 else DirectionalLight3D.SHADOW_ORTHOGONAL; s.directional_shadow_max_distance = [45.0, 80.0, 120.0][G.qual]; s.directional_shadow_split_1 = .22; s.directional_shadow_blend_splits = true; s.shadow_bias = .04; s.shadow_normal_bias = 1.2; s.shadow_blur = 1.4; s.light_angular_distance = 0.0
+	# Sonne steht dort, wo der helle Fleck im Himmelsfoto liegt
+	s.rotation = Vector3(deg_to_rad(-38), deg_to_rad(float(G.args.get("sonne", "35"))), 0); p.add_child(s); return [e, s]

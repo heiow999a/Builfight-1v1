@@ -1,0 +1,21 @@
+shader_type spatial;
+uniform sampler2D karte : repeat_disable, filter_linear; // r Asphalt, g Erdweg, b Waldboden, a Himmelsanteil
+uniform sampler2D gc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D gn : repeat_enable, filter_linear_mipmap;
+uniform sampler2D wc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D wn : repeat_enable, filter_linear_mipmap;
+uniform sampler2D ec : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D en : repeat_enable, filter_linear_mipmap;
+uniform sampler2D tc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D tn : repeat_enable, filter_linear_mipmap;
+uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float groesse = 768.;
+varying vec3 w; varying float steil;
+void vertex() { w = VERTEX; UV = VERTEX.xz / groesse + .5; steil = NORMAL.y; }
+void fragment() {
+	vec4 s = texture(karte, UV); vec2 p = w.xz; float r1 = texture(rausch, p * .021).r, r2 = texture(rausch, p * .13).g, r3 = texture(rausch, p * .55).b; float bruch = (r1 - .5) * .5 + (r2 - .5) * .7 + (r3 - .5) * .35;
+	float as = smoothstep(.42, .56, s.r + bruch * .55), er = smoothstep(.3, .62, s.g + bruch * .9) , wa = smoothstep(.3, .7, s.b + bruch * .8 + smoothstep(.86, .74, steil) * .9);
+	// kahle Stellen in der Wiese
+	er = max(er, smoothstep(.68, .8, r1 * .6 + r2 * .45) * .75);
+	float d = -VERTEX.z; float fern = smoothstep(18., 90., d);
+	vec3 g = mix(texture(gc, p * .30).rgb, texture(gc, p * .047).rgb, .35 + .4 * fern); g *= mix(vec3(.84, .92, .62), vec3(1.12, 1.02, .70), r1) * .92;
+	vec3 e = mix(texture(ec, p * .33).rgb, texture(ec, p * .06).rgb, .3 + .4 * fern) * vec3(1.06, 1., .92) * 1.12; vec3 f = texture(wc, p * .27).rgb * .95;
+	vec2 at = p * .185; vec3 a = texture(tc, at).rgb; float grau = dot(a, vec3(.33)); a = mix(vec3(grau), a, .35) * vec3(1.0, .99, .97) * mix(.82, 1.12, r1); a *= mix(1., .8, smoothstep(.55, .75, r2));
+	vec3 c = mix(g, f, wa); vec3 n = mix(texture(gn, p * .30).rgb, texture(wn, p * .27).rgb, wa); c = mix(c, e, er); n = mix(n, texture(en, p * .33).rgb, er); float ran = as * (1. - as) * 4.; c = mix(c, a, as); n = mix(n, texture(tn, at).rgb, as);
+	ALBEDO = c * (1. - .3 * ran); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(1.1, .3, fern); ROUGHNESS = max(n.z, .72); SPECULAR = .25; AO = s.a; AO_LIGHT_AFFECT = .35;
+}

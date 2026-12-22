@@ -1,0 +1,294 @@
+class_name Haus
+# Häuser auf dem Baugitter. Wände je Zelle: w zu, f Fenster, d Tür, t Tor, b Bandfenster, o offen
+const T := G.T
+const H := G.H
+const D := G.D
+var b := Bauer.new()
+var ort: Vector3; var nx: int; var nz: int; var et: int; var typ: String
+var licht_f: Array = []   # Fenster/Türen: [Mitte, Normale nach innen, Fläche]
+var requ: Array = []      # [Name, Transform3D, Licht]
+var beute: Array = []     # Plätze für Ausrüstung
+var rng := RandomNumberGenerator.new()
+var wand: String; var innen := "innen"; var boden := "dielen"
+var loch := Rect2(); var hat_treppe := false
+func _init(t: String, i: int, j: int, drehung: int, seed_: int) -> void:
+	typ = t; rng.seed = seed_; ort = Vector3(i * T, 0, j * T)
+	var spec: Dictionary = {
+		dorfhaus = [3, 2, 2, "putz", "ziegeldach"], backstein = [3, 2, 2, "ziegelwand", "ziegeldach"], blechhaus = [3, 2, 2, "putz2", "dachblech"], kate = [2, 2, 1, "putz", "dachblech"], huette = [2, 1, 1, "putz2", "graudach"], kontor = [3, 3, 2, "ziegelwand", "flach"], flach = [3, 2, 1, "putz", "flach"], halle = [3, 5, 2, "rostblech", "dachblech"], lager = [3, 4, 2, "ziegelwand", "dachblech"], schuppen = [1, 2, 1, "rostblech", "dachblech"]}
+	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]
+	var hallig := t in ["halle", "lager", "schuppen"]
+	if t in ["halle", "schuppen"]: innen = "rostblech"
+	if hallig or t == "flach": boden = "betonboden"
+	b.licht = _licht; b.ton = Color(.5, rng.randf(), .5)
+	var W := nx * T; var L := nz * T; var tuer_x := drehung % 2
+	# Wandplan: Nord(-z), Süd(+z), West(-x), Ost(+x)
+	var plan := []
+	for e in et:
+		var r := {}
+		for si: String in "nswo":
+			var n := nx if si in "ns" else nz; var z := ""
+			for k in n:
+				if hallig: z += ("b" if e == 1 or t == "schuppen" else "w")
+				else: z += "f" if rng.randf() < .8 else "w"
+			r[si] = z
+		plan.append(r)
+	var vorn := "n" if drehung == 0 else ("s" if drehung == 2 else ("w" if drehung == 3 else "o")); var hint := {n = "s", s = "n", w = "o", o = "w"}[vorn] as String
+	var p0: Dictionary = plan[0]
+	if t == "halle" or t == "lager": p0["n"] = "wtw"; p0["s"] = "wtw"; p0["w"][1] = "d"; p0["o"][nz - 2] = "d"
+	else:
+		var n1 := (p0[vorn] as String).length(); p0[vorn][n1 / 2 if n1 != 2 else tuer_x] = "d"; p0[hint][0 if n1 > 1 else 0] = "d"
+	if t == "schuppen": p0["n"] = "d"; p0["s"] = "w"
+	# Lichtquellen sammeln
+	for e in et:
+		for si: String in "nswo":
+			for k in (plan[e][si] as String).length():
+				var a: String = plan[e][si][k]
+				if a in "wo": continue
+				var q := _seite(si, k); var g := {f = 2.2, d = 4.4, t = 14.0, b = 4.6}[a] as float; var hy := {f = 1.92, d = 1.28, t = 1.92, b = 2.9}[a] as float
+				licht_f.append([ort + q[0] + Vector3(0, e * H + hy, 0) + q[2] * D * .5, q[2], g])
+	# Treppe mit Podest
+	if et == 2 and not hallig: hat_treppe = true; loch = Rect2(W - .15 - 2.62, .15, 2.62, 4.62)
+	for e in et:
+		for si: String in "nswo":
+			for k in (plan[e][si] as String).length(): _wand(si, k, e, plan[e][si][k], (plan[e][si] as String).length())
+	_sockel(W, L); _decken(W, L, hallig)
+	if t == "halle" or t == "lager" or t == "schuppen": _satteldach(W, L, s[4], .30 if t != "schuppen" else .2, hallig)
+	elif s[4] == "flach": _flachdach(W, L)
+	else: _satteldach(W, L, s[4], .5, false)
+	if hat_treppe: _treppe(Vector3(loch.position.x, 0, loch.position.y))
+	if nx == 3 and not hallig: _trennwand(W, L)
+	if hallig: _halleninneres(W, L)
+	_einrichten(W, L, hallig, plan)
+func _seite(si: String, k: int) -> Array: # [Mitte Unterkante, Richtung entlang, Normale nach innen]
+	match si:
+		"n": return [Vector3((k + .5) * T, 0, 0), Vector3.RIGHT, Vector3(0, 0, 1)]
+		"s": return [Vector3((k + .5) * T, 0, nz * T), Vector3.RIGHT, Vector3(0, 0, -1)]
+		"w": return [Vector3(0, 0, (k + .5) * T), Vector3.BACK, Vector3(1, 0, 0)]
+	return [Vector3(nx * T, 0, (k + .5) * T), Vector3.BACK, Vector3(-1, 0, 0)]
+func _drin(p: Vector3) -> bool: return p.x > ort.x + .02 and p.x < ort.x + nx * T - .02 and p.z > ort.z + .02 and p.z < ort.z + nz * T - .02 and p.y < et * H - .05
+func _licht(p: Vector3, n: Vector3) -> float:
+	var q := p + n * .12
+	if not _drin(q): # außen: Kontaktschatten am Boden und unter dem Dachüberstand
+		return clampf(.50 + p.y * .55, .5, 1.0) * (1.0 if n.y > -.5 else .55)
+	return raum(q, n)
+func raum(p: Vector3, n := Vector3.ZERO) -> float:
+	var s := .075; var e := floori(p.y / H)
+	for l: Array in licht_f:
+		var w: Vector3 = l[0]; var d := w - p; var r2 := d.length_squared() + .7; var gl := floori(w.y / H) == e
+		if not gl and not (typ in ["halle", "lager"]) and not (hat_treppe and loch.grow(1.5).has_point(Vector2(p.x - ort.x, p.z - ort.z))): continue
+		var u := d / sqrt(r2); var c := maxf(-u.dot(l[1]), 0.0); var f := maxf(u.dot(n), 0.0) * .8 + .2 if n != Vector3.ZERO else .6
+		s += l[2] * c * f / (r2 * 2.2) * (1.0 if gl else .35)
+	# Raumecken dunkler
+	var y := fposmod(p.y, H); var k := minf(minf(p.x - ort.x, ort.x + nx * T - p.x), minf(p.z - ort.z, ort.z + nz * T - p.z)); s *= lerpf(.62, 1.0, smoothstep(.1, 1.1, k)) * lerpf(.72, 1.0, smoothstep(0, .8, y)) * lerpf(.75, 1.0, smoothstep(0, .7, H - y))
+	return clampf(s, .05, .95)
+func _wand(si: String, k: int, e: int, art: String, n: int) -> void:
+	if art == "o": return
+	var q := _seite(si, k); var m: Vector3 = ort + q[0] + Vector3(0, e * H, 0); var r: Vector3 = q[1]; var inn: Vector3 = q[2]; var aus := -inn; var y0 := -.6 if e == 0 else 0.0; var h := T * .5
+	var o := Rect2() # Öffnung entlang/hoch
+	match art:
+		"f": o = Rect2(-.8535, 1.28, 1.707, 1.28)
+		"d": o = Rect2(-.8535, .0, 1.707, 2.56)
+		"t": o = Rect2(-2.0, .0, 4.0, 3.55)
+		"b": o = Rect2(-1.95, 2.3, 3.9, .95)
+	var teile: Array[Rect2] = []
+	if o.size.x == 0: teile = [Rect2(-h, y0, T, H - y0)]
+	else:
+		teile = [Rect2(-h, y0, o.position.x + h, H - y0), Rect2(o.end.x, y0, h - o.end.x, H - y0), Rect2(o.position.x, o.end.y, o.size.x, H - o.end.y)]
+		if o.position.y > y0: teile.append(Rect2(o.position.x, y0, o.size.x, o.position.y - y0))
+	b.ton.r = .5
+	var ecke := D * .5
+	for t: Rect2 in teile:
+		if t.size.x <= .001 or t.size.y <= .001: continue
+		b.kbox(m + r * t.get_center().x + Vector3(0, t.get_center().y, 0), Vector3(t.size.x if r.x > .5 else D, t.size.y, D if r.x > .5 else t.size.x))
+		for a in 2: # 0 außen, 1 innen
+			var x0 := t.position.x; var x1 := t.end.x
+			if absf(x0 + h) < .01 and k == 0: x0 += -ecke if a == 0 else ecke
+			if absf(x1 - h) < .01 and k == n - 1: x1 += ecke if a == 0 else -ecke
+			var nn := aus if a == 0 else inn; var yy := t.position.y; var hh := t.size.y
+			if a == 1:
+				yy = maxf(yy, G.OB - .02); hh = t.end.y - (G.UB if t.end.y > H - .05 and not (typ in ["halle", "lager", "schuppen"]) else 0.0) - yy
+				if hh <= 0: continue
+			var schaden := .5 + (.16 if yy < .1 else 0.0)
+			var c := b.ton; c.r = schaden
+			b.face(wand if a == 0 else innen, m + r * x0 + nn * D * .5 + Vector3(0, yy, 0), r * (x1 - x0), Vector3(0, hh, 0), nn, Vector2(k * T + x0 + (17.0 if si in "wo" else 0.0) + (9.0 if a else 0.0), -(e * H + yy)), maxi(1, ceili((x1 - x0) / .9)), maxi(1, ceili(hh / .9)), c)
+	if o.size.x > 0: _leibung(m, r, inn, o, art, si)
+func _leibung(m: Vector3, r: Vector3, inn: Vector3, o: Rect2, art: String, _si: String) -> void:
+	var mt := wand if typ != "halle" and typ != "schuppen" else "metall"; var z := inn * D * .5; var a := m + r * o.position.x + Vector3(0, o.position.y, 0); var c := m + r * o.end.x + Vector3(0, o.position.y, 0); var up := Vector3(0, o.size.y, 0)
+	b.face(mt, a - z, z * 2, up, r); b.face(mt, c - z, z * 2, up, -r); b.face(mt, a - z + up, z * 2, r * o.size.x, Vector3.DOWN); b.face(mt if art != "d" else boden, a - z, z * 2, r * o.size.x, Vector3.UP)
+	var fr := "weissholz" if typ != "halle" and typ != "schuppen" and typ != "lager" else "metall"; var w := .075; var tief := -inn * .04; var bs := Basis(r, Vector3.UP, r.cross(Vector3.UP)); var mi := m + r * o.get_center().x + Vector3(0, o.get_center().y, 0) + tief; var g := o.size
+	if art == "t":
+		for s: float in [-1.0, 1.0]: b.box("metall", mi + r * s * (g.x * .5 + .02), Vector3(.12, g.y, D + .1), bs); b.box("rostblech", mi + r * s * (g.x * .5 + 1.02) - inn * (.24), Vector3(2.0, g.y + .1, .05), bs, 1, 0, true)
+		b.box("metall", mi - inn * .24 + Vector3(0, g.y * .5 + .12, 0), Vector3(T + 3.0, .1, .08), bs, 0); return
+	# Rahmen
+	for s: float in [-1.0, 1.0]: b.box(fr, mi + r * s * (g.x * .5 - w * .5), Vector3(w, g.y, .12), bs)
+	b.box(fr, mi + Vector3(0, g.y * .5 - w * .5, 0), Vector3(g.x - w * 2, w, .12), bs, 0)
+	if art == "d": # Zarge steht auf beiden Seiten vor
+		for d2: float in [-1.0, 1.0]:
+			var v := inn * d2 * (D * .5 + .012) - tief
+			for s: float in [-1.0, 1.0]: b.box(fr, mi + v + r * s * (g.x * .5 + .05), Vector3(.12, g.y + .1, .03), bs)
+			b.box(fr, mi + v + Vector3(0, g.y * .5 + .06, 0), Vector3(g.x + .22, .13, .03), bs, 0)
+		if typ in ["dorfhaus", "backstein", "blechhaus", "kontor", "flach"]: # Vordach und Stufe
+			b.box("dachblech" if typ != "kontor" else "beton", mi - inn * .62 + Vector3(0, g.y * .5 + .42, 0), Vector3(g.x + .9, .07, 1.0), Basis(bs.x, bs.y, bs.z) * Basis(Vector3.RIGHT, .14 if bs.z.dot(inn) < 0 else -.14), 2)
+		b.box("beton", mi - inn * .62 + Vector3(0, -g.y * .5 - .12, 0), Vector3(g.x + .5, .26, .95), bs, 0, 0, false); return
+	b.box(fr, mi + Vector3(0, -g.y * .5 + w * .5, 0), Vector3(g.x - w * 2, w, .12), bs, 0)
+	if art == "f":
+		b.box(fr, mi, Vector3(.06, g.y - w * 2, .08), bs); b.box(fr, mi + Vector3(0, g.y * .16, 0), Vector3(g.x - w * 2, .05, .07), bs, 0)
+		b.box("beton" if fr == "metall" else fr, mi - tief + inn * (D * .5 + .05) + Vector3(0, -g.y * .5 - .02, 0), Vector3(g.x + .2, .05, .2), bs, 0); b.box("beton", mi - tief - inn * (D * .5 + .04) + Vector3(0, -g.y * .5 - .03, 0), Vector3(g.x + .2, .07, .16), bs, 0)
+		for sx in 2:
+			for sy in 2:
+				if rng.randf() < .45: b.box("glas", mi + r * (sx - .5) * (g.x * .5) + Vector3(0, .43 if sy else -.22, 0), Vector3(g.x * .44, .36 if sy else .78, .008), bs, 1, 0b1111)
+	else:
+		for i in range(1, 6): b.box(fr, mi + r * (-g.x * .5 + g.x * i / 6.0), Vector3(.045, g.y - w, .05), bs)
+		b.box(fr, mi, Vector3(g.x - w * 2, .045, .05), bs, 0)
+		for i in 6:
+			for y in 2:
+				if rng.randf() < .4: b.box("glas", mi + r * (-g.x * .5 + g.x * (i + .5) / 6.0) + Vector3(0, (y - .5) * g.y * .48, 0), Vector3(g.x / 6.0 - .05, g.y * .44, .008), bs, 1, 0b1111)
+func _sockel(W: float, L: float) -> void:
+	var c := ort + Vector3(W * .5, 0, L * .5); var g := "beton"
+	for s: float in [-1.0, 1.0]:
+		b.face(g, ort + Vector3(-.19, -.6, -.19 if s < 0 else L + .19), Vector3(W + .38, 0, 0), Vector3(0, .85, 0), Vector3(0, 0, s), Vector2.ZERO, ceili(W / 1.2)); b.face(g, ort + Vector3(-.19 if s < 0 else W + .19, -.6, -.19), Vector3(0, 0, L + .38), Vector3(0, .85, 0), Vector3(s, 0, 0), Vector2.ZERO, ceili(L / 1.2))
+	b.kbox(c + Vector3(0, -.27, 0), Vector3(W, .66, L))
+func _decken(W: float, L: float, hallig: bool) -> void:
+	var q := T / 4.0
+	for e in range(0, 1 if hallig else et + 1):
+		if e == et and typ in ["kontor", "flach"] == false and false: continue
+		for i in nx * 4:
+			for j in nz * 4:
+				var r := Rect2(i * q, j * q, q, q); var stk: Array[Rect2] = [r]
+				if e == 1 and hat_treppe and loch.intersects(r): stk = _schnitt(r, loch)
+				for s: Rect2 in stk:
+					var o := ort + Vector3(s.position.x, e * H, s.position.y); var uv := s.position
+					b.ton.r = .5 + .2 * smoothstep(1.6, .2, minf(minf(s.get_center().x, W - s.get_center().x), minf(s.get_center().y, L - s.get_center().y)))
+					b.face(boden if e == 0 or boden == "dielen" else "dielen", o + Vector3(0, G.OB, 0), Vector3(s.size.x, 0, 0), Vector3(0, 0, s.size.y), Vector3.UP, Vector2(uv.x, -uv.y), 1, 1)
+					if e > 0:
+						b.ton.r = .5; b.face("decke", o + Vector3(0, -G.UB, 0), Vector3(s.size.x, 0, 0), Vector3(0, 0, s.size.y), Vector3.DOWN, Vector2(uv.x, -uv.y)); b.kbox(o + Vector3(s.size.x * .5, (G.OB - G.UB) * .5, s.size.y * .5), Vector3(s.size.x, G.OB + G.UB, s.size.y))
+	if hat_treppe:
+		var y := H; var x0 := loch.position.x; var z1 := loch.end.y
+		b.box("holz", ort + Vector3(x0 - .04, y - .03, loch.get_center().y), Vector3(.1, .34, loch.size.y), Basis.IDENTITY, 2); b.box("holz", ort + Vector3(loch.get_center().x, y - .03, z1 + .04), Vector3(loch.size.x, .34, .1), Basis.IDENTITY, 0)
+static func _schnitt(r: Rect2, l: Rect2) -> Array[Rect2]:
+	var a: Array[Rect2] = []; var i := r.intersection(l)
+	if i.position.x > r.position.x + .001: a.append(Rect2(r.position, Vector2(i.position.x - r.position.x, r.size.y)))
+	if i.end.x < r.end.x - .001: a.append(Rect2(i.end.x, r.position.y, r.end.x - i.end.x, r.size.y))
+	if i.position.y > r.position.y + .001: a.append(Rect2(i.position.x, r.position.y, i.size.x, i.position.y - r.position.y))
+	if i.end.y < r.end.y - .001: a.append(Rect2(i.position.x, i.end.y, i.size.x, r.end.y - i.end.y))
+	return a
+# Zweiläufige Treppe: Antritt vorn (+z) links, Podest hinten, zweiter Lauf zurück. 2 x 8 Stufen zu 24 cm
+func _treppe(p0: Vector3) -> void:
+	var o := ort + p0; var bw := 1.24; var n := 8; var au := .37; var st := H * .5 / n; var pod := 1.40; var z0 := pod; var lauf := n * au
+	for l in 2:
+		var x := bw * .5 + l * (bw + .1); var yb := l * H * .5 + G.OB
+		for i in n:
+			var z := z0 + (lauf - (i + .5) * au if l == 0 else (i + .5) * au); var y := yb + (i + 1) * st; var ri := 1.0 if l == 0 else -1.0
+			b.box("altholz" if false else "holz", o + Vector3(x, y - .022, z + ri * .015), Vector3(bw, .044, au + .03), Basis.IDENTITY, 0, 0, false, Color(1.15, 1.1, 1.0))
+			b.box("holz", o + Vector3(x, y - st * .5 - .02, z + ri * (au * .5 - .02)), Vector3(bw - .04, st, .025), Basis.IDENTITY, 0, 0, false, Color(.72, .68, .62))
+		var za := z0 + (lauf if l == 0 else 0.0); var ze := z0 + (0.0 if l == 0 else lauf); var A := o + Vector3(x, yb + .02, za); var E := o + Vector3(x, yb + H * .5 + .02, ze)
+		for s: float in [-1.0, 1.0]: b.balken("holz", A + Vector3(s * (bw * .5 - .025), -.04, 0), E + Vector3(s * (bw * .5 - .025), -.04, 0), .06, .34, Color(.85, .82, .78))
+		b.balken("holz", A + Vector3(0, -.2, 0), E + Vector3(0, -.2, 0), bw - .06, .03, Color(.8, .76, .7))
+		var m := (A + E) * .5; var ln := (E - A).length(); var bs := Basis(Vector3.RIGHT, atan2(H * .5, lauf) * (1.0 if l == 0 else -1.0)); b.kbox(m + bs * Vector3(0, -.055, 0), Vector3(bw, .15, ln + .1), bs)
+		# Geländer an der Innenseite, beim ersten Lauf auch außen
+		for s: float in ([-1.0, 1.0] if l == 0 else [-1.0]):
+			var gx := x + s * (bw * .5 - .04); var u := Vector3(gx, 0, 0); var hh := .95
+			for i in n * 2: var f := (i + .5) / (n * 2.0); var pz := lerpf(za, ze, f); var py := yb + f * H * .5; b.box("holz", o + u + Vector3(0, py + hh * .5, pz), Vector3(.035, hh, .035))
+			b.balken("holz", o + u + Vector3(0, yb + hh, za), o + u + Vector3(0, yb + H * .5 + hh, ze), .07, .075, Color(1.1, 1.05, .95))
+			b.box("holz", o + u + Vector3(0, yb + .56, za), Vector3(.11, 1.2, .11)); b.box("holz", o + u + Vector3(0, yb + .56, za) + Vector3(0, .63, 0), Vector3(.14, .05, .14)); b.box("holz", o + u + Vector3(0, yb + H * .5 + .5, ze), Vector3(.11, 1.25, .11))
+	var py := H * .5 + G.OB; var pb := bw * 2 + .1
+	b.box("holz", o + Vector3(pb * .5, py - .03, pod * .5), Vector3(pb, .06, pod), Basis.IDENTITY, 0, 0, true, Color(1.15, 1.1, 1.0)); b.box("holz", o + Vector3(pb * .5, py - .2, pod - .04), Vector3(pb, .28, .07), Basis.IDENTITY, 0)
+	for x: float in [.07, bw + .05, pb - .07]: b.box("holz", o + Vector3(x, py * .5 - .1, pod - .06), Vector3(.12, py - .1, .12))
+	# Brüstung um das Treppenauge
+	var yy := H + G.OB; var L := loch.size.y; var x1 := -.06; var zz := L + .04
+	for a: Array in [[Vector3(x1, yy, .1), Vector3(x1, yy, zz)], [Vector3(x1, yy, zz), Vector3(bw + .06, yy, zz)]]:
+		var P: Vector3 = o + a[0]; var Q: Vector3 = o + a[1]; var c := int((Q - P).length() / .17)
+		for i in c: b.box("holz", P.lerp(Q, (i + .5) / c) + Vector3(0, .46, 0), Vector3(.035, .92, .035))
+		b.balken("holz", P + Vector3(0, .94, 0), Q + Vector3(0, .94, 0), .07, .075, Color(1.1, 1.05, .95)); b.box("holz", Q + Vector3(0, .5, 0), Vector3(.11, 1.05, .11)); b.kbox((P + Q) * .5 + Vector3(0, .5, 0), Vector3(absf(P.x - Q.x) + .06, 1.0, absf(P.z - Q.z) + .06))
+	if rng.randf() < .8: # Sandsäcke neben dem Antritt, Kisten unter dem Podest
+		for i in 9: _r("sack", Vector3(p0.x - .42 + rng.randf_range(-.05, .05), G.OB + .06 + (i / 3) * .13, p0.z + 2.2 + (i % 3) * .55 + (i / 3) * .12), PI / 2 + rng.randf_range(-.15, .15))
+	_r("wooden_military_crate", p0 + Vector3(.75, G.OB, .45), .1); _r("ammo_box", p0 + Vector3(.7, G.OB + .46, .4), .7); _r("metal_jerrycan_green", p0 + Vector3(1.75, G.OB, .4), .4)
+func _trennwand(W: float, _L: float) -> void: # Querwand mit Türöffnung
+	var x := T; var bs := Basis(Vector3.UP, PI / 2)
+	for e in et:
+		for j in nz:
+			var y := e * H; var c := ort + Vector3(x, y, (j + .5) * T); var tuer := j == (nz - 1 if e == 0 else 0); var h := H - G.UB - G.OB; var d := .16
+			var teile: Array[Rect2] = [Rect2(-T * .5, G.OB, T, h)]
+			if tuer: teile = [Rect2(-T * .5, G.OB, T * .5 - .55, h), Rect2(.55, G.OB, T * .5 - .55, h), Rect2(-.55, 2.3, 1.1, h - 2.3 + G.OB)]
+			for t: Rect2 in teile:
+				b.kbox(c + Vector3(0, t.get_center().y, t.get_center().x), Vector3(d, t.size.y, t.size.x))
+				for s: float in [-1.0, 1.0]: b.ton.r = .56; b.face(innen, c + Vector3(s * d * .5, t.position.y, t.position.x), Vector3(0, 0, t.size.x), Vector3(0, t.size.y, 0), Vector3(s, 0, 0), Vector2(40 * s + j * T + t.position.x, -y - t.position.y), maxi(1, ceili(t.size.x / .9)), maxi(1, ceili(t.size.y / .9)))
+			b.ton.r = .5
+			if tuer:
+				for s: float in [-1.0, 1.0]: b.box("weissholz", c + Vector3(0, 1.18, s * .55), Vector3(.09, 2.3, d + .07), bs)
+				b.box("weissholz", c + Vector3(0, 2.33, 0), Vector3(1.2, .1, d + .07), bs, 0)
+	var _u := W
+func _satteldach(W: float, L: float, mt: String, neig: float, offen: bool) -> void:
+	var y := et * H; var quer := W >= L and not (typ in ["halle", "lager"]) # First entlang x bei breiten Häusern
+	var sp := L if quer else W; var lg := W if quer else L; var u := .45; var hh := sp * .5 * neig; var wk := atan(neig); var sl := (sp * .5 + u) / cos(wk); var gr := G.OB + .02
+	var X := Vector3.RIGHT if quer else Vector3.BACK; var Z := Vector3.BACK if quer else Vector3.RIGHT; var mi := ort + Vector3(W * .5, y + gr, L * .5)
+	for s: float in [-1.0, 1.0]:
+		var first := mi + Vector3(0, hh, 0); var ab := (Z * s * cos(wk) + Vector3.DOWN * sin(wk)) * sl; var n := (Z * s * sin(wk) + Vector3.UP * cos(wk)); var o := first - X * (lg * .5 + u)
+		b.face(mt, o + n * .1, X * (lg + 2 * u), ab, n, Vector2.ZERO if s > 0 else Vector2(7, 3), 4, 2); b.face("altholz" if not offen else "dachblech", o - n * .02, X * (lg + 2 * u), ab, -n, Vector2.ZERO, 5, 4)
+		b.face("holz", o + ab - n * .02, X * (lg + 2 * u), n * .12, ab.normalized())
+		for e2: float in [-1.0, 1.0]: b.face("holz", first + X * e2 * (lg * .5 + u) - n * .05, ab, n * .15, X * e2)
+		var bs := Basis(X, n, X.cross(n)); b.kbox(first + ab * .5 + n * .04, Vector3(lg + 2 * u, .12, sl), bs)
+		if not offen:
+			for i in int(lg / .9) + 1: b.balken("altholz", first + X * (-lg * .5 + i * .9) + ab * .93 - n * .06, first + X * (-lg * .5 + i * .9) + ab - n * .06, .07, .1)
+	b.balken(mt if mt != "ziegeldach" else "ziegeldach", mi + Vector3(0, hh + .1, 0) - X * (lg * .5 + u), mi + Vector3(0, hh + .1, 0) + X * (lg * .5 + u), .28, .09)
+	for e2: float in [-1.0, 1.0]: # Giebel
+		for f: float in ([1.0, -1.0] if offen else [1.0]):
+			var c := mi + X * e2 * (lg * .5 + D * .5 * f) - Vector3(0, gr, 0); var a := c - Z * (sp * .5 + .15); var d := c + Z * (sp * .5 + .15); var t := c + Vector3(0, hh + gr, 0); b.ton.r = .52
+			b.tri(wand if f > 0 else innen, a, d, t, X * e2 * f, Vector2(0, -y), Vector2(sp, -y), Vector2(sp * .5, -y - hh))
+			if f > 0 and hh > 1.6 and not offen: b.box("loch", c + Vector3(0, hh * .38, 0), Vector3(.05, .8, .62) if quer else Vector3(.62, .8, .05)); b.box("weissholz", c + Vector3(0, hh * .38, 0) + X * e2 * .03, Vector3(.05, .84, .05) if quer else Vector3(.05, .84, .05)); b.box("weissholz", c + Vector3(0, hh * .38, 0) + X * e2 * .03, Vector3(.05, .05, .66) if quer else Vector3(.66, .05, .05), Basis.IDENTITY, 2 if quer else 0)
+		b.kol.append_array(PackedVector3Array([mi + X * e2 * lg * .5 - Z * sp * .5, mi + X * e2 * lg * .5 + Z * sp * .5, mi + X * e2 * lg * .5 + Vector3(0, hh, 0)]))
+	if not offen and typ != "schuppen": var sc := mi + X * lg * .22 + Z * sp * .14 + Vector3(0, hh * .72 + .75, 0); b.box("ziegelwand", sc, Vector3(.62, 1.9, .62), Basis.IDENTITY, 1, 0, true); b.box("beton", sc + Vector3(0, .98, 0), Vector3(.76, .09, .76)); b.box("loch", sc + Vector3(0, 1.03, 0), Vector3(.36, .03, .36))
+func _flachdach(W: float, L: float) -> void:
+	var y := et * H; var c := ort + Vector3(W * .5, y, L * .5); b.face("beton", ort + Vector3(0, y + G.OB + .01, 0), Vector3(W, 0, 0), Vector3(0, 0, L), Vector3.UP, Vector2.ZERO, 3, 3)
+	for s: float in [-1.0, 1.0]:
+		for a: Array in [[Vector3(0, .32, s * L * .5), Vector3(W + .34, .76, .34), 0], [Vector3(s * W * .5, .32, 0), Vector3(.34, .76, L + .34), 2]]: b.box(wand, c + a[0], a[1], Basis.IDENTITY, 1, 0, true); b.box("beton", c + a[0] + Vector3(0, .42, 0), (a[1] as Vector3) * Vector3(1, 0, 1) + Vector3(.14, .1, .14), Basis.IDENTITY, a[2])
+	b.box("beton", c + Vector3(W * .2, .6, 0), Vector3(1.2, 1.1, 1.4), Basis.IDENTITY, 1, 0, true); b.rohr("metall", c + Vector3(-W * .3, 0, L * .2), c + Vector3(-W * .3, 1.6, L * .2), .09, .09)
+func _halleninneres(W: float, L: float) -> void:
+	var y := et * H
+	for i in nz + 1: # Stahlbinder
+		var z := clampf(i * T, .3, L - .3); var A := ort + Vector3(.25, 0, z); var B := ort + Vector3(W - .25, 0, z)
+		for p: Vector3 in [A, B]: b.box("metall", p + Vector3(0, y * .5, 0), Vector3(.18, y, .22), Basis.IDENTITY, 1, 0, true)
+		var hh := W * .5 * .30; var f := ort + Vector3(W * .5, y + hh - .12, z); b.balken("metall", A + Vector3(0, y - .1, 0), B + Vector3(0, y - .1, 0), .1, .16); b.balken("metall", A + Vector3(0, y - .1, 0), f, .1, .16); b.balken("metall", B + Vector3(0, y - .1, 0), f, .1, .16); b.balken("metall", ort + Vector3(W * .5, y - .1, z), f, .07, .07)
+		for s: float in [.25, .75]: b.balken("metall", ort + Vector3(W * s, y - .1, z), ort + Vector3(W * .5, y + hh - .2, z), .06, .06)
+	var seiten := [ort + Vector3(.18, 0, 0), ort + Vector3(W - .18, 0, 0)]
+	for p: Vector3 in seiten:
+		for h: float in [1.0, 2.15, 3.45, 5.8]: b.balken("metall", p + Vector3(0, h, .3), p + Vector3(0, h, L - .3), .08, .1)
+	# Container
+	var cm := ort + Vector3(W - 2.0, G.OB, L * .5); b.box("olivlack", cm + Vector3(0, 1.2, 0), Vector3(2.2, 2.4, 5.6), Basis.IDENTITY, 1, 0, true, Color(.8, .85, .7))
+	for i in 23: b.box("olivlack", cm + Vector3(-1.12, 1.2, -2.6 + i * .235), Vector3(.05, 2.2, .11), Basis.IDENTITY, 1, 0, false, Color(.75, .8, .66))
+func _r(n: String, p: Vector3, w: float, k := 1.0, kipp := 0.0) -> void:
+	var tr := Transform3D(Basis(Vector3.UP, w) * Basis(Vector3.RIGHT, kipp) * k, ort + p); requ.append([n, tr, raum(ort + p + Vector3(0, .4, 0)) * 1.25 + .05])
+func _einrichten(W: float, L: float, hallig: bool, plan: Array) -> void:
+	for e in (1 if hallig else et):
+		var y := e * H + G.OB
+		if hallig:
+			for i in 7 if typ != "schuppen" else 1: var p := Vector3(rng.randf_range(1.0, 4.4) if i % 2 else rng.randf_range(W - 4.6, W - 1.0) if absf(L * i / 7.0 - L * .5) > 4 else 1.2, y, clampf(L * (i + .5) / 7.0, 1, L - 1)); _r("palette", p, rng.randf_range(-.2, .2)); _r(["wooden_crate_02", "wooden_military_crate", "cement_bag", "barrel_03"][rng.randi() % 4], p + Vector3(0, .15, 0), rng.randf() * TAU); if rng.randf() < .5: _r("wooden_crate_02", p + Vector3(.1, .62, 0), rng.randf() * .5)
+			for i in 5: _r(["barrel_03", "Barrel_01"][rng.randi() % 2], Vector3(rng.randf_range(.7, 1.6), y, rng.randf_range(1, L - 1)), rng.randf() * TAU)
+			beute.append_array([ort + Vector3(W * .3, y, L * .3), ort + Vector3(W * .4, y, L * .75)])
+		else:
+			# Möbel an die Wände, nie vor Türen
+			var saetze := [["painted_wooden_table", .75], ["Shelf_01", .2], ["painted_wooden_cabinet", .4], ["old_bed_frame", .6], ["WoodenTable_01", .45], ["wooden_crate_02", .4], ["wooden_military_crate", .35], ["barrel_stove", .5], ["cardboard_box_01", .35]]
+			for si: String in "nswo":
+				var n := (plan[e][si] as String).length()
+				for k in n:
+					if plan[e][si][k] == "d" or rng.randf() < .25: continue
+					var q := _seite(si, k); var s: Array = saetze[rng.randi() % saetze.size()]; var p: Vector3 = q[0] + (q[2] as Vector3) * (D * .5 + s[1] + .05) + (q[1] as Vector3) * rng.randf_range(-1.0, 1.0)
+					if hat_treppe and loch.grow(.9).has_point(Vector2(p.x, p.z)): continue
+					if nx == 3 and absf(p.x - T) < 1.1: continue
+					p.y = y; var w := atan2((q[2] as Vector3).x, (q[2] as Vector3).z); _r(s[0], p, w + rng.randf_range(-.08, .08))
+					if s[0] in ["painted_wooden_table", "WoodenTable_01"]: _r("ammo_box", p + Vector3(.2, .96 if s[0] == "painted_wooden_table" else .55, 0), rng.randf() * 3); _r("painted_wooden_chair_01", p + (q[2] as Vector3) * .95, w + rng.randf_range(2.6, 3.6))
+			for i in 2: beute.append(ort + Vector3(rng.randf_range(1.2, T - 1.2) if i else rng.randf_range(T + 1.0, W - 3.2 if W > 11 else W - 1.0), y, rng.randf_range(1.2, L - 1.2)))
+		# Schutt: Bretter, Ziegelbrocken, Putzplatten
+		for i in (14 * nx * nz) if not hallig else 8 * nx * nz / 2:
+			var rand_ := rng.randf() < .65; var p := Vector3(rng.randf_range(.3, W - .3), y, rng.randf_range(.3, L - .3))
+			if rand_:
+				match rng.randi() % 4:
+					0: p.x = .25 + absf(rng.randfn(0, .35))
+					1: p.x = W - .25 - absf(rng.randfn(0, .35))
+					2: p.z = .25 + absf(rng.randfn(0, .35))
+					3: p.z = L - .25 - absf(rng.randfn(0, .35))
+			if not Rect2(.2, .2, W - .4, L - .4).has_point(Vector2(p.x, p.z)) or (e == 1 and hat_treppe and loch.grow(.1).has_point(Vector2(p.x, p.z))): continue
+			var bs := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0, .12)); var a := rng.randf()
+			if a < .3: var l := rng.randf_range(.25, 1.0); b.box("altholz", ort + p + Vector3(0, .02, 0), Vector3(rng.randf_range(.05, .14), .022, l), bs, 2)
+			elif a < .6: b.box("ziegelwand", ort + p + Vector3(0, .03, 0), Vector3(.11, .065, rng.randf_range(.08, .22)), bs * Basis(Vector3.BACK, rng.randf()))
+			else: var g := rng.randf_range(.05, .26); b.box("beton", ort + p + Vector3(0, .015, 0), Vector3(g, rng.randf_range(.02, .07), g * rng.randf_range(.5, 1.2)), bs, 1, 0, false, Color(.8, .77, .7))

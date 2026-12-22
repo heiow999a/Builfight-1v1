@@ -1,0 +1,32 @@
+name: Bilder
+on:
+  push:
+    branches: [godot]
+    paths: ['scripts/**', 'shaders/**', 'tex/**', 'modelle/**', 'project.godot', '.github/workflows/bilder.yml', 'pruef.txt']
+permissions:
+  contents: write
+concurrency: { group: bilder, cancel-in-progress: true }
+jobs:
+  bilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: 4.6.3-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: /tmp/gd, key: godot-4.6.3 }
+      - uses: actions/cache@v4
+        with: { path: .godot, key: 'imp-${{ hashFiles(''tex/**'', ''modelle/**'', ''requisiten/**'', ''himmel/**'', ''project.godot'') }}' }
+      - run: |
+          [ -x /tmp/gd/godot ] || { mkdir -p /tmp/gd; curl -sfL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip; unzip -q /tmp/g.zip -d /tmp/gd; mv /tmp/gd/Godot* /tmp/gd/godot; }
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils >/dev/null
+      - run: |
+          mkdir -p /tmp/out; set +e
+          timeout 500 /tmp/gd/godot --headless --import . > /tmp/out/import.txt 2>&1
+          eval "$(grep -v '^#' pruef.txt)"
+          timeout ${ZEIT:-600} xvfb-run -a -s "-screen 0 1280x720x24" /tmp/gd/godot --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out $ARGS > /tmp/out/lauf.txt 2>&1; echo "Ende $?" >> /tmp/out/lauf.txt
+          cd /tmp/out && for f in *.png; do [ -f "$f" ] && convert "$f" -quality 90 "${f%.png}.jpg" && rm "$f"; done
+          git init -q -b godot-bilder . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Bilder" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-bilder
