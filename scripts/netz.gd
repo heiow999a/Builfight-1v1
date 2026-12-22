@@ -46,6 +46,7 @@ func _process(dt: float) -> void:
 	if not host and an and not ich_da: zeit -= dt; if zeit < 0: verlassen(); getrennt.emit("Raum nicht gefunden oder Verbindung blockiert. Code prüfen und noch einmal versuchen.")
 func _nachricht(t: String) -> void:
 	var m: Variant = JSON.parse_string(t); if not m is Dictionary: return
+	if G.args.has("test"): print("  WS< ", t.left(120))
 	var d: Dictionary = m; var src: String = d.get("src", ""); var p: Dictionary = d.get("payload") if d.get("payload") is Dictionary else {}
 	match d.get("type", ""):
 		"OPEN":
