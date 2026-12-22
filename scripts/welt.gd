@@ -206,7 +206,8 @@ func bauen(fortschritt: Callable) -> void:
 	if G.args.has("test"): print("  BAUARTEN ", arten.size(), " für ", i, " Häuser")
 	_zeit("Häuser"); await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser(); _zeit("Straßen, Städte, Flüsse")
 	await fortschritt.call(.72, "Wald"); _wald(); _zeit("Wald")
-	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _zeit("Requisiten"); _kraut_vorbereiten(); Fest.riss(.5); _zeit("Gras"); await fortschritt.call(.95, "Licht")
+	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _rq.clear(); for h in haeuser: h.requ.clear()
+	_zeit("Requisiten"); _kraut_vorbereiten(); Fest.riss(.5); _zeit("Gras"); await fortschritt.call(.95, "Licht")
 static var _fst: StandardMaterial3D
 static func _fernstoff() -> Material:
 	if _fst == null: _fst = StandardMaterial3D.new(); _fst.vertex_color_use_as_albedo = true; _fst.roughness = .95; _fst.metallic_specular = .2

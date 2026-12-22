@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=560; ARGS="--test=spiel --qual=0 --dauer=60"; BILDER="--test=fahrt --qual=0"; BILDTEST=fahrt
+KOPFLOS=1; ZEIT=330; ARGS="--test=fahrt --qual=0"; BILDER="--qual=0 --fein=1 --nur=k_strasse,k_platz,f_quad,f_kopter0,k_karte"; BILDTEST=karte6

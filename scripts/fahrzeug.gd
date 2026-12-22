@@ -10,7 +10,7 @@ const ARTEN := {
 		{h = Vector3(-.40, 1.09, -.36), f = Vector3(.13, .64, -.98), g = [Vector3(0, 1.0, -.90), Vector3(-.35, -.1, -1), Vector3(1, .1, -.35)], links = [Vector3(-.27, .97, -.52), Vector3(.1, -.2, -1), Vector3(-1, 0, -.1)], b = .06},
 		{h = Vector3(.40, 1.09, -.36), f = Vector3(.13, .64, -.98), b = .02}, {h = Vector3(-.34, 1.09, .96), f = Vector3(.13, .64, .40), b = .02}, {h = Vector3(.34, 1.09, .96), f = Vector3(.13, .64, .40), b = .02}]}}
 var nr := 0; var art := "quad"; var sp: Spiel; var sitze: Array = []; var hp := 400.0; var herr := 1 # herr: wessen Gerät rechnet
-var gier := 0.0; var hoch := Vector3.UP; var hv := Vector3.ZERO; var lenk := 0.0; var gas := 0.0; var steig := 0.0; var stick := Vector2.ZERO; var bremse := false; var dreh := 0.0; var bild := Node3D.new(); var raeder: Array[Node3D] = []; var rotor := Node3D.new(); var heck := Node3D.new(); var scheibe: MeshInstance3D; var ton := AudioStreamPlayer3D.new(); var roll := 0.0; var am_grund := 0; var ruhe := 0.0; var a_v := Vector3.ZERO; var g0 := Transform3D(); var g1 := Transform3D(); var ziel := Transform3D(); var ziel_v := Vector3.ZERO; var stumm := 9.0; var treff := 0.0; var fed := [0.0, 0.0, 0.0, 0.0]; var gier_v := 0.0
+var gier := 0.0; var hoch := Vector3.UP; var hv := Vector3.ZERO; var lenk := 0.0; var gas := 0.0; var steig := 0.0; var stick := Vector2.ZERO; var bremse := false; var dreh := 0.0; var bild := Node3D.new(); var raeder: Array[Node3D] = []; var rotor: Node3D; var heck: Node3D; var scheibe: MeshInstance3D; var ton := AudioStreamPlayer3D.new(); var roll := 0.0; var am_grund := 0; var ruhe := 0.0; var a_v := Vector3.ZERO; var g0 := Transform3D(); var g1 := Transform3D(); var ziel := Transform3D(); var ziel_v := Vector3.ZERO; var stumm := 9.0; var treff := 0.0; var fed := [0.0, 0.0, 0.0, 0.0]; var gier_v := 0.0
 const RAD := [Vector3(-.50, 0, -.66), Vector3(.50, 0, -.66), Vector3(-.50, 0, .66), Vector3(.50, 0, .66)]
 func _init(s: Spiel, n: int, a: String, p: Vector3, w: float) -> void:
 	sp = s; nr = n; art = a; hp = ARTEN[a].hp; gier = w; position = p; for i in (ARTEN[a].sitze as Array).size(): sitze.append(0)
@@ -23,6 +23,7 @@ func _ready() -> void:
 			var a := Node3D.new(); a.position = r + Vector3(0, .30, 0); bild.add_child(a); var m := MeshInstance3D.new(); m.mesh = Soldat.teil("qrad"); m.scale = Vector3.ONE * 2.0; m.visibility_range_end = 120; if r.x < 0: m.rotation.y = PI
 			var d := Node3D.new(); a.add_child(d); d.add_child(m); raeder.append(a)
 	else:
+		rotor = Node3D.new(); heck = Node3D.new()
 		_form(Vector3(1.75, 1.75, 3.9), Vector3(0, 1.28, -.15)); _form(Vector3(2.1, .30, 3.5), Vector3(0, .16, -.05)); _form(Vector3(.5, 1.0, 4.8), Vector3(0, 1.8, 4.6)); var b := Bauer.new(); b.ton = Color(1, 1, 1)
 		for i in 3: var w := TAU * i / 3; b.box("dunkel", Basis(Vector3.UP, w) * Vector3(0, 0, -2.35), Vector3(.27, .035, 4.2), Basis(Vector3.UP, w) * Basis(Vector3.BACK, .06), 2); b.box("gold", Basis(Vector3.UP, w) * Vector3(0, .002, -4.3), Vector3(.272, .038, .22), Basis(Vector3.UP, w) * Basis(Vector3.BACK, .06), 2)
 		b.rohr("dunkel", Vector3(0, -.10, 0), Vector3(0, .10, 0), .16, .14, 10, true); var rm := MeshInstance3D.new(); rm.mesh = b.netz(); rm.visibility_range_end = 420; rotor.add_child(rm); rotor.position = Vector3(0, 3.02, .16); bild.add_child(rotor)
