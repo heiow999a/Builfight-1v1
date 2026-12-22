@@ -25,6 +25,7 @@ const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West,
 	["dorfhaus", -31, 15, 1], ["lager", -25, 16, 3], ["schuppen", -30, 21, 0], ["kate", -31, 24, 1], ["halle", -25, 23, 3], ["backstein", 34, 26, 0], ["kate", 29, 30, 1], ["schuppen", 38, 31, 0], ["blechhaus", 34, 32, 0], ["dorfhaus", -36, -30, 2], ["kate", -31, -26, 3], ["schuppen", -37, -25, 0]]
 func _ready() -> void:
 	nk.seed = 7; nk.frequency = .006; nk.fractal_octaves = 4
+func _exit_tree() -> void: if koll: PhysicsServer3D.body_clear_shapes(koll.get_rid())
 func hoch(x: float, z: float) -> float:
 	var a := (x + GR * .5) / ZE; var b := (z + GR * .5) / ZE; var i := clampi(floori(a), 0, N - 2); var j := clampi(floori(b), 0, N - 2); var u := clampf(a - i, 0, 1); var v := clampf(b - j, 0, 1); var k := j * N + i
 	var p := hoehe[k]; var q := hoehe[k + 1]; var r := hoehe[k + N]; var s := hoehe[k + N + 1]

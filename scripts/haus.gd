@@ -276,7 +276,7 @@ func _einrichten(W: float, L: float, hallig: bool, plan: Array) -> void:
 					var k := kk / 2
 					if plan[e][si][k] == "d" or rng.randf() < .22: continue
 					var q := _seite(si, k); var s: Array = saetze[rng.randi() % saetze.size()]; var p: Vector3 = q[0] + (q[2] as Vector3) * (D * .5 + s[1] + .05) + (q[1] as Vector3) * ((kk % 2 - .5) * 2.5 + rng.randf_range(-.25, .25))
-					if hat_treppe and loch.grow(.9).has_point(Vector2(p.x, p.z)): continue
+					if hat_treppe and Rect2(loch.position - Vector2(1.0, 1.0), loch.size + Vector2(2.0, 3.6)).has_point(Vector2(p.x, p.z)): continue
 					if nx == 3 and absf(p.x - T) < 1.1: continue
 					p.y = y; var w := atan2((q[2] as Vector3).x, (q[2] as Vector3).z); _r(s[0], p, w + rng.randf_range(-.08, .08))
 					if s[0] in ["painted_wooden_table", "WoodenTable_01"]: _r("ammo_box", p + Vector3(.2, .96 if s[0] == "painted_wooden_table" else .55, 0), rng.randf() * 3); _r("painted_wooden_chair_01", p + (q[2] as Vector3) * .95, w + rng.randf_range(2.6, 3.6))

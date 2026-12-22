@@ -32,7 +32,7 @@ func bilder() -> void:
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
 	while s.t < float(G.args.get("dauer", "150")) and not s.fertig:
-		await m.get_tree().process_frame; a.wunsch = Vector2(sin(s.t * .3) * .5, -1); a.gier += .002; if a.modus != "boden": a.neig = -1.0
+		await m.get_tree().process_frame; a.wunsch = Vector2(sin(s.t * .3) * .5, -1); a.gier += .002; a.hp = 100; if a.modus != "boden": a.neig = -1.0
 		if s.t - letzte > 15:
 			letzte = s.t; var nb := 0
 			for id: int in s.akt: nb += 1 if s.akt[id].bot else 0
@@ -42,7 +42,7 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	m.beginnen("bau", 5); s = m.spiel; hin(Vector3(-150, 0, 60), 0); await warte(3); var n := 0; var y0 := s.ich.global_position.y
 	for i in 5:
 		var z := s.bau.ziel("r", s.ich.global_position, 0, 0)
-		if s.bau.geht("r", z) == "" and s.bau.setzen("r", z, "holz"): n += 1
+		if s.bau.geht("r", z) == "" and s.bau.setzen("r", z, "holz"): n += 1; s._anheben("r", z)
 		for k in 95: s.ich.wunsch = Vector2(0, -1); G.args["auto"] = "1"; await m.get_tree().physics_frame
 	print("RAMPEN gebaut=", n, " Höhe gewonnen=%.2f" % (s.ich.global_position.y - y0)); s.ich.wunsch = Vector2.ZERO
 	var erste: String = s.bau.teile.keys()[0]; s._teilschaden(erste, 999); print("EINSTURZ übrig=", s.bau.teile.size(), " (soll 0)")

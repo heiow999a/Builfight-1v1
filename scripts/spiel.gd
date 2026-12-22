@@ -100,7 +100,10 @@ func netz_tat(von: int, a: Array) -> void:
 		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2]) if Netz.ich() == von or true else null
 		"kiste":
 			if kisten.has(a[1]) and not kisten[a[1]].auf: var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; for i in 3: _lege(int(a[1]) * 100000 + i + 50, k.p + Vector3(cos(i * 2.1), .06, sin(i * 2.1)) * 1.0, _zufallsding() if i else ["gewehr", 30] if rng.randf() < .5 else ["flinte", 6])
-		"bau": if bau.setzen(a[1], a[2], a[3], 0): ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
+		"bau":
+			if not bau.setzen(a[1], a[2], a[3], 0): return
+			if a[1] in ["r", "b"]: _anheben(a[1], a[2])
+			ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
 		"form": bau.umbauen(a[1], a[2]); if bau.teile.has(a[1]): ton.da("bau", bau.teile[a[1]].node.global_position)
 		"teilweg": bau.entfernen(a[1])
 		"schuss": schuss_zeigen(von if a.size() < 4 else a[3], a[1], a[2])
@@ -239,6 +242,10 @@ func bauen() -> void:
 		if ich.mat[bau_art] < 10: hud.hinweis("Zu wenig Material", 1); bau_takt = .5; return
 		ich.mat[bau_art] -= 10
 	bau_takt = .13; tat_alle(["bau", bau_t, bau_z.duplicate(), bau_art])
+func _anheben(typ: String, z: Array) -> void: # wer im neuen Bauteil steht, landet darauf
+	var p := ich.global_position; var u := p.x - z[0] * G.T; var v := p.z - z[1] * G.T; if u < 0 or v < 0 or u > G.T or v > G.T: return
+	var f := 0.0; if typ == "r": f = [G.T - v, G.T - u, v, u][z[3]] * G.H / G.T
+	var h: float = z[2] * Bauten.S + f + .08; if p.y < h and p.y > h - 2.0: ich.global_position.y = h; ich.velocity.y = 0
 func umbauen() -> void: # Wand anpassen: voll, Tür, Fenster, halbhoch
 	var s := strahl(kam.global_position, -kam.global_basis.z, 9, ich); if s.is_empty() or not (s.collider as Object).has_meta("teil"): hud.hinweis("Eigene Wand anvisieren", 1); return
 	var k: String = s.collider.get_meta("teil"); if bau.teile[k].typ != "w": return
