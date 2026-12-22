@@ -363,7 +363,7 @@ func _edit_zeigen(hover: int) -> void:
 		var c := kacheln[i]; c.visible = i < (4 if t.typ in ["b", "d"] else 9) and not (t.typ == "r" and i == 4); if not c.visible: continue
 		var an: bool = edit.mask >= 0 and (edit.mask >> i & 1) == 1
 		if t.typ == "w":
-			var n: Node3D = t.node; c.global_transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3((i % 3 - 1) * G.T / 3, (i / 3 + .5) * G.H / 3, 0)); (c.mesh as BoxMesh).size = Vector3(G.T / 3 - .05, G.H / 3 - .05, .10 if an else .24)
+			var n: Node3D = t.node; c.global_transform = n.global_transform * Transform3D(Basis.IDENTITY, Vector3((i % 3 - 1) * G.T / 3, (i / 3 + .5) * G.H / 3, 0)); (c.mesh as BoxMesh).size = Vector3(G.T / 3 - .13, G.H / 3 - .13, .10 if an else .22)
 		elif t.typ == "r": c.global_transform = Transform3D(Basis.IDENTITY, o + Vector3((i % 3 + .5) * G.T / 3, .10, (i / 3 + .5) * G.T / 3)); (c.mesh as BoxMesh).size = Vector3(G.T / 3 - .07, .06, G.T / 3 - .07); an = not (i in weg)
 		else: c.global_transform = Transform3D(Basis.IDENTITY, o + Vector3(((i & 1) + .5) * G.T / 2, .12, ((i >> 1) + .5) * G.T / 2)); (c.mesh as BoxMesh).size = Vector3(G.T / 2 - .07, .05 if an and t.typ == "b" else .14, G.T / 2 - .07)
 		if t.typ == "d": an = not an

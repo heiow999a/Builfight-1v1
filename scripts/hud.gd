@@ -215,7 +215,7 @@ func _pad(dt: float) -> void:
 	if ed.call(10): _tat("edit", true)
 	if ed.call(1): b_seit = 0.0 # B tippen: Baumodus, B halten: Editieren
 	if b_seit >= 0:
-		b_seit += dt
+		b_seit += minf(dt, .06) # Ruckler zählen nicht als Halten
 		if b_seit > .18: b_seit = -1; _tat("edit", true)
 		elif not pb[1]:
 			b_seit = -1

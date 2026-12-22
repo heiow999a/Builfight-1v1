@@ -37,7 +37,17 @@ func bilder() -> void:
 		await warte(4); await bild("edit"); s.edit_zu(); s.waehlen(2); s.ich.sol.wechsel = .72; s.ich.gier = .5
 		for i in 4: s.ich.sol.wechsel = .72; await warte(1)
 		s.ich.sol.wechsel = .62; await warte(1); await bild("wechsel"); G.adm.unl = true; m.adm.tab = 0; m.adm.auf(); await warte(5); await bild("admin"); m.adm.zu(); G.adm.unl = false; m.adm.auf(); await warte(5); await bild("code"); m.adm.zu(); m.hud.pausiert = true; await warte(3); await bild("pause"); m.hud.pausiert = false
-		G.adm.unl = true; G.adm.esp = true; s.adm_bots(3); await warte(12); await bild("esp"); G.adm.unl = false; G.adm.esp = false; s.ich.waffe = "gewehr"
+		G.adm.unl = true; G.adm.esp = true; s.adm_bots(3); var bi := 0; for id: int in s.akt: if s.akt[id].bot: s.akt[id].global_position = s._frei(s.ich.global_position + Basis(Vector3.UP, s.ich.gier) * Vector3(-6 + bi * 6, 0, -14 - bi * 5)); bi += 1
+		await warte(12); await bild("esp"); G.adm.unl = false; G.adm.esp = false; s.ich.waffe = "gewehr"
+	if w.call("zug"): # Waffenwechsel in vier Schritten nebeneinander, von vorn rechts
+		hin(Vector3(8, 0, 40), 0); s.ich.sol.visible = false; var q := []
+		for i in 5:
+			var f := Soldat.new(); m.add_child(f); f.position = Vector3(5 + i * 1.5, m.welt.hoch(5 + i * 1.5, 34) + .02, 34); f.rotation.y = PI - .75; f.nimm("gewehr"); f.ruecken_art = "flinte"; f.nimm("flinte"); q.append(f)
+		await warte(4)
+		for i in 5: var f: Soldat = q[i]; f.wechsel = [.98, .76, .58, .34, .12][i]; if i > 2: f.w_art = "flinte"; f.waffe.mesh = Soldat.waffennetz("flinte"); f.ruecken_art = "gewehr"
+		m.spiel.set_process(false); m.kam.global_position = Vector3(8, m.welt.hoch(8, 38) + 1.45, 39.2); m.kam.look_at(Vector3(8, m.welt.hoch(8, 34) + 1.1, 34)); m.kam.fov = 50; m.hud.visible = false
+		for i in 5: for z in 3: q[i]._hist = 0; q[i]._takt = 0; q[i].schritt(.0001)
+		await warte(2); await bild("zug"); m.hud.visible = true; m.spiel.set_process(true)
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
 	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")

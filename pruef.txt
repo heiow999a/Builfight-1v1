@@ -1,1 +1,1 @@
-ZEIT=900; ARGS="--test=bilder --qual=1 --touch=1 --nur=edit,dorf"
+ZEIT=900; ARGS="--test=bilder --qual=2 --touch=1 --nur=edit,zug,innen"
