@@ -15,11 +15,11 @@ static func aufbauen(p: Node3D) -> Array:
 static func modern() -> bool: return RenderingServer.get_current_rendering_method() != "gl_compatibility"
 static func hoch(e: Environment, s: DirectionalLight3D, vp: Viewport) -> void: # Android-App mit Vulkan: Umgebungsverdeckung, indirektes Licht, Nebel mit Licht, weiche Schatten
 	if not modern(): return
-	var an := G.qual == 2; e.ssao_enabled = G.qual > 0; e.ssao_radius = 1.4; e.ssao_intensity = 1.6; e.ssao_power = 1.3; e.ssao_detail = .6; e.ssao_light_affect = .15
-	e.ssil_enabled = an; e.ssil_radius = 4.0; e.ssil_intensity = .9
-	e.volumetric_fog_enabled = an; e.volumetric_fog_density = .0035; e.volumetric_fog_albedo = Color(.86, .9, .95); e.volumetric_fog_anisotropy = .55; e.volumetric_fog_length = 90.0; e.volumetric_fog_sky_affect = 0.0
+	var an := G.qual == 2; e.ssao_enabled = G.qual > 0; e.ssao_radius = 1.4; e.ssao_intensity = 1.2; e.ssao_power = 1.3; e.ssao_detail = .6; e.ssao_light_affect = .15
+	e.ssil_enabled = an; e.ssil_radius = 4.0; e.ssil_intensity = .55
+	e.volumetric_fog_enabled = false; e.volumetric_fog_density = .0035; e.volumetric_fog_albedo = Color(.86, .9, .95); e.volumetric_fog_anisotropy = .55; e.volumetric_fog_length = 90.0; e.volumetric_fog_sky_affect = 0.0
 	e.ssr_enabled = an; e.ssr_max_steps = 48; e.ssr_fade_in = .15; e.ssr_fade_out = 2.0
-	e.glow_enabled = true; e.tonemap_mode = Environment.TONE_MAPPER_AGX if an else Environment.TONE_MAPPER_ACES; e.tonemap_exposure = .95 if an else .8; e.ambient_light_energy = 1.35; e.sdfgi_enabled = false
-	s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if an else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.light_angular_distance = .6 if an else 0.0; s.shadow_blur = 1.0
+	e.glow_enabled = true; e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = .86; e.ambient_light_energy = 1.9; e.adjustment_saturation = .95; e.adjustment_contrast = 1.04; e.sdfgi_enabled = false
+	s.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if an else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; s.light_angular_distance = .2 if an else 0.0; s.shadow_blur = .8; s.shadow_bias = .03; s.shadow_normal_bias = 1.2
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if an else Viewport.SCREEN_SPACE_AA_FXAA; vp.use_debanding = true
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if an else RenderingServer.SHADOW_QUALITY_SOFT_LOW)

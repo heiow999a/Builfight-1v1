@@ -28,7 +28,7 @@ jobs:
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/out/import.txt; then echo 'ZEIT=5' > pruef.txt; for f in scripts/*.gd; do echo "== $f"; timeout 60 /tmp/gd/godot --headless --path . --check-only -s res://$f 2>&1 | grep -A1 'Parse Error' | paste - - ; done > /tmp/out/syntax.txt; fi
           eval "$(grep -v '^#' pruef.txt)"
           X='xvfb-run -a -s "-screen 0 1280x720x24"'; [ -n "$KOPFLOS" ] && X='' && ARGS="$ARGS"; H=${KOPFLOS:+--headless}
-          eval timeout ${ZEIT:-600} $X /tmp/gd/godot $H --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out $ARGS > /tmp/out/lauf.txt 2>&1; echo "Ende $?" >> /tmp/out/lauf.txt
+          eval timeout ${ZEIT:-600} $X /tmp/gd/godot $MOTOR $H --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out $ARGS > /tmp/out/lauf.txt 2>&1; echo "Ende $?" >> /tmp/out/lauf.txt
           [ -n "$BILDER" ] && timeout ${ZEIT:-600} xvfb-run -a -s '-screen 0 1280x720x24' /tmp/gd/godot --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=${BILDTEST:-bilder} $BILDER > /tmp/out/lauf2.txt 2>&1
           [ -n "$BILDER2" ] && mkdir -p /tmp/out/vk && timeout ${ZEIT:-600} xvfb-run -a -s '-screen 0 1280x720x24' /tmp/gd/godot --path . --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out/vk --test=${BILDTEST:-bilder} $BILDER2 > /tmp/out/lauf3.txt 2>&1
           cd /tmp/out && for f in *.png vk/*.png; do [ -f "$f" ] && convert "$f" -quality 90 "${f%.png}.jpg" && rm "$f"; done
