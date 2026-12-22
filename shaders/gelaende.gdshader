@@ -13,8 +13,8 @@ void fragment() {
 	// kahle Stellen in der Wiese
 	er = max(er, smoothstep(.68, .8, r1 * .6 + r2 * .45) * .75);
 	float d = -VERTEX.z; float fern = smoothstep(18., 90., d);
-	vec3 g = mix(texture(gc, p * .30).rgb, texture(gc, p * .047).rgb, .35 + .4 * fern); g *= mix(vec3(.84, .92, .62), vec3(1.12, 1.02, .70), r1) * .92;
-	vec3 e = mix(texture(ec, p * .33).rgb, texture(ec, p * .06).rgb, .3 + .4 * fern) * vec3(1.06, 1., .92) * 1.12; vec3 f = texture(wc, p * .27).rgb * .95;
+	vec3 g = mix(texture(gc, p * .30).rgb, texture(gc, p * .047).rgb, .35 + .4 * fern); g *= mix(vec3(.66, .78, .52), vec3(.92, .88, .62), r1) * .8;
+	vec3 e = mix(texture(ec, p * .33).rgb, texture(ec, p * .06).rgb, .3 + .4 * fern) * vec3(1.0, .97, .92) * .92; vec3 f = texture(wc, p * .27).rgb * .95;
 	vec2 at = p * .185; vec3 a = texture(tc, at).rgb; float grau = dot(a, vec3(.33)); a = mix(vec3(grau), a, .35) * vec3(1.0, .99, .97) * mix(.82, 1.12, r1); a *= mix(1., .8, smoothstep(.55, .75, r2));
 	vec3 c = mix(g, f, wa); vec3 n = mix(texture(gn, p * .30).rgb, texture(wn, p * .27).rgb, wa); c = mix(c, e, er); n = mix(n, texture(en, p * .33).rgb, er); float ran = as * (1. - as) * 4.; c = mix(c, a, as); n = mix(n, texture(tn, at).rgb, as);
 	ALBEDO = c * (1. - .3 * ran); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(1.1, .3, fern); ROUGHNESS = max(n.z, .72); SPECULAR = .25; AO = s.a; AO_LIGHT_AFFECT = .35;

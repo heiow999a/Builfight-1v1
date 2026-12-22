@@ -9,24 +9,24 @@ static func tex(n: String) -> Texture2D: return load("res://tex/%s.jpg" % n)
 static func std(t: String, scale: Vector2, tint := Color.WHITE, metal := 0.0, nstr := 1.0, sat := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/std.gdshader")
 	m.set_shader_parameter("c", tex(t + "_c")); m.set_shader_parameter("n", tex(t + "_n")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("tint", tint); m.set_shader_parameter("metal", metal); m.set_shader_parameter("nstr", nstr); m.set_shader_parameter("sat", sat); return m
-static func mixm(a: String, b: String, sa: Vector2, sb: Vector2, ta: Color, tb: Color, grenze: float, kante := .018, relief := 1.0, satt := 1.0) -> ShaderMaterial:
+static func mixm(a: String, b: String, sa: Vector2, sb: Vector2, ta: Color, tb: Color, grenze: float, kante := .018, relief := 1.0, satt := 1.0, sattb := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/mix.gdshader")
-	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt]]: m.set_shader_parameter(k[0], k[1])
+	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt], ["sattb", sattb]]: m.set_shader_parameter(k[0], k[1])
 	return m
 static func hol(n: String) -> Material:
 	if M.has(n): return M[n]
 	var m: Material
 	match n:
-		"putz": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(1.0, .97, .90), Color(1.0, .92, .86), .60, .016, 1.0, .8)
-		"putz2": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(1.05, .93, .78), Color(1.0, .92, .86), .56, .016, 1.0, 1.0)
+		"putz": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(1.0, .97, .90), Color(1.0, .86, .74), .62, .016, 1.0, .8)
+		"putz2": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(1.05, .93, .78), Color(1.0, .86, .74), .60, .016, 1.0, 1.0)
 		"innen": m = mixm("putz", "ziegel", Vector2(.33, .33), Vector2(.55, .55), Color(.95, .93, .84), Color(.95, .84, .76), .635, .016, 1.0, .9)
-		"ziegelwand": m = mixm("ziegel", "putz", Vector2(.55, .55), Vector2(.30, .30), Color(1.08, .95, .88), Color(.95, .92, .86), .66, .03, .5)
+		"ziegelwand": m = mixm("ziegel", "putz", Vector2(.55, .55), Vector2(.30, .30), Color(1.05, .88, .76), Color(.95, .92, .86), .66, .03, .5)
 		"decke": m = mixm("putz", "beton", Vector2(.28, .28), Vector2(.35, .35), Color(.88, .86, .78), Color(.75, .73, .68), .60, .02, .8, .8)
 		"dielen": m = mixm("dielen", "schutt", Vector2(.42, .42), Vector2(.55, .55), Color(1.0, .93, .84), Color(.82, .78, .7), .665, .07, .15)
 		"betonboden": m = mixm("beton", "schutt", Vector2(.3, .3), Vector2(.5, .5), Color(.95, .94, .9), Color(.8, .77, .7), .67, .08, .15)
 		"beton": m = std("beton", Vector2(.32, .32), Color(1.0, .98, .94))
-		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.78, .84, .88), Color(1.15, .95, .85), .50, .10, .1)
-		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.25, 1.02, .9), Color(.82, .82, .8), .56, .10, .1)
+		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.70, .76, .80), Color(1.05, .92, .84), .54, .13, .1, .9, .55)
+		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.2, 1.05, .96), Color(.72, .72, .70), .52, .13, .1, .55)
 		"ziegeldach": m = std("dachziegel", Vector2(.40, .40), Color(1.0, .88, .8), 0.0, 1.2, .82)
 		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
 		"holz": m = std("holz", Vector2(.55, .55), Color(1.05, .96, .86), 0.0, 1.1)

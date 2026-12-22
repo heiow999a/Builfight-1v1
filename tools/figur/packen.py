@@ -12,10 +12,10 @@ def weights(p):
         m = arm*(x*s > 0); fo = sm(.40, .475, ax); ha = sm(.655, .70, ax); W[:, ix(S_+'Arm')] += m*(1-fo); W[:, ix(S_+'ForeArm')] += m*fo*(1-ha); W[:, ix(S_+'Hand')] += m*ha
         sh = (1-arm)*(x*s > 0)*sm(.10, .2, ax)*sm(1.40, 1.5, y)*(y < 1.62)*(z < .19)*.45; W[:, ix(S_+'Shoulder')] += sh; torso = torso-sh*1
     torso = torso-arm
-    leg = 1-sm(.90, 1.04, y); leg = np.where((z > .19) & (y > 1.0), 0, leg); belt = (y > .985)&(y < 1.115)&(ax > .12); leg = np.where(belt, leg*.35, leg)
+    leg = 1-sm(.90, 1.04, y); leg = np.where((z > .17) & (y > .97), 0, leg); belt = (y > .97)&(y < 1.115)&(ax > .12)&(z < .17); leg = np.where(belt, leg*.35, leg)
     for s, S_ in ((-1, 'Left'), (1, 'Right')):
         side = sm(-.03, .03, x*s); m = leg*side*(torso > 0); kn = 1-sm(.54, .645, y); an = 1-sm(.125, .2, y); toe = (1-sm(-.125, -.07, z))*(y < .16); W[:, ix(S_+'UpLeg')] += m*(1-kn); W[:, ix(S_+'Leg')] += m*kn*(1-an); W[:, ix(S_+'Foot')] += m*kn*an*(1-toe); W[:, ix(S_+'ToeBase')] += m*kn*an*toe
-    torso = torso*(1-leg); back = (z > .185)&(y > 1.02); vest = (y > 1.17)&(y < 1.55)
+    torso = torso*(1-leg); back = (z > .20)&(y > .97); vest = (y > 1.17)&(y < 1.55)
     h = sm(1.555, 1.61, y)*(ax < .2)*(z < .2); nk = sm(1.50, 1.56, y)*(ax < .1)*(1-h)*(z < .15); W[:, ix('Head')] += torso*h; W[:, ix('Neck')] += torso*(1-h)*nk; r = torso*(1-h)*(1-nk)
     a = np.where(back, 1, sm(1.05, 1.14, y)); b = np.where(back, 1, sm(1.13, 1.24, y)); c = np.where(back, .75, sm(1.24, 1.4, y))
     W[:, ix('Hips')] += r*(1-a); W[:, ix('Spine')] += r*a*(1-b); W[:, ix('Spine1')] += r*b*(1-c); W[:, ix('Spine2')] += r*c

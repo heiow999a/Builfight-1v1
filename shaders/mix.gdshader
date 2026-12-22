@@ -6,7 +6,7 @@ uniform sampler2D bc : source_color, repeat_enable, filter_linear_mipmap_anisotr
 uniform sampler2D bn : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rausch : repeat_enable, filter_linear_mipmap;
 uniform vec2 sa = vec2(.35); uniform vec2 sb = vec2(.5); uniform vec3 ta : source_color = vec3(1.); uniform vec3 tb : source_color = vec3(1.);
-uniform float grenze = .62; uniform float kante = .018; uniform float relief = 1.; uniform float satt = 1.;
+uniform float grenze = .62; uniform float kante = .018; uniform float relief = 1.; uniform float satt = 1.; uniform float sattb = 1.;
 varying float seed;
 void vertex() { seed = COLOR.g * 37.; }
 float feld(vec2 u) { return texture(rausch, u * .085 + seed).r * .62 + texture(rausch, u * .31 + seed * 1.7).g * .26 + texture(rausch, u * 1.3).b * .12; }
@@ -17,7 +17,7 @@ void fragment() {
 	float e = .012; vec2 g = vec2(feld(u + vec2(e, 0.)) - feld(u - vec2(e, 0.)), feld(u + vec2(0., e)) - feld(u - vec2(0., e))) / e;
 	float rand = smoothstep(grenze - kante * 3., grenze, f) * (1. - smoothstep(grenze, grenze + kante * 4., f));
 	vec3 dreck = mix(vec3(1.), vec3(.66, .62, .55), smoothstep(.45, .75, texture(rausch, u * vec2(.5, .07) + seed).g) * .55);
-	a = mix(vec3(dot(a, vec3(.3, .6, .1))), a, satt);
+	a = mix(vec3(dot(a, vec3(.3, .6, .1))), a, satt); b = mix(vec3(dot(b, vec3(.3, .6, .1))), b, sattb);
 	ALBEDO = mix(a * ta * dreck, b * tb, m) * (1. - .45 * rand * relief * step(grenze, f)) * mix(1., COLOR.b * 2., .5);
 	vec2 q = mix(k.xy, l.xy, m) * 2. - 1.; q += vec2(-g.x, g.y) * .22 * rand * relief;
 	NORMAL_MAP = vec3(clamp(q, -1., 1.) * .5 + .5, 1.); ROUGHNESS = mix(k.z, l.z, m); SPECULAR = .35 * COLOR.a; AO = COLOR.a * (1. - .35 * rand * relief * step(grenze, f)); AO_LIGHT_AFFECT = .3;

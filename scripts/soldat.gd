@@ -70,7 +70,7 @@ func dreh(i: int, q: Quaternion) -> void: # Drehung im Figurenraum
 	var p := PAR[i]; var e := gq[p] if p >= 0 else Quaternion.IDENTITY; lr[i] = (e.inverse() * q * e * lr[i]).normalized()
 func ik(a: int, b: int, c: int, ziel: Vector3, pol: Vector3) -> void:
 	var A := gp[a]; var l1 := (gp[b] - A).length(); var l2 := (gp[c] - gp[b]).length(); var d := ziel - A; var L := clampf(d.length(), .08, l1 + l2 - .004); d = d.normalized(); var co := clampf((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1); var pp := (pol - d * pol.dot(d)).normalized(); var E := A + d * l1 * co + pp * l1 * sqrt(maxf(0, 1 - co * co)); var Z := A + d * L
-	_richte(a, (gp[b] - A).normalized(), (E - A).normalized()); _kette(a, b); _richte(b, (gp[c] - gp[b]).normalized(), (Z - gp[b]).normalized()); _kette(b, c)
+	_richte(a, (gp[b] - A).normalized(), (E - A).normalized()); _kette(a, b); gp[c] = gp[b] + gq[b] * RP[c]; _richte(b, (gp[c] - gp[b]).normalized(), (Z - gp[b]).normalized()); _kette(b, c)
 func _richte(i: int, von: Vector3, nach: Vector3) -> void:
 	if von.dot(nach) > .99999: return
 	gq[i] = Quaternion(von, nach) * gq[i]; lr[i] = gq[PAR[i]].inverse() * gq[i]

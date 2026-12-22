@@ -6,6 +6,7 @@ const D := G.D
 var b := Bauer.new()
 var ort: Vector3; var nx: int; var nz: int; var et: int; var typ: String
 var licht_f: Array = []   # Fenster/Türen: [Mitte, Normale nach innen, Fläche]
+var fern := Bauer.new()     # dunkle Flächen hinter Öffnungen, wenn das Innenleben ausgeblendet ist
 var requ: Array = []      # [Name, Transform3D, Licht]
 var beute: Array = []     # Plätze für Ausrüstung
 var rng := RandomNumberGenerator.new()
@@ -72,15 +73,15 @@ func _licht(p: Vector3, n: Vector3) -> float:
 		return clampf(.50 + p.y * .55, .5, 1.0) * (1.0 if n.y > -.5 else .55)
 	return raum(q, n)
 func raum(p: Vector3, n := Vector3.ZERO) -> float:
-	var s := .075; var e := floori(p.y / H)
+	var s := .17; var e := floori(p.y / H)
 	for l: Array in licht_f:
 		var w: Vector3 = l[0]; var d := w - p; var r2 := d.length_squared() + .7; var gl := floori(w.y / H) == e
 		if not gl and not (typ in ["halle", "lager"]) and not (hat_treppe and loch.grow(1.5).has_point(Vector2(p.x - ort.x, p.z - ort.z))): continue
 		var u := d / sqrt(r2); var c := maxf(-u.dot(l[1]), 0.0); var f := maxf(u.dot(n), 0.0) * .8 + .2 if n != Vector3.ZERO else .6
-		s += l[2] * c * f / (r2 * 2.2) * (1.0 if gl else .35)
+		s += l[2] * c * f / (r2 * 1.15) * (1.0 if gl else .35)
 	# Raumecken dunkler
 	var y := fposmod(p.y, H); var k := minf(minf(p.x - ort.x, ort.x + nx * T - p.x), minf(p.z - ort.z, ort.z + nz * T - p.z)); s *= lerpf(.62, 1.0, smoothstep(.1, 1.1, k)) * lerpf(.72, 1.0, smoothstep(0, .8, y)) * lerpf(.75, 1.0, smoothstep(0, .7, H - y))
-	return clampf(s, .05, .95)
+	return clampf(pow(s, .8), .10, .95)
 func _wand(si: String, k: int, e: int, art: String, n: int) -> void:
 	if art == "o": return
 	var q := _seite(si, k); var m: Vector3 = ort + q[0] + Vector3(0, e * H, 0); var r: Vector3 = q[1]; var inn: Vector3 = q[2]; var aus := -inn; var y0 := -.6 if e == 0 else 0.0; var h := T * .5
@@ -111,7 +112,8 @@ func _wand(si: String, k: int, e: int, art: String, n: int) -> void:
 			var schaden := .5 + (.16 if yy < .1 else 0.0)
 			var c := b.ton; c.r = schaden
 			b.face(wand if a == 0 else innen, m + r * x0 + nn * D * .5 + Vector3(0, yy, 0), r * (x1 - x0), Vector3(0, hh, 0), nn, Vector2(k * T + x0 + (17.0 if si in "wo" else 0.0) + (9.0 if a else 0.0), -(e * H + yy)), maxi(1, ceili((x1 - x0) / .9)), maxi(1, ceili(hh / .9)), c)
-	if o.size.x > 0: _leibung(m, r, inn, o, art, si)
+	if o.size.x > 0:
+		_leibung(m, r, inn, o, art, si); fern.face("loch", m + r * o.position.x + inn * .12 + Vector3(0, o.position.y, 0), r * o.size.x, Vector3(0, o.size.y, 0), aus)
 func _leibung(m: Vector3, r: Vector3, inn: Vector3, o: Rect2, art: String, _si: String) -> void:
 	var mt := wand if typ != "halle" and typ != "schuppen" else "metall"; var z := inn * D * .5; var a := m + r * o.position.x + Vector3(0, o.position.y, 0); var c := m + r * o.end.x + Vector3(0, o.position.y, 0); var up := Vector3(0, o.size.y, 0)
 	b.face(mt, a - z, z * 2, up, r); b.face(mt, c - z, z * 2, up, -r); b.face(mt, a - z + up, z * 2, r * o.size.x, Vector3.DOWN); b.face(mt if art != "d" else boden, a - z, z * 2, r * o.size.x, Vector3.UP)
@@ -288,6 +290,6 @@ func _einrichten(W: float, L: float, hallig: bool, plan: Array) -> void:
 					3: p.z = L - .25 - absf(rng.randfn(0, .35))
 			if not Rect2(.2, .2, W - .4, L - .4).has_point(Vector2(p.x, p.z)) or (e == 1 and hat_treppe and loch.grow(.1).has_point(Vector2(p.x, p.z))): continue
 			var bs := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0, .12)); var a := rng.randf()
-			if a < .3: var l := rng.randf_range(.25, 1.0); b.box("altholz", ort + p + Vector3(0, .02, 0), Vector3(rng.randf_range(.05, .14), .022, l), bs, 2)
-			elif a < .6: b.box("ziegelwand", ort + p + Vector3(0, .03, 0), Vector3(.11, .065, rng.randf_range(.08, .22)), bs * Basis(Vector3.BACK, rng.randf()))
-			else: var g := rng.randf_range(.05, .26); b.box("beton", ort + p + Vector3(0, .015, 0), Vector3(g, rng.randf_range(.02, .07), g * rng.randf_range(.5, 1.2)), bs, 1, 0, false, Color(.8, .77, .7))
+			if a < .3: var l := rng.randf_range(.25, 1.0); b.box("altholz#", ort + p + Vector3(0, .02, 0), Vector3(rng.randf_range(.05, .14), .022, l), bs, 2)
+			elif a < .6: b.box("ziegelwand#", ort + p + Vector3(0, .03, 0), Vector3(.11, .065, rng.randf_range(.08, .22)), bs * Basis(Vector3.BACK, rng.randf()))
+			else: var g := rng.randf_range(.05, .26); b.box("beton#", ort + p + Vector3(0, .015, 0), Vector3(g, rng.randf_range(.02, .07), g * rng.randf_range(.5, 1.2)), bs, 1, 0, false, Color(.8, .77, .7))

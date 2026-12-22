@@ -104,7 +104,9 @@ func bauen(fortschritt: Callable) -> void:
 	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); koll = StaticBody3D.new(); add_child(koll); var i := 0
 	for h: Array in HS:
 		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / HS.size(), "Häuser")
-		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var mi := MeshInstance3D.new(); mi.mesh = hs.b.netz(); add_child(mi); var bk := hs.b.koerper(); bk.set_meta("fest", "haus"); add_child(bk)
+		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]
+		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = hs.b.netz(1) if t == 0 else (hs.b.netz(2) if t == 1 else hs.fern.netz()); add_child(mi); mi.visibility_range_end = [0.0, sicht + 8, 0.0][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var bk := hs.b.koerper(); bk.set_meta("fest", "haus"); add_child(bk)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
 		hs.b.s.clear(); i += 1
@@ -248,7 +250,7 @@ func _requisiten_netze() -> void:
 # --- Gras folgt der Kamera in Kacheln
 const GK := 12.0
 func _kraut_vorbereiten() -> void:
-	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, 1.2, Color(1.0, .98, .74)), Natur.horst("gras1", false, 1.1, .66, 2, 1.2, Color(.96, 1.0, .72)), Natur.horst("gras2", false, 1.2, 1.02, 2, 1.15, Color(1.0, .96, .72)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, 1.1, Color(1.0, .93, .72))]
+	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, 1.2, Color(.86, .92, .74)), Natur.horst("gras1", false, 1.1, .66, 2, 1.2, Color(.80, .92, .72)), Natur.horst("gras2", false, 1.2, 1.02, 2, 1.15, Color(.92, .92, .74)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, 1.1, Color(.96, .90, .74))]
 func gras_um(p: Vector3, alles := false) -> void:
 	if _gras_n.is_empty(): return
 	var R: int = [2, 4, 5][G.qual]; var c := Vector2i(floori(p.x / GK), floori(p.z / GK))
