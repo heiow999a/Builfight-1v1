@@ -1,0 +1,26 @@
+name: Probelauf
+on:
+  push:
+    branches: [godot]
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          mkdir out && cd out
+          UA="SturmfrontBuild/1.0 (github.com/heiow999a)"
+          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=models" -o models.json || true
+          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=textures" -o textures.json || true
+          curl -sL -A "$UA" "https://api.polyhaven.com/assets?t=hdris" -o hdris.json || true
+          gh api repos/godotengine/webrtc-native/releases --jq '.[]|[.tag_name,(.assets[].name)]|@tsv' > webrtc.txt || true
+          gh api repos/godotengine/godot/releases --jq '.[]|.tag_name' > godot.txt || true
+          ls $ANDROID_HOME/build-tools > sdk.txt; ls $ANDROID_HOME/platforms >> sdk.txt; java -version 2>> sdk.txt; google-chrome --version >> sdk.txt
+          cp $(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)lib/apksigner.jar .
+          git init -q -b godot-out . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Probelauf" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-out
