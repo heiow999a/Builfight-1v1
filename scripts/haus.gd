@@ -21,11 +21,19 @@ func _raster(t: String, i: int, j: int, y: int, r: int, art: String, hp: float, 
 func _wk(si: String, k: int, e: int) -> Array: return [gi + (k if si in "ns" else (0 if si == "w" else nx)), gj + (k if si in "wo" else (0 if si == "n" else nz)), e * 6, 0 if si in "ns" else 1]
 func _bk(x: float, z: float, e: int) -> void: # zum Boden unter diesem Punkt
 	b.marke("H%d:%s" % [nr, Bauten.schl("b", gi + clampi(floori(x / T), 0, nx - 1), gj + clampi(floori(z / T), 0, nz - 1), e * 6, 0)])
-func _init(t: String, i: int, j: int, drehung: int, seed_: int) -> void:
+static func kopie(v: Haus, i: int, j: int, n: int) -> Haus: # gleiche Bauart an anderer Stelle: nur Orte verschieben
+	var h := Haus.new(v.typ, i, j, 0, 100 + n * 7, true); var o := h.ort - v.ort; h.hat_treppe = v.hat_treppe; h.loch = v.loch; h.innen = v.innen; h.boden = v.boden
+	for q: Array in v.licht_f: h.licht_f.append([q[0] + o, q[1], q[2]])
+	for q: Array in v.tueren: h.tueren.append([q[0] + o, q[1] + o])
+	for q: Array in v.kisten: h.kisten.append([q[0] + o, q[1]])
+	for q: Vector3 in v.beute: h.beute.append(q + o)
+	for q: Array in v.requ: h.requ.append([q[0], Transform3D((q[1] as Transform3D).basis, (q[1] as Transform3D).origin + o), q[2]])
+	return h
+func _init(t: String, i: int, j: int, drehung: int, seed_: int, leer := false) -> void:
 	typ = t; rng.seed = seed_; ort = Vector3(i * T, 0, j * T); nr = (seed_ - 100) / 7; gi = i; gj = j
 	var spec: Dictionary = {
 		dorfhaus = [3, 2, 2, "putz", "ziegeldach"], backstein = [3, 2, 2, "ziegelwand", "ziegeldach"], blechhaus = [3, 2, 2, "putz2", "dachblech"], kate = [2, 2, 1, "putz", "dachblech"], huette = [2, 1, 1, "putz2", "graudach"], kontor = [3, 3, 2, "ziegelwand", "flach"], flach = [3, 2, 1, "putz", "flach"], halle = [3, 5, 2, "rostblech", "dachblech"], lager = [3, 4, 2, "ziegelwand", "dachblech"], schuppen = [1, 2, 1, "rostblech", "dachblech"]}
-	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]; dach = s[4]
+	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]; dach = s[4]; if leer: return
 	var hallig := t in ["halle", "lager", "schuppen"]
 	if t in ["halle", "schuppen"]: innen = "rostblech_i"
 	if hallig or t == "flach": boden = "betonboden"

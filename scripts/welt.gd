@@ -190,17 +190,20 @@ func _zeit(n: String) -> void:
 func bauen(fortschritt: Callable) -> void:
 	_uhr = Time.get_ticks_msec()
 	await fortschritt.call(.05, "Gelände"); gelaende(); _zeit("Gelände"); gelaende_netz(); _zeit("Geländenetz"); add_child(fest); var i := 0
+	var arten := {}; var zahl := {}; var sicht: float = [32.0, 48.0, 75.0][G.qual]; var weit: float = [125.0, 185.0, 260.0][G.qual]
 	for h: Array in plan():
-		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / plan().size(), "Häuser")
-		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); _haus_dazu(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]; var weit: float = [125.0, 185.0, 260.0][G.qual]
-		hs.b.marke(""); hs.fern.marke(""); var nz := [[hs.b.netz(1), hs.b.liste(1), hs.b], [hs.b.netz(2), hs.b.liste(2), hs.b], [hs.fern.netz(), hs.fern.liste(), hs.fern, true]]
-		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t][0]; add_child(mi); mi.visibility_range_end = [weit, sicht + 8, weit][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var fm := MeshInstance3D.new(); fm.mesh = _fernhaus(hs); fm.material_override = _fernstoff(); fm.visibility_range_begin = weit; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fm)
-		fest.haus(hs, nz)
+		if i % 3 == 0: await fortschritt.call(.1 + .45 * i / plan().size(), "Häuser")
+		var key := "%s%d" % [h[0], h[3]]; zahl[key] = zahl.get(key, -1) + 1; key += "_%d" % (zahl[key] % 2) # je Bauart und Drehung zwei Varianten
+		if not arten.has(key):
+			var v := Haus.new(h[0], 0, 0, h[3], 100 + arten.size() * 7); v.b.marke(""); v.fern.marke(""); arten[key] = fest.vorlage(v, [[v.b.netz(1), v.b.liste(1), v.b], [v.b.netz(2), v.b.liste(2), v.b], [v.fern.netz(), v.fern.liste(), v.fern, true]])
+		var va: Dictionary = arten[key]; var hs := Haus.kopie(va.h, h[1], h[2], i); haeuser.append(hs); _haus_dazu(hs); var nz := fest.netze_kopie(va, hs.ort)
+		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t]; add_child(mi); mi.visibility_range_end = [weit, sicht + 8, weit][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var fm := MeshInstance3D.new(); fm.mesh = _fernhaus(hs); fm.material_override = _fernstoff(); fm.visibility_range_begin = weit; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fm); fest.aufstellen(va, hs, nz)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
-		kisten.append_array(hs.kisten)
-		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
+		kisten.append_array(hs.kisten); i += 1
+	for key: String in arten: var v: Haus = arten[key].h; v.b.s.clear(); v.b.kol.clear(); v.b.seg.clear(); v.fern.s.clear(); v.fern.seg.clear()
+	if G.args.has("test"): print("  BAUARTEN ", arten.size(), " für ", i, " Häuser")
 	_zeit("Häuser"); await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser(); _zeit("Straßen, Städte, Flüsse")
 	await fortschritt.call(.72, "Wald"); _wald(); _zeit("Wald")
 	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _zeit("Requisiten"); _kraut_vorbereiten(); Fest.riss(.5); _zeit("Gras"); await fortschritt.call(.95, "Licht")

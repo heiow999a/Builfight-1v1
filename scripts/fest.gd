@@ -54,6 +54,51 @@ func bauer(b: Bauer, netze: Array, daten: Dictionary) -> void: # netze: [[Netz, 
 func haus(h: Haus, netze: Array) -> void:
 	h.fern.marke(""); bauer(h.b, netze, h.stk)
 	for k: String in h.stk: _an(k)
+# Bauart einmal zerlegen, danach beliebig oft aufstellen. Formen werden geteilt, Netze verschoben kopiert.
+func vorlage(h: Haus, netze: Array) -> Dictionary: # netze wie bei bauer()
+	h.b.marke(""); h.fern.marke(""); var li := []; var b := h.b
+	for k: String in h.stk:
+		var v := PackedVector3Array(); var q := {k = k, d = h.stk[k], f = null, p = Vector3.ZERO, gr = Vector3.ONE, vis = []}
+		if b.seg.has(k): for a: Array in b.seg[k].k: v.append_array(b.kol.slice(a[0], a[1]))
+		if v.size():
+			var f := ConcavePolygonShape3D.new(); f.backface_collision = true; f.set_faces(v); q.f = f; var bx := AABB(v[0], Vector3.ZERO); for x in v: bx = bx.expand(x)
+			q.p = bx.get_center(); q.gr = bx.size
+		for n in netze.size():
+			var bn: Bauer = netze[n][2]; if not bn.seg.has(k): continue
+			for m: String in bn.seg[k].v:
+				var fl: int = (netze[n][1] as Array).find(m); if fl < 0: continue
+				for a: Array in bn.seg[k].v[m]: q.vis.append([n, fl, a[0], a[1], a[2], a[3], netze[n].size() > 3])
+		li.append(q)
+	var alle: Array = []; for k: String in b.seg: for a: Array in b.seg[k].k: alle.append(a)
+	alle.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0]); var frei := PackedVector3Array(); var bis := 0
+	for a: Array in alle:
+		if a[0] > bis: frei.append_array(b.kol.slice(bis, a[0]))
+		bis = maxi(bis, a[1])
+	if b.kol.size() > bis: frei.append_array(b.kol.slice(bis))
+	var ff: ConcavePolygonShape3D = null; if frei.size(): ff = ConcavePolygonShape3D.new(); ff.backface_collision = true; ff.set_faces(frei)
+	var fl := []
+	for n: Array in netze:
+		var m: ArrayMesh = n[0]; var x := []; for i in m.get_surface_count(): x.append([n[2].s[n[1][i]], m.surface_get_material(i)])
+		fl.append(x)
+	return {h = h, li = li, frei = ff, netze = fl}
+func netze_kopie(v: Dictionary, o: Vector3) -> Array[ArrayMesh]:
+	var l: Array[ArrayMesh] = []; var t := Transform3D(Basis.IDENTITY, o)
+	for x: Array in v.netze:
+		var m := ArrayMesh.new()
+		for q: Array in x: var d: Dictionary = q[0]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = t * (d.v as PackedVector3Array); a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(m.get_surface_count() - 1, q[1])
+		l.append(m)
+	return l
+func aufstellen(v: Dictionary, h: Haus, netze: Array[ArrayMesh]) -> void:
+	var o: Vector3 = h.ort - (v.h as Haus).ort; var body := _body(); var tr := Transform3D(Basis.IDENTITY, o); var di := h.gi; var dj := h.gj; var dn: int = (h.nr - (v.h as Haus).nr) * 100
+	for q: Dictionary in v.li:
+		var d: Dictionary = (q.d as Dictionary).duplicate(); d.i += di; d.j += dj; var ka: Array[Vector3i] = []
+		for e: Vector3i in q.d.kanten: ka.append(Vector3i(e.x + 2 * di, e.y, e.z + 2 * dj) if e.x < 50000 else Vector3i(e.x + dn, e.y, e.z))
+		d.kanten = ka; var k: String = "H%d:%s" % [h.nr, Bauten.schl(d.typ, d.i, d.j, d.y, d.r) if d.typ in ["w", "b"] else (q.k as String).get_slice(":", 1)]; var s := neu(k, d)
+		if q.f: s.shp = _form(body, q.f, tr, k); s.rid = body.get_rid(); s.p = q.p + o; s.gr = q.gr
+		for a: Array in q.vis: s.vis.append([netze[a[0]], a[1], a[2], a[3], a[4], a[5], a[6]])
+		if s.p == Vector3.ZERO: s.p = Vector3((s.i + .5) * G.T, s.y * .64 + 1, (s.j + .5) * G.T)
+		_an(k)
+	if v.frei: _form(body, v.frei, tr, "")
 func _an(k: String) -> void:
 	var s: Dictionary = st[k]
 	if s.typ in ["w", "b"]: raster[Bauten.schl(s.typ, s.i, s.j, s.y, s.r)] = k
