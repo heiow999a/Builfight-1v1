@@ -5060,6 +5060,10 @@ const Gfx3 = (() => {
     fogO = new T.FogExp2(0x9ab0d0, .004); scene.fog = fogO;
     skyM = new T.Mesh(new T.SphereGeometry(800, 32, 16), skyMat()); skyM.renderOrder = -1; skyM.frustumCulled = false; scene.add(skyM);
     water = new T.Mesh(new T.PlaneGeometry(1800, 1800).rotateX(-Math.PI / 2), waterMat()); water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
+    { // Umgebungslicht für spiegelnde Flächen (Gold, Chrom, Glas): weicher Himmel-Boden-Verlauf mit heller Sonne
+      const es = new T.Scene(), sm = new T.ShaderMaterial({ side: T.BackSide, uniforms: {}, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+        fragmentShader: 'varying vec3 vD; void main(){ vec3 d=normalize(vD); vec3 c=mix(vec3(.30,.27,.22),vec3(.55,.70,.95),smoothstep(-.15,.25,d.y)); c=mix(c,vec3(.85,.9,1.),smoothstep(.4,1.,d.y)*.5); c+=vec3(3.5,3.,2.4)*pow(max(dot(d,normalize(vec3(-.52,.56,-.64))),0.),60.); gl_FragColor=vec4(c,1.); }' });
+      es.add(new T.Mesh(new T.SphereGeometry(10, 32, 16), sm)); const pm = new T.PMREMGenerator(R); scene.environment = pm.fromScene(es, .04).texture; scene.environmentIntensity = .45; pm.dispose(); }
     tmat = terrMat(); const s = shapes(); for (const k in s) makeMesh(k, s[k]);
     return true;
   }
@@ -5599,7 +5603,28 @@ const SKINS = [
   { id: 'wueste', n: 'Wüstensoldat', cost: 40, head: 'man', c: 0xB59B6E, d: 0xA88E62, l: 0xB59B6E, m: 0x6A6D72, t: 0xC48A62, h: 0x2A1E16, hair: 'buzz', helmet: 0xA08A60, vest: 0x8C7A56, camo: 1, iris: 0x2A1E16, b: 0x8A7050, glove: 0x6E6048 },
   { id: 'waldjaeger', n: 'Waldjäger', cost: 50, head: 'man', c: 0x4E5A3A, d: 0x4A5236, l: 0x4E5A3A, m: 0x6A6D72, t: 0xE2B08C, h: 0x4A3424, hair: 'short', beard: 1, cap: 0x3E4A2E, vest: 0x3A4230, camo: 1, iris: 0x4D6A3A, b: 0x3A2E22 },
   { id: 'polar', n: 'Polarforscherin', cost: 60, head: 'man', c: 0xE4E7EA, d: 0x3A3F48, l: 0xE4E7EA, m: 0x8A8D92, t: 0xF2CDB0, h: 0xC9A46A, hair: 'long', hood: 2, goggles: 1, iris: 0x3E6A8A, b: 0x2A2C30, glove: 0x2A2C30 },
-  { id: 'operator', n: 'Elite-Operator', cost: 100, head: 'man', c: 0x23262B, d: 0x2A2D32, l: 0x23262B, m: 0x5A5D62, t: 0xB98060, h: 0x1A1412, hair: 'buzz', helmet: 0x2E3136, headset: 1, glasses: 2, vest: 0x1C1E22, iris: 0x2A1E16, b: 0x141416, glove: 0x141416 }];
+  { id: 'operator', n: 'Elite-Operator', cost: 100, head: 'man', c: 0x23262B, d: 0x2A2D32, l: 0x23262B, m: 0x5A5D62, t: 0xB98060, h: 0x1A1412, hair: 'buzz', helmet: 0x2E3136, headset: 1, glasses: 2, vest: 0x1C1E22, iris: 0x2A1E16, b: 0x141416, glove: 0x141416 },
+  // neue Skins mit besonderem Material (nur für die 3D-Figuren, Reihenfolge nicht ändern)
+  { id: 'galaxie', n: 'Galaxie', cost: 15, head: 'man', c: 0x2A1650, d: 0x2A1650, l: 0x2A1650, m: 0x8A8D92, t: 0x2A1650, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'galaxy', mdl: 'xbot' },
+  { id: 'goldjunge', n: 'Goldjunge', cost: 12, head: 'man', c: 0xC9A040, d: 0xC9A040, l: 0xC9A040, m: 0x8A8D92, t: 0xC9A040, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'gold', mdl: 'xbot' },
+  { id: 'chrom', n: 'Chrom-Läufer', cost: 10, head: 'man', c: 0xB8BCC4, d: 0xB8BCC4, l: 0xB8BCC4, m: 0x8A8D92, t: 0xB8BCC4, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'chrome', mdl: 'xbot' },
+  { id: 'lavaherz', n: 'Lavaherz', cost: 14, head: 'man', c: 0x3A2620, d: 0x3A2620, l: 0x3A2620, m: 0x8A8D92, t: 0x3A2620, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'lava', mdl: 'soldat' },
+  { id: 'eisgeist', n: 'Eisgeist', cost: 11, head: 'man', c: 0xBFE0F4, d: 0xBFE0F4, l: 0xBFE0F4, m: 0x8A8D92, t: 0xBFE0F4, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'ice', mdl: 'michelle' },
+  { id: 'neon', n: 'Neonläufer', cost: 13, head: 'man', c: 0x15161C, d: 0x15161C, l: 0x15161C, m: 0x8A8D92, t: 0x15161C, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'neon', mdl: 'xbot' },
+  { id: 'hologramm', n: 'Hologramm', cost: 16, head: 'man', c: 0x50D8FF, d: 0x50D8FF, l: 0x50D8FF, m: 0x8A8D92, t: 0x50D8FF, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'holo', mdl: 'michelle' },
+  { id: 'woodland', n: 'Woodland-Tarn', cost: 6, head: 'man', c: 0x4E5A3A, d: 0x4E5A3A, l: 0x4E5A3A, m: 0x8A8D92, t: 0x4E5A3A, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'camo', mdl: 'soldat' },
+  { id: 'arktis', n: 'Arktis-Tarn', cost: 6, head: 'man', c: 0xD8DDE2, d: 0xD8DDE2, l: 0xD8DDE2, m: 0x8A8D92, t: 0xD8DDE2, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'arctic', mdl: 'soldat' },
+  { id: 'digital', n: 'Digital-Tarn', cost: 8, head: 'man', c: 0x5A6270, d: 0x5A6270, l: 0x5A6270, m: 0x8A8D92, t: 0x5A6270, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'digital', mdl: 'soldat' },
+  { id: 'tigerin', n: 'Tigerin', cost: 9, head: 'man', c: 0xD8801E, d: 0xD8801E, l: 0xD8801E, m: 0x8A8D92, t: 0xD8801E, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'tiger', mdl: 'michelle' },
+  { id: 'zebra', n: 'Zebra', cost: 7, head: 'man', c: 0xE8E8E8, d: 0xE8E8E8, l: 0xE8E8E8, m: 0x8A8D92, t: 0xE8E8E8, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'zebra', mdl: 'xbot' },
+  { id: 'toxisch', n: 'Toxisch', cost: 12, head: 'man', c: 0x1E2A18, d: 0x1E2A18, l: 0x1E2A18, m: 0x8A8D92, t: 0x1E2A18, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'toxic', mdl: 'soldat' },
+  { id: 'carbon', n: 'Carbon', cost: 9, head: 'man', c: 0x2A2C30, d: 0x2A2C30, l: 0x2A2C30, m: 0x8A8D92, t: 0x2A2C30, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'carbon', mdl: 'xbot' },
+  { id: 'regenbogen', n: 'Regenbogen', cost: 14, head: 'man', c: 0xD060A0, d: 0xD060A0, l: 0xD060A0, m: 0x8A8D92, t: 0xD060A0, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'rainbow', mdl: 'michelle' },
+  { id: 'schatten', n: 'Schattenwesen', cost: 15, head: 'man', c: 0x0C0C10, d: 0x0C0C10, l: 0x0C0C10, m: 0x8A8D92, t: 0x0C0C10, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'shadow', mdl: 'xbot' },
+  { id: 'kristall2', n: 'Kristall', cost: 13, head: 'man', c: 0xA8C8FF, d: 0xA8C8FF, l: 0xA8C8FF, m: 0x8A8D92, t: 0xA8C8FF, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'crystal', mdl: 'michelle' },
+  { id: 'kupfer', n: 'Kupfer-Patina', cost: 8, head: 'man', c: 0xA86A40, d: 0xA86A40, l: 0xA86A40, m: 0x8A8D92, t: 0xA86A40, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'copper', mdl: 'soldat' },
+  { id: 'zuckerstange', n: 'Zuckerstange', cost: 7, head: 'man', c: 0xF0A0C0, d: 0xF0A0C0, l: 0xF0A0C0, m: 0x8A8D92, t: 0xF0A0C0, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'candy', mdl: 'michelle' },
+  { id: 'sternenstaub', n: 'Sternenstaub', cost: 17, head: 'man', c: 0x40204A, d: 0x40204A, l: 0x40204A, m: 0x8A8D92, t: 0x40204A, h: 0x1A1412, hair: 'buzz', iris: 0x2A1E16, b: 0x1A1A1E, fx: 'stardust', mdl: 'michelle' }];
 const PICKS = [{ id: 'spalter', n: 'Spitzhacke', cost: 0 }, { id: 'mond', n: 'Feuerwehraxt', cost: 10 }, { id: 'kristall', n: 'Eispickel', cost: 15 }, { id: 'lolli', n: 'Vorschlaghammer', cost: 20 }, { id: 'zahnrad', n: 'Taktische Axt', cost: 30 }, { id: 'stern', n: 'Klappspaten', cost: 50 }];
 const GLIDERS = [{ id: 'tuch', n: 'Gleitschirm', cost: 0 }, { id: 'drachen', n: 'Hängegleiter', cost: 10 }, { id: 'falter', n: 'Rundkappe', cost: 20 }, { id: 'komet', n: 'Raketenbrett', cost: 35 }, { id: 'segel', n: 'Profi-Schirm', cost: 60 }];
 // Reihenfolge nicht ändern, die Nummer wird gespeichert und online verschickt
@@ -5846,14 +5871,55 @@ const FIG3 = (() => {
     ready = true;
   }
   load().catch(e => console.warn('Figuren-Modelle nicht geladen, nutze Klötzchen', e));
+
+  // ---- Besondere Skin-Materialien (Muster im Körperraum, wandern nicht beim Laufen)
+  const STYLES = ['galaxy', 'gold', 'chrome', 'lava', 'ice', 'neon', 'holo', 'camo', 'arctic', 'digital', 'tiger', 'zebra', 'toxic', 'carbon', 'rainbow', 'shadow', 'crystal', 'copper', 'candy', 'stardust'];
+  const FXU = { uFt: { value: 0 } };
+  const FXGLSL = `uniform float uFt; uniform float uSt; uniform float uK; varying vec3 vOP;
+  float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
+  float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n3(p);p*=2.03;a*=.5;}return s;}
+  vec3 hsv(float h,float s,float v){vec3 k=clamp(abs(mod(h*6.+vec3(0,4,2),6.)-3.)-1.,0.,1.);return v*mix(vec3(1.),k,s);}
+  `;
+  function styleMat(orig, fx, kScale) {
+    const st = STYLES.indexOf(fx), m = orig.clone(); if (st < 0) return m; m.color = new T.Color(1, 1, 1); if (['gold', 'chrome', 'crystal', 'copper', 'carbon', 'galaxy', 'stardust', 'ice'].includes(fx)) m.envMapIntensity = 2.2; if (fx === 'holo') { m.transparent = true; m.depthWrite = false; m.side = T.DoubleSide; }
+    m.onBeforeCompile = sh => { sh.uniforms.uFt = FXU.uFt; sh.uniforms.uSt = { value: st }; sh.uniforms.uK = { value: kScale };
+      sh.vertexShader = 'uniform float uK; varying vec3 vOP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOP=position*uK;');
+      sh.fragmentShader = FXGLSL + sh.fragmentShader
+        .replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec3 P=vOP; int S=int(uSt+.5); vec3 c=vec3(.5); vec3 sEm=vec3(0.); float sR=.6, sM=0., sA=1., fW=0.; vec3 fC=vec3(0.);
+   if(S==0||S==19){ float n=fbm(P*4.5+vec3(0.,uFt*.05,0.)), m=fbm(P*7.-7.); vec3 a=S==0?vec3(.004,.003,.02):vec3(.03,.005,.025), b=S==0?vec3(.16,.03,.32):vec3(.45,.08,.28), d=S==0?vec3(.01,.22,.42):vec3(.6,.3,.12);
+     c=mix(a,b,smoothstep(.45,.62,n)); c=mix(c,d,smoothstep(.55,.7,m)*.8); vec3 sp=P*28.; float st=step(.955,h31(floor(sp)))*smoothstep(.42,.1,length(fract(sp)-.5)); float tw=.5+.5*sin(uFt*3.+h31(floor(sp)+3.)*40.); sEm=c*.9+vec3(1.,.95,.9)*st*tw*5.; sR=.25; sM=.3; fC=S==0?vec3(.4,.6,1.):vec3(1.,.5,.8); fW=.8; }
+   else if(S==1){ c=vec3(1.,.7,.22)*(.9+.15*fbm(P*6.)); sM=1.; sR=.18; }
+   else if(S==2){ c=vec3(.92,.93,.95); sM=1.; sR=.06; }
+   else if(S==3||S==12){ float n=fbm(P*3.5); float cr=smoothstep(.05,0.,abs(n-.5))+smoothstep(.03,0.,abs(fbm(P*7.+3.)-.5))*.6; c=vec3(.08,.07,.07)*(1.+n*.5); vec3 hot=S==3?vec3(1.,.38,.06):vec3(.35,1.,.15); sEm=hot*cr*(1.6+.6*sin(uFt*2.+n*9.)); sR=.85; }
+   else if(S==4){ float n=fbm(P*5.); c=mix(vec3(.62,.82,.96),vec3(.92,.97,1.),n); c+=smoothstep(.02,0.,abs(fbm(P*9.)-.5))*.4; sR=.08; sM=.15; fC=vec3(.6,.85,1.); fW=.6; }
+   else if(S==5){ vec3 g=abs(fract(P*7.)-.5); float l=smoothstep(.46,.5,max(g.x,max(g.y,g.z))); c=vec3(.02,.02,.03); sEm=mix(vec3(0.,.9,1.),vec3(1.,.1,.8),smoothstep(-.2,.6,P.y))*l*2.2; sR=.3; sM=.5; }
+   else if(S==6){ c=vec3(.2,.8,1.); float sl=step(.5,fract(P.y*30.-uFt*1.5)); sEm=vec3(.1,.7,1.)*(.4+.6*sl); sA=.45+.25*sl; fC=vec3(.6,1.,1.); fW=1.5; sR=.2; }
+   else if(S==7||S==8){ float n=fbm(P*3.), m=fbm(P*3.+11.); vec3 k0=S==7?vec3(.27,.31,.18):vec3(.88,.9,.92), k1=S==7?vec3(.16,.2,.11):vec3(.62,.66,.70), k2=S==7?vec3(.36,.29,.18):vec3(.78,.84,.9), k3=S==7?vec3(.07,.07,.05):vec3(.45,.5,.56); c=k0; if(n>.55)c=k1; if(m>.6)c=k2; if(n<.33&&m<.45)c=k3; sR=.8; }
+   else if(S==9){ vec3 q=floor(P*16.); float r=h31(q+floor(fbm(P*2.)*3.)); c=r<.3?vec3(.22,.25,.3):r<.6?vec3(.38,.42,.5):r<.85?vec3(.55,.6,.68):vec3(.12,.13,.16); sR=.75; }
+   else if(S==10){ float s2=sin(P.y*26.+fbm(P*3.)*7.+P.x*4.); c=mix(vec3(.9,.48,.1),vec3(.05,.04,.03),smoothstep(.55,.7,s2)); if(P.z>.02&&P.y>.2&&P.y<.75) c=mix(c,vec3(.95,.92,.86),.0); sR=.7; }
+   else if(S==11){ float s2=sin(P.y*30.+fbm(P*2.5)*6.+P.x*3.); c=mix(vec3(.93),vec3(.04),smoothstep(-.1,.1,s2)); sR=.6; }
+   else if(S==13){ vec2 g=floor(vec2(P.x+P.z,P.y)*40.); float w=mod(g.x+g.y,2.); c=vec3(.11,.115,.12)+w*.05; sR=.32; sM=.5; }
+   else if(S==14){ c=hsv(fract(P.y*.9+P.x*.3+uFt*.08),.75,.95); sR=.35; }
+   else if(S==15){ c=vec3(.015); sR=.5; fC=vec3(1.,.08,.12); fW=2.; }
+   else if(S==16){ c=vec3(.75,.85,1.); sR=.04; sM=.55; fC=vec3(.8,.5,1.); fW=1.; }
+   else if(S==17){ float n=fbm(P*4.); c=mix(vec3(.78,.44,.24),vec3(.28,.62,.55),smoothstep(.52,.68,n)); sM=n>.6?0.:.9; sR=n>.6?.8:.32; }
+   else if(S==18){ float s2=fract(P.y*5.+P.x*2.5+P.z*2.5); c=s2<.5?vec3(.95,.35,.5):vec3(.98,.96,.95); sR=.25; }
+   vec4 diffuseColor=vec4(c,sA);`)
+        .replace('#include <map_fragment>', `#ifdef USE_MAP\n vec4 sm_=texture2D(map,vMapUv); diffuseColor.rgb*=clamp(dot(sm_.rgb,vec3(.3,.59,.11))*1.8,.45,1.25);\n #endif`)
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor=sM; roughnessFactor=sR;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float fr=pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),3.); totalEmissiveRadiance=sEm+fC*fr*fW; if(S==6) diffuseColor.a=clamp(sA+fr*.5,0.,1.); }'); };
+    m.customProgramCacheKey = () => 'bffx' + st + (orig.map ? 'm' : ''); return m;
+  }
   const bodies = new Map(), shown = new Set(); let scene = null;
-  function make(skinKey, tint) { const base = BASE[skinKey] || BASE.soldat, root = T.SkeletonUtils.clone(base.root);
-    if (tint) root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color = (o.material.color || new T.Color(1, 1, 1)).clone().multiply(new T.Color(tint).lerp(new T.Color(1, 1, 1), .35)); } });
+  function make(skinKey, tint, fx) { const base = BASE[skinKey] || BASE.soldat, root = T.SkeletonUtils.clone(base.root);
+    if (fx) root.traverse(o => { if (o.isMesh && o.material) { o.geometry.computeBoundingBox(); const bb = o.geometry.boundingBox, h = Math.max(bb.max.y - bb.min.y, bb.max.z - bb.min.z, bb.max.x - bb.min.x) || 1; o.material = styleMat(o.material, fx, 1.8 / h); } });
+    if (tint && !fx) root.traverse(o => { if (o.isMesh && o.material) { o.material = o.material.clone(); o.material.color = (o.material.color || new T.Color(1, 1, 1)).clone().multiply(new T.Color(tint).lerp(new T.Color(1, 1, 1), .35)); } });
     root.traverse(o => { if (o.isMesh) o.userData.fig = 1; });
     const mixer = new T.AnimationMixer(root), act = {}, CL = base.clips || CLIPS; for (const n in CL) { act[n] = mixer.clipAction(CL[n]); act[n].play(); act[n].setEffectiveWeight(n === 'Idle' ? 1 : 0); }
     const bone = {}; root.traverse(o => { if (o.isBone) bone[o.name] = o; }); return { root, mixer, act, bone, w: { Idle: 1, Walk: 0, Run: 0 }, t: performance.now() }; }
-  function skinOf(a, K) { if (K.own) return ['soldat', 0]; return MAP[K.id] || ['soldat', 0]; }
-  function bodyFor(a, K) { const [m, tint] = skinOf(a, K), key = m + ':' + tint; let b = bodies.get(a); if (b && b.key !== key) { scene.remove(b.root); b = null; } if (!b) { b = make(m, tint); b.key = key; bodies.set(a, b); scene.add(b.root); } return b; }
+  function skinOf(a, K) { if (K.fx) return [K.mdl || 'xbot', 0, K.fx]; if (K.own) return ['soldat', 0]; return MAP[K.id] || ['soldat', 0]; }
+  function bodyFor(a, K) { const [m, tint, fx] = skinOf(a, K), key = m + ':' + tint + ':' + (fx || ''); let b = bodies.get(a); if (b && b.key !== key) { scene.remove(b.root); b = null; } if (!b) { b = make(m, tint, fx); b.key = key; bodies.set(a, b); scene.add(b.root); } return b; }
   // Figur nur nutzen, wenn Modelle geladen sind und sie nah genug ist (sonst Klötzchen)
   function use(a, set) { if (!ready || set !== 'dyn' || lod) return false; if (!scene) scene = Gfx.three().scene; return true; }
   function hideAll() { for (const b of shown) b.root.visible = false; shown.clear(); }
@@ -5865,35 +5931,46 @@ const FIG3 = (() => {
   const W3 = (M, p) => { const v = xf(M, p[0], p[1], p[2]); return new T.Vector3(v[0], v[1], v[2]); };
   const _eu = new T.Euler(0, 0, 0, 'YXZ'), _up = new T.Vector3(0, 1, 0);
   function pose(a, M, hL, hR, legs, GM, gk, D, K) {
-    const b = bodyFor(a, K), now = performance.now(), dt = Math.min(.1, (now - b.t) / 1000); b.t = now; b.root.visible = true; shown.add(b);
-    const fall = a.glide && a.chute === false, glide = a.glide && a.chute !== false, air = !a.ground && !a.glide && !a.ride;
+    const b = bodyFor(a, K), now = performance.now(), dt = Math.min(.1, (now - b.t) / 1000); b.t = now; b.root.visible = true; shown.add(b); FXU.uFt.value = now / 1000; const t = now / 1000 + (b.seed || (b.seed = Math.random() * 50));
+    const fall = a.glide && a.chute === false, glide = a.glide && a.chute !== false, air = !a.ground && !a.glide && !a.ride && !a.climb && !a.swim, dive = fall && a.pitch < -.6;
+    // Übergänge: Gleiter öffnet -> Pendelschwung, Landung -> kurz in die Knie
+    if (glide && b.was === 'fall') { b.pendV = -3.2; } if (!a.glide && (b.was === 'glide' || b.was === 'fall')) b.land = .45; b.was = fall ? 'fall' : glide ? 'glide' : 'ground';
+    b.pend = (b.pend || 0) + (b.pendV || 0) * dt; b.pendV = ((b.pendV || 0) - (b.pend || 0) * 18 * dt) * Math.pow(.25, dt); b.land = Math.max(0, (b.land || 0) - dt);
+    b.dv = (b.dv || 0) + ((dive ? 1 : 0) - (b.dv || 0)) * Math.min(1, dt * 3);
     // Schräglage aus der Drehgeschwindigkeit
-    const dy = Math.atan2(Math.sin(a.yaw - (b.ly ?? a.yaw)), Math.cos(a.yaw - (b.ly ?? a.yaw))); b.ly = a.yaw; b.bank = (b.bank || 0) + (Math.max(-.6, Math.min(.6, -dy / Math.max(dt, .001) * .25)) - (b.bank || 0)) * Math.min(1, dt * 4);
-    b.tilt = (b.tilt ?? 0) + ((fall ? -1.28 - (a.pitch < -.6 ? .3 : 0) : glide ? -.2 : 0) - (b.tilt ?? 0)) * Math.min(1, dt * 3);
-    _eu.set(b.tilt, a.yaw, (fall || glide) ? b.bank : 0, 'YXZ'); b.root.quaternion.setFromEuler(_eu);
-    const off = new T.Vector3(0, 1, 0).applyQuaternion(b.root.quaternion); b.root.position.set(a.x - off.x, a.y + 1 - off.y + (a.crouch && a.ground ? -.32 : 0), a.z - off.z);
+    const dy = Math.atan2(Math.sin(a.yaw - (b.ly ?? a.yaw)), Math.cos(a.yaw - (b.ly ?? a.yaw))); b.ly = a.yaw; b.bank = (b.bank || 0) + (Math.max(-.6, Math.min(.6, -dy / Math.max(dt, .001) * .25)) - (b.bank || 0)) * Math.min(1, dt * 3);
+    const hs = Math.hypot(a.vx || 0, a.vz || 0);
+    const tTilt = fall ? -1.2 - b.dv * .35 - Math.min(.15, hs * .008) + Math.sin(t * .9) * .04 : glide ? -.1 - Math.min(.2, hs * .015) + b.pend * .35 : air ? -.08 : 0;
+    b.tilt = (b.tilt ?? 0) + (tTilt - (b.tilt ?? 0)) * Math.min(1, dt * (fall ? 2.2 : 4));
+    const roll = fall ? b.bank * 1.1 + Math.sin(t * 1.3) * .05 : glide ? b.bank * .7 + Math.sin(t * 1.1) * .03 : 0;
+    _eu.set(b.tilt, a.yaw, roll, 'YXZ'); b.root.quaternion.setFromEuler(_eu);
+    const off = new T.Vector3(0, 1, 0).applyQuaternion(b.root.quaternion); b.root.position.set(a.x - off.x, a.y + 1 - off.y + (a.crouch && a.ground ? -.32 : 0) - b.land * .35, a.z - off.z);
     // Laufanimation nach Tempo
-    const sp = fall || glide ? 0 : Math.hypot(a.vx || 0, a.vz || 0), want = sp > 5 ? 'Run' : sp > .4 ? 'Walk' : 'Idle';
+    const sp = fall || glide ? 0 : (a.ground ? (a.spd ?? hs) : hs * .5), want = sp > 5 ? 'Run' : sp > .4 ? 'Walk' : 'Idle';
     for (const k in b.act) { b.w[k] += ((k === want ? 1 : 0) - b.w[k]) * Math.min(1, dt * 8); b.act[k].setEffectiveWeight(b.w[k]); }
-    if (b.act.Walk) b.act.Walk.timeScale = Math.min(1.6, Math.max(.6, sp / 2)); if (b.act.Run) b.act.Run.timeScale = Math.min(1.35, Math.max(.8, sp / 6.2));
+    if (b.act.Walk) b.act.Walk.timeScale = Math.min(1.6, Math.max(.6, sp / 2)); if (b.act.Run) b.act.Run.timeScale = Math.min(1.4, Math.max(.8, sp / 6));
     b.mixer.update(dt); b.root.updateMatrixWorld(true); const bn = b.bone;
     const bodyUp = _up.clone().applyQuaternion(b.root.quaternion), fwd = new T.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw));
     if (!bn.LeftArm || !bn.RightArm) return;
     // Kopf folgt dem Blick
     if (bn.Neck && bn.Head && !fall && !D) { const n = bn.Neck.getWorldPosition(V()), h = bn.Head.getWorldPosition(V()), cur = h.clone().sub(n), p = Math.max(-.7, Math.min(.7, a.pitch || 0)); const want2 = cur.clone().normalize().applyAxisAngle(new T.Vector3(Math.cos(a.yaw), 0, -Math.sin(a.yaw)), p * .45); rotBoneTo(bn.Neck, cur, want2); }
     const sL = bn.LeftArm.getWorldPosition(V()), sR = bn.RightArm.getWorldPosition(V()), side = sL.clone().sub(sR).normalize();
-    if (fall) { // Bauchlage, Arme und Beine gespreizt, Kopf schaut nach vorn
-      const chest = new T.Vector3().crossVectors(side, bodyUp).normalize(); if (chest.dot(fwd) < 0) chest.negate(); const fl = Math.sin(now / 140) * .025;
-      if (bn.Neck && bn.Head) { const n = bn.Neck.getWorldPosition(V()), h = bn.Head.getWorldPosition(V()); rotBoneTo(bn.Neck, h.sub(n), bodyUp.clone().multiplyScalar(.45).add(_up.clone().multiplyScalar(.55)).add(fwd.clone().multiplyScalar(.25))); }
-      for (const sd of [1, -1]) { const Lf = sd > 0, S0 = Lf ? sL : sR, sv = side.clone().multiplyScalar(sd);
-        ik3(Lf ? bn.LeftArm : bn.RightArm, Lf ? bn.LeftForeArm : bn.RightForeArm, Lf ? bn.LeftHand : bn.RightHand, S0.clone().addScaledVector(sv, .5).addScaledVector(bodyUp, .28 + fl * sd).addScaledVector(chest, .08), S0.clone().addScaledVector(sv, .4).addScaledVector(chest, -.6).addScaledVector(bodyUp, -.1));
+    if (fall) { // Bauchlage (Arme angewinkelt, Knie gebeugt) oder Sturzflug (Arme an den Körper, Beine gestreckt)
+      const chest = new T.Vector3().crossVectors(side, bodyUp).normalize(); if (chest.dot(fwd) < 0) chest.negate(); const k = b.dv, wind = Math.min(1, Math.abs(a.vy || 20) / 30);
+      if (bn.Neck && bn.Head) { const n = bn.Neck.getWorldPosition(V()), h = bn.Head.getWorldPosition(V()); rotBoneTo(bn.Neck, h.sub(n), bodyUp.clone().multiplyScalar(.45 + k * .3).add(_up.clone().multiplyScalar(.55 - k * .3)).add(fwd.clone().multiplyScalar(.25))); }
+      for (const sd of [1, -1]) { const Lf = sd > 0, S0 = Lf ? sL : sR, sv = side.clone().multiplyScalar(sd), fl = (Math.sin(t * 17 + sd) * .018 + Math.sin(t * 5.3 + sd * 2) * .03) * wind;
+        const hBox = S0.clone().addScaledVector(sv, .52).addScaledVector(bodyUp, .26 + fl).addScaledVector(chest, -.04 + fl), hDive = S0.clone().addScaledVector(sv, .2).addScaledVector(bodyUp, -.58).addScaledVector(chest, -.16);
+        const pBox = S0.clone().addScaledVector(sv, .4).addScaledVector(chest, -.6).addScaledVector(bodyUp, -.1), pDive = S0.clone().addScaledVector(sv, .5).addScaledVector(chest, -.3).addScaledVector(bodyUp, -.2);
+        ik3(Lf ? bn.LeftArm : bn.RightArm, Lf ? bn.LeftForeArm : bn.RightForeArm, Lf ? bn.LeftHand : bn.RightHand, hBox.lerp(hDive, k), pBox.lerp(pDive, k));
         const hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue; const H = hip.getWorldPosition(V());
-        ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, H.clone().addScaledVector(bodyUp, -.72).addScaledVector(sv, .22).addScaledVector(chest, -.34 - fl * sd), H.clone().addScaledVector(chest, .8).addScaledVector(bodyUp, -.35)); }
+        const fBox = H.clone().addScaledVector(bodyUp, -.66).addScaledVector(sv, .24).addScaledVector(chest, -.38 - fl * 1.5), fDive = H.clone().addScaledVector(bodyUp, -.95).addScaledVector(sv, .05).addScaledVector(chest, -.04);
+        ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, fBox.lerp(fDive, k), H.clone().addScaledVector(chest, .8).addScaledVector(bodyUp, -.35)); }
       return; }
-    // Beine: bei Tänzen, Ducken und Klettern den alten Fußzielen folgen
-    if ((D || (a.crouch && a.ground) || a.climb || glide) && legs.length === 2) for (const [hp, ft, sd] of legs) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue; const tg = W3(M, ft), pole = W3(M, [ft[0], (hp[1] + ft[1]) / 2, ft[2] - 1]); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, tg, pole); }
+    // Beine: bei Tänzen, Ducken, Klettern, Sprung, Gleiten und Landung den alten Fußzielen folgen
+    if ((D || (a.crouch && a.ground) || a.climb || glide || air || b.land > 0) && legs.length === 2) for (const [hp, ft, sd] of legs) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue;
+      const tg = W3(M, ft); if (glide) { tg.addScaledVector(fwd, -b.pend * .25 + Math.sin(t * 1.7 + sd) * .05); tg.y += .05; } const pole = W3(M, [ft[0], (hp[1] + ft[1]) / 2, ft[2] - 1]); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, tg, pole); }
     // Arme an die alten Handziele (Waffe, Hacke, Bauplan, Gleiter, Tanz)
-    if (hL && hR) for (const [h, sd] of [[hL, -1], [hR, 1]]) { const Lf = sd < 0, tg = W3(M, h), S0 = Lf ? sL : sR; const pole = S0.clone().addScaledVector(side, Lf ? .55 : -.55).addScaledVector(_up, -.6).addScaledVector(fwd, -.25); ik3(Lf ? bn.LeftArm : bn.RightArm, Lf ? bn.LeftForeArm : bn.RightForeArm, Lf ? bn.LeftHand : bn.RightHand, tg, pole); }
+    if (hL && hR) for (const [h, sd] of [[hL, -1], [hR, 1]]) { const Lf = sd < 0, tg = W3(M, h), S0 = Lf ? sL : sR; const pole = S0.clone().addScaledVector(side, Lf ? .55 : -.55).addScaledVector(_up, glide ? .2 : -.6).addScaledVector(fwd, -.25); ik3(Lf ? bn.LeftArm : bn.RightArm, Lf ? bn.LeftForeArm : bn.RightForeArm, Lf ? bn.LeftHand : bn.RightHand, tg, pole); }
   }
   return { use, pose, hideAll, ready: () => ready };
 })();
