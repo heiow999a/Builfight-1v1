@@ -316,7 +316,7 @@ func _entfalten(f: float) -> void: # Flügel klappt auf, die Stange bleibt dabei
 func schirm_auf(an: bool) -> void:
 	if an and schirm == null:
 		if gleiter_id == "" and not NM.has("schirm"): NM["schirm"] = schirmnetz()
-		schirm = MeshInstance3D.new(); schirm.mesh = NM["schirm"] if gleiter_id == "" else teil(gleiter_id); add_child(schirm); schirm.set_meta("g", gleiter_id)
+		schirm = MeshInstance3D.new(); schirm.mesh = NM["schirm"] if gleiter_id == "" else teil(gleiter_id); add_child(schirm); schirm.set_meta("g", gleiter_id); schirm.visible = false # erst unsichtbar, damit auch das erste Öffnen die Stange an die Hände setzt
 	if schirm and schirm.visible != an or an and gleit < .5:
 		schirm.visible = an
 		if an: # aufklappen, kurz überschwingen

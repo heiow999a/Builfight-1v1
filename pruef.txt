@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=560; ARGS="--test=eingabe --qual=0"; BILDER="--qual=1"; BILDTEST=luft
+KOPFLOS=1; ZEIT=560; ARGS="--test=spiel --qual=0"; BILDER="--qual=1"; BILDTEST=eingabe
