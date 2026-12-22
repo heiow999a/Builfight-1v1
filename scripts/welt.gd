@@ -263,7 +263,7 @@ func _requisiten_netze() -> void:
 				if stk == "":
 					stk = "O%s_%d_%d_%d" % [n, k.x, k.y, i]; var s: BoxShape3D = null; var stoff := "metall" if n in ["barrel_03", "Barrel_01", "covered_car", "barrel_stove", "utility_box_01", "metal_jerrycan_green", "old_bed_frame", "Shelf_01"] else ("ziegel" if n in ["concrete_road_barrier_02", "namaqualand_boulder_05", "cement_bag"] else "holz"); var hp: float = {covered_car = 400.0, concrete_road_barrier_02 = 300.0, namaqualand_boulder_05 = 220.0 * gk, dead_tree_trunk = 150.0}.get(n, 90.0)
 					if fest_.has(n): s = BoxShape3D.new(); s.size = bb.size * gk * .94
-					var ob := fest.objekt(stk, t.origin, stoff, hp, s, Transform3D(t.basis.orthonormalized(), t * bb.get_center())); ob.gr = bb.size * gk; ob.stark = n == "namaqualand_boulder_05" and gk > 2.4
+					var ob := fest.objekt(stk, t.origin, stoff, hp, s, Transform3D(t.basis.orthonormalized(), t * bb.get_center())); ob.gr = bb.size * gk; ob.stark = n == "namaqualand_boulder_05" and gk > 3.2
 				t.origin -= mn.position; fest.st[stk].obj.append([mn.multimesh, i, t])
 # --- Gras folgt der Kamera in Kacheln
 const GK := 12.0

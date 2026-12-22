@@ -352,7 +352,7 @@ func _draw() -> void:
 	if tz > 0: txt(M + Vector2(26, -14) * S, str(int(schadenszahl)), 17, Color(1, .82, .35) if tz_kopf else W)
 	if sp.blick_t > 0: # Haltbarkeit des getroffenen Teils
 		var lb := sp.bau.leben(sp.blick_teil)
-		if lb.size():
+		if lb.size() and not (sp.welt.fest.st.has(sp.blick_teil) and sp.welt.fest.st[sp.blick_teil].stark):
 			var al := clampf(sp.blick_t * 2, 0, 1); var fr: float = lb[0] / lb[1]; var bo := Rect2(M + Vector2(-70, 42) * S, Vector2(140, 9) * S); draw_rect(bo.grow(2 * S), Color(0, 0, 0, .55 * al)); draw_rect(Rect2(bo.position, Vector2(bo.size.x * fr, bo.size.y)), Color(Color(.86, .30, .20).lerp(Color(.62, .84, 1.0), fr), al)); txt(M + Vector2(0, 66) * S, "%d / %d" % [int(lb[0]), int(lb[1])], 12, Color(HELL, al), 1)
 	if plus_.size(): txt(M + Vector2(0, 92) * S, plus_[0], 16, W, 1)
 	var tx := hin if hin_t > 0 else ""
