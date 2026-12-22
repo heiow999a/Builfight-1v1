@@ -758,7 +758,6 @@ func _naechste_kiste(p: Vector3) -> Vector3:
 	return z
 func _bot(a: Akteur, dt: float) -> void:
 	if a.modus != "boden": _bot_luft(a, dt); return
-	if a.waffe == "hacke": # hat noch keine Waffe gefunden
 	if G.a("freeze"): a.wunsch = Vector2.ZERO; a.spr = false; a.laufen(dt, welt.hoch(a.global_position.x, a.global_position.z)); return
 	var k: Dictionary = a.ki; a.takt -= dt; k.sicht -= dt; k.bt -= dt; k.wt -= dt; var p := a.global_position
 	if a.ladezeit > 0: a.ladezeit -= dt; if a.ladezeit <= 0: a.magazin[a.waffe] = Waffen.W[a.waffe].mag

@@ -210,6 +210,8 @@ static func _schnitt(r: Rect2, l: Rect2) -> Array[Rect2]:
 	if i.end.y < r.end.y - .001: a.append(Rect2(i.position.x, i.end.y, i.size.x, r.end.y - i.end.y))
 	return a
 # Zweiläufige Treppe: Antritt vorn (+z) links, Podest hinten, zweiter Lauf zurück. 2 x 8 Stufen zu 24 cm
+func _pfosten(m: Vector3, h: float) -> void: # Treppenpfosten: Schaft, Sockel, Halsring und Kopfplatte
+	var f := Color(.88, .82, .73) * rng.randf_range(.9, 1.08); b.box("holz", m, Vector3(.13, h, .13), Basis.IDENTITY, 1, 0, false, f); b.box("holz", m + Vector3(0, -h * .5 + .11, 0), Vector3(.165, .22, .165), Basis.IDENTITY, 1, 0, false, f); b.box("holz#", m + Vector3(0, h * .5 - .13, 0), Vector3(.155, .03, .155), Basis.IDENTITY, 1, 0, false, f); b.box("holz", m + Vector3(0, h * .5 + .02, 0), Vector3(.185, .045, .185), Basis.IDENTITY, 0, 0, false, f); b.box("holz#", m + Vector3(0, h * .5 + .055, 0), Vector3(.12, .035, .12), Basis.IDENTITY, 0, 0, false, f)
 func _treppe(p0: Vector3) -> void:
 	_stk("H%d:T" % nr, {typ = "T", i = gi, j = gj, y = 0, r = 0, art = "holz", hp = 300.0, tor = false, kanten = [], bod = true})
 	var x9 := loch.position.x; var z9 := loch.end.y; b.box("holz", ort + Vector3(x9 - .04, H - .03, loch.get_center().y), Vector3(.1, .34, loch.size.y), Basis.IDENTITY, 2); b.box("holz", ort + Vector3(loch.get_center().x, H - .03, z9 + .04), Vector3(loch.size.x, .34, .1), Basis.IDENTITY, 0)
@@ -218,27 +220,28 @@ func _treppe(p0: Vector3) -> void:
 		var x := bw * .5 + l * (bw + .1); var yb := l * H * .5 + G.OB
 		for i in n:
 			var z := z0 + (lauf - (i + .5) * au if l == 0 else (i + .5) * au); var y := yb + (i + 1) * st; var ri := 1.0 if l == 0 else -1.0
-			b.box("altholz" if false else "holz", o + Vector3(x, y - .022, z + ri * .015), Vector3(bw, .044, au + .03), Basis.IDENTITY, 0, 0, false, Color(1.15, 1.1, 1.0))
-			b.box("holz", o + Vector3(x, y - st * .5 - .02, z + ri * (au * .5 - .02)), Vector3(bw - .04, st, .025), Basis.IDENTITY, 0, 0, false, Color(.72, .68, .62))
+			b.box("altholz" if false else "holz", o + Vector3(x, y - .022, z + ri * .015), Vector3(bw + .02, .05, au + .055), Basis(Vector3.UP, rng.randfn(0, .006)), 0, 0, false, Color(1.0, .95, .86) * rng.randf_range(.82, 1.12)); b.box("holz#", o + Vector3(x, y - .058, z + ri * (au * .5 + .012)), Vector3(bw - .05, .03, .03), Basis.IDENTITY, 0, 0, false, Color(.62, .58, .52))
+			b.box("holz", o + Vector3(x, y - st * .5 - .02, z + ri * (au * .5 - .02)), Vector3(bw - .04, st, .025), Basis.IDENTITY, 0, 0, false, Color(.60, .55, .49) * rng.randf_range(.85, 1.1))
 		var za := z0 + (lauf if l == 0 else 0.0); var ze := z0 + (0.0 if l == 0 else lauf); var A := o + Vector3(x, yb + .02, za); var E := o + Vector3(x, yb + H * .5 + .02, ze)
-		for s: float in [-1.0, 1.0]: b.balken("holz", A + Vector3(s * (bw * .5 - .025), -.04, 0), E + Vector3(s * (bw * .5 - .025), -.04, 0), .06, .34, Color(.85, .82, .78))
-		b.balken("holz", A + Vector3(0, -.2, 0), E + Vector3(0, -.2, 0), bw - .06, .03, Color(.8, .76, .7))
+		for s: float in [-1.0, 1.0]: b.balken("holz", A + Vector3(s * (bw * .5 - .025), -.04, 0), E + Vector3(s * (bw * .5 - .025), -.04, 0), .075, .38, Color(.78, .73, .66)); b.balken("holz#", A + Vector3(s * (bw * .5 + .012), .135, 0), E + Vector3(s * (bw * .5 + .012), .135, 0), .035, .05, Color(.95, .9, .8))
+		for br in 6: b.balken("holz", A + Vector3((br - 2.5) * (bw - .08) / 6.0, -.215, 0), E + Vector3((br - 2.5) * (bw - .08) / 6.0, -.215, 0), (bw - .08) / 6.0 - .008, .03, Color(.80, .74, .66) * rng.randf_range(.8, 1.12))
 		var m := (A + E) * .5; var ln := (E - A).length(); var bs := Basis(Vector3.RIGHT, atan2(H * .5, lauf) * (1.0 if l == 0 else -1.0)); b.kbox(m + bs * Vector3(0, -.055, 0), Vector3(bw, .15, ln + .1), bs)
 		# Geländer an der Innenseite, beim ersten Lauf auch außen
 		for s: float in ([-1.0, 1.0] if l == 0 else [-1.0]):
 			var gx := x + s * (bw * .5 - .04); var u := Vector3(gx, 0, 0); var hh := .95
-			for i in n * 2: var f := (i + .5) / (n * 2.0); var pz := lerpf(za, ze, f); var py := yb + f * H * .5; b.box("holz", o + u + Vector3(0, py + hh * .5, pz), Vector3(.035, hh, .035))
-			b.balken("holz", o + u + Vector3(0, yb + hh, za), o + u + Vector3(0, yb + H * .5 + hh, ze), .07, .075, Color(1.1, 1.05, .95))
-			b.box("holz", o + u + Vector3(0, yb + .56, za), Vector3(.11, 1.2, .11)); b.box("holz", o + u + Vector3(0, yb + .56, za) + Vector3(0, .63, 0), Vector3(.14, .05, .14)); b.box("holz", o + u + Vector3(0, yb + H * .5 + .5, ze), Vector3(.11, 1.25, .11))
+			for i in n * 2 + 4: var f := (i + .5) / (n * 2.0 + 4.0); var pz := lerpf(za, ze, f); var py := yb + f * H * .5; b.box("holz", o + u + Vector3(0, py + hh * .5, pz), Vector3(.042, hh, .042), Basis.IDENTITY, 1, 0, false, Color(.92, .86, .76) * rng.randf_range(.85, 1.1))
+			b.balken("holz", o + u + Vector3(0, yb + hh, za), o + u + Vector3(0, yb + H * .5 + hh, ze), .095, .07, Color(1.05, .98, .86)); b.balken("holz#", o + u + Vector3(0, yb + hh - .055, za), o + u + Vector3(0, yb + H * .5 + hh - .055, ze), .06, .045, Color(.8, .75, .66))
+			for pf: Array in [[yb + .60, za, 1.28], [yb + H * .5 + .52, ze, 1.34]]: _pfosten(o + u + Vector3(0, pf[0], pf[1]), pf[2])
 	var py := H * .5 + G.OB; var pb := bw * 2 + .1
 	b.box("holz", o + Vector3(pb * .5, py - .03, pod * .5), Vector3(pb, .06, pod), Basis.IDENTITY, 0, 0, true, Color(1.15, 1.1, 1.0)); b.box("holz", o + Vector3(pb * .5, py - .2, pod - .04), Vector3(pb, .28, .07), Basis.IDENTITY, 0)
-	for x: float in [.07, bw + .05, pb - .07]: b.box("holz", o + Vector3(x, py * .5 - .1, pod - .06), Vector3(.12, py - .1, .12))
+	for x: float in [.07, bw + .05, pb - .07]: b.box("holz", o + Vector3(x, py * .5 - .1, pod - .06), Vector3(.15, py - .1, .15), Basis.IDENTITY, 1, 0, false, Color(.8, .75, .68))
+	_r("wooden_crate_02", p0 + Vector3(bw + .1 + bw * .5, .0, pod * .5), rng.randf_range(-.1, .1))
 	# Brüstung um das Treppenauge
 	var yy := H + G.OB; var L := loch.size.y; var x1 := -.06; var zz := L + .04
 	for a: Array in [[Vector3(x1, yy, .1), Vector3(x1, yy, zz)], [Vector3(x1, yy, zz), Vector3(bw + .06, yy, zz)]]:
-		var P: Vector3 = o + a[0]; var Q: Vector3 = o + a[1]; var c := int((Q - P).length() / .17)
-		for i in c: b.box("holz", P.lerp(Q, (i + .5) / c) + Vector3(0, .46, 0), Vector3(.035, .92, .035))
-		b.balken("holz", P + Vector3(0, .94, 0), Q + Vector3(0, .94, 0), .07, .075, Color(1.1, 1.05, .95)); b.box("holz", Q + Vector3(0, .5, 0), Vector3(.11, 1.05, .11)); b.kbox((P + Q) * .5 + Vector3(0, .5, 0), Vector3(absf(P.x - Q.x) + .06, 1.0, absf(P.z - Q.z) + .06))
+		var P: Vector3 = o + a[0]; var Q: Vector3 = o + a[1]; var c := int((Q - P).length() / .15)
+		for i in c: b.box("holz", P.lerp(Q, (i + .5) / c) + Vector3(0, .46, 0), Vector3(.042, .92, .042), Basis.IDENTITY, 1, 0, false, Color(.92, .86, .76) * rng.randf_range(.85, 1.1))
+		b.balken("holz", P + Vector3(0, .94, 0), Q + Vector3(0, .94, 0), .095, .07, Color(1.05, .98, .86)); _pfosten(Q + Vector3(0, .56, 0), 1.18); b.kbox((P + Q) * .5 + Vector3(0, .5, 0), Vector3(absf(P.x - Q.x) + .06, 1.0, absf(P.z - Q.z) + .06))
 	if rng.randf() < .8: # Sandsäcke neben dem Antritt, Kisten unter dem Podest
 		for i in 9: _r("sack", Vector3(p0.x - .42 + rng.randf_range(-.05, .05), G.OB + .06 + (i / 3) * .13, p0.z + 2.2 + (i % 3) * .55 + (i / 3) * .12), PI / 2 + rng.randf_range(-.15, .15))
 	_r("wooden_military_crate", p0 + Vector3(.75, G.OB, .45), .1); _r("ammo_box", p0 + Vector3(.7, G.OB + .46, .4), .7); _r("metal_jerrycan_green", p0 + Vector3(1.75, G.OB, .4), .4)
