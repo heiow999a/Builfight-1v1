@@ -1,1 +1,1 @@
-KOPFLOS=1; MOTOR="--fixed-fps 60"; ZEIT=480; ARGS="--test=profi"; BILDTEST=profibild; BILDER="--qual=1 --fein=.85"
+KOPFLOS=1; MOTOR="--fixed-fps 60"; ZEIT=480; ARGS="--test=profi"

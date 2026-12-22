@@ -94,7 +94,7 @@ func _fahre(dt: float, z: Vector3, blick: Vector3, renn := true, genau := false)
 	if blick != Vector3.INF: var e := blick - a.kopf(); g = atan2(-e.x, -e.z); nb = atan2(e.y, eben(e).length())
 	elif l < .15: g = a.gier
 	a.gier = lerp_angle(a.gier, g, minf(1, dt * 16)); a.neig = lerpf(a.neig, nb, minf(1, dt * 14)); var w := d.rotated(a.gier) * (clampf(l / .6, 0, 1) if genau else 1.0); if l < .10: w = Vector2.ZERO
-	a.wunsch = w; a.sprint = renn and l > 1.0; a.tempo_f = (1.3 if l_weg() < 28 else 1.55) if renn else 1.05
+	a.wunsch = w; a.sprint = renn and l > 1.0; a.tempo_f = (1.3 if l_weg() < 18 else 1.6) if renn else 1.05
 	if l > .5: _hindernis(d)
 	var v := eben(a.velocity).length(); if w.length() > .4 and v < 1.0: klemm += dt
 	else: klemm = maxf(0, klemm - dt * 2)
@@ -140,7 +140,7 @@ func _plane_tor(d: Vector2) -> bool:
 	richt = v; var c := zelle(p); var rand := (c.x + (1 if v.x > 0 else 0)) * G.T - p.x if v.x else (c.y + (1 if v.y > 0 else 0)) * G.T - p.z; if absf(rand) < 1.5: c += v
 	var nz := c + v; var unten := auf_boden(p); var y := ebene(p) if not unten else boden_y(nz)
 	for x: Vector2i in [c, nz]: if s.welt.bei_haus((x.x + .5) * G.T, (x.y + .5) * G.T, 4.2): return false
-	muster += 1; var rampe := unten and muster % 3 == 1 and eben(o.global_position - p).length() > 26 and c != zelle(p)
+	muster += 1; var rampe := unten and flucht < .4 and muster % 3 == 1 and eben(o.global_position - p).length() > 26 and c != zelle(p)
 	if rampe: # Rampe hoch, oben steht die Wand
 		y = roundi(hoch(mitte(c) - Vector3(v.x, 0, v.y) * G.T * .5) / Bauten.S); var r := Bauten.HOCH.find(v); if not baue("r", [c.x, c.y, y, r]): return false
 		y += 6
@@ -215,10 +215,11 @@ func _box(dt: float) -> void:
 		_fahre(dt, op, Vector3.INF, true); return
 	leer_t = 0; var kh := Y + 6 * clampi(floori((o.kopf().y / Bauten.S - Y) / 6.0), 0, H - 1); if kh != yw and akt == 0: yw = kh; n = Vector2i.ZERO
 	var zu := _schliessen() if p.distance_to(mitte(C) + Vector3(0, op.y, 0)) < 17.5 else false; if zu and not probe: probe = true; boxen += 1
-	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0: if n != Vector2i.ZERO: gesperrt[n] = gesperrt.get(n, 0) + 1
-	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0: zeit = 0; _seite()
+	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0 and klettern.is_empty(): if n != Vector2i.ZERO: gesperrt[n] = gesperrt.get(n, 0) + 1
+	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0 and klettern.is_empty(): zeit = 0; _seite()
 	var z := _platz_vor(); var stand := C + n
 	if z.y - p.y > 1.2 and not (zelle(p) == stand and p.y > z.y - 1.2): da = 0; _hinauf(dt, z); return
+	if klettern.size(): klettern = {}; zeit = 0
 	if z.y - hoch(mitte(stand)) > .9 and s.bau._platz("b", stand.x, stand.y, yw) == "": baue("b", [stand.x, stand.y, yw, 0])
 	var dl := eben(z - p).length(); if dl > .55 or absf(p.y - z.y) > 1.6: da = 0; _fahre(dt, _drumherum(z), o.kopf() if dl < 3 else Vector3.INF, dl > 2.5, dl < 1.5)
 	else: _fahre(dt, z, o.kopf(), false, true)
