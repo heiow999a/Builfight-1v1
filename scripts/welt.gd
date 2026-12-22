@@ -254,7 +254,7 @@ func _wald() -> void:
 	for k: Vector3i in fe: mf[k] = _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 128, 0, (k.z + .5) * 128), 0, 0, false, true)
 	for b: Array in baeume:
 		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
-	Natur.mat(true, .4, 1.05, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
+	Natur.mat(true, .4, .74, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
 func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
 	for i in li.size():
@@ -294,8 +294,12 @@ func _requisiten_netze() -> void:
 				t.origin -= mn.position; fest.st[stk].obj.append([mn.multimesh, i, t])
 # --- Gras folgt der Kamera in Kacheln
 const GK := 12.0
+func _geroell() -> ArrayMesh: # Steinbrocken für Straßenränder und Wege
+	var b := Bauer.new(); b.ton = Color(1, 1, 1); var r := RandomNumberGenerator.new(); r.seed = 4
+	for i in 9: var w := r.randf() * TAU; var l := sqrt(r.randf()) * .85; var g := r.randf_range(.035, .13) * (1.5 if i == 0 else 1.0); b.box("fels", Vector3(cos(w) * l, g * .25, sin(w) * l), Vector3(g * r.randf_range(.9, 1.6), g * .8, g), Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * 3), 1, 0, false, Color(1, .95, .88) * r.randf_range(.75, 1.15))
+	return b.netz()
 func _kraut_vorbereiten() -> void:
-	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, 1.2, Color(.86, .92, .74)), Natur.horst("gras1", false, 1.1, .66, 2, 1.2, Color(.80, .92, .72)), Natur.horst("gras2", false, 1.2, 1.02, 2, 1.15, Color(.92, .92, .74)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, 1.1, Color(.96, .90, .74))]
+	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, .96, Color(.84, .84, .64)), Natur.horst("gras1", false, 1.1, .66, 2, .96, Color(.78, .82, .60)), Natur.horst("gras2", false, 1.2, 1.02, 2, .94, Color(.88, .84, .66)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, .92, Color(.90, .82, .66)), _geroell()]
 var _job := {} # Kachel, die gerade über mehrere Bilder entsteht
 func gras_weite() -> int: return maxi(1, [3, 4, 5][G.qual] - G.sparen)
 func gras_um(p: Vector3, alles := false) -> void:
@@ -315,11 +319,13 @@ func gras_um(p: Vector3, alles := false) -> void:
 		for i in range(-r, r + 1):
 			for j in range(-r, r + 1):
 				var k := c + Vector2i(i, j)
-				if maxi(absi(i), absi(j)) == r and not _gras.has(k): _gras_kachel(k); if not alles: return
+				if maxi(absi(i), absi(j)) == r and not _gras.has(k):
+					_gras_kachel(k); if not alles: return
+					while _job.size(): _gras_weiter(100000)
 	_gfertig = true
 var _gmitte := Vector2i(99999, 0); var _gr := 0; var _gfertig := false
 func _gras_kachel(k: Vector2i) -> void:
-	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < 370; _gras[k] = []
+	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < 370; _gras[k] = []
 	if not ring: return
 	var dicht: int = [120, 230, 360][G.qual]; var mh: Array = []
 	for h in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
@@ -328,21 +334,22 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var li: Array = _job.li; var mh: Array = _job.mh; var x0: float = _job.x0; var z0: float = _job.z0; var hs: int = _job.h; var sorte := [hs % 2, 2 if hs % 3 else 6, 3 + hs % 3]
 	while _job.q < _job.n:
 		if Time.get_ticks_usec() > bis: return
-		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false
+		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false; var stein := false
 		for h: Haus in mh:
 			if x > h.ort.x - .2 and x < h.ort.x + h.nx * G.T + .2 and z > h.ort.z - .2 and z < h.ort.z + h.nz * G.T + .2: drin = true
 			elif x > h.ort.x - 1.1 and x < h.ort.x + h.nx * G.T + 1.1 and z > h.ort.z - 1.1 and z < h.ort.z + h.nz * G.T + 1.1: am = true
 		if drin: continue
 		if c.r > .45:
-			if u > (.045 if c.r > .9 else .10): continue
-			gr *= .55
+			if u > (.085 if c.r > .9 else .20): continue
+			gr *= .60; stein = u < .02
 		elif c.g > .55 and not am:
-			if u > .10: continue
-			gr *= .6
+			if u > .16: continue
+			gr *= .6; stein = u < .06
 		elif fl < -.18 and u > .35: continue
 		var v := r.randf()
 		art = sorte[0] if v < .74 else (sorte[1] if v < .89 else sorte[2])
 		if fl > .12 and art < 2 and u < .5: art = sorte[1]
+		if stein or c.r > .06 and c.r <= .45 and u < .22: art = 7; gr = r.randf_range(.7, 1.3)
 		var y := hoch(x, z); var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .08)) * Basis.from_scale(Vector3(gr, gr * r.randf_range(.75, 1.2), gr)), Vector3(x, y, z)); li[art].append(t)
 	var ende: float = GK * (gras_weite() + .5)
 	while _job.a < li.size(): # je Bild ein Netz übergeben

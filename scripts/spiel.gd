@@ -400,7 +400,7 @@ func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil 
 	if p.y < h and p.y > fuss: ich.global_position.y = h; ich.velocity.y = maxf(0, ich.velocity.y)
 # ---------- Editieren wie in Fortnite: Teil anvisieren, Felder ziehen, bestätigen
 var edit := {}               # leer oder {k, mask, r, path, an, sel, vorher, letzt}
-var kacheln: Array[MeshInstance3D] = []; var km: Array[StandardMaterial3D] = []; var edit_wahl := false; var edit_zeiger := Vector2(-1, -1); 
+var kacheln: Array[MeshInstance3D] = []; var km: Array[ShaderMaterial] = []; var edit_wahl := false; var edit_zeiger := Vector2(-1, -1); 
 var letzt_k := ""; var letzt_t := -99.0
 func _teil_strahl(o: Vector3, d: Vector3) -> String: # erst genau, dann mit etwas Spielraum rundherum
 	var k := _teil_wahl(o, d); if k != "": return k

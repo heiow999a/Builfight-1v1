@@ -12,9 +12,9 @@ void vertex() { w = VERTEX; UV = VERTEX.xz / groesse + .5; steil = NORMAL.y; }
 void fragment() { // sparsame Fassung: ein Rauschzugriff, je Belag ein Farbbild, ein gemeinsames Relief
 	vec4 s = texture(karte, UV); vec2 p = w.xz; vec3 z = texture(rausch, p * .045).rgb; float bruch = (z.r - .5) * .7 + (z.g - .5) * .6 + (z.b - .5) * .35;
 	float as = smoothstep(.42, .56, s.r + bruch * .55), er = smoothstep(.3, .62, s.g + bruch * .9), wa = smoothstep(.3, .7, s.b + bruch * .8 + smoothstep(.86, .74, steil) * .9); er = max(er, smoothstep(.62, .74, z.r * .6 + z.g * .45) * .7);
-	float fern = smoothstep(18., 90., -VERTEX.z); vec3 g = texture(gc, p * mix(.27, .20, .5)).rgb * mix(vec3(.66, .78, .52), vec3(.92, .88, .62), z.r) * .82;
+	float fern = smoothstep(18., 90., -VERTEX.z); vec3 g = texture(gc, p * mix(.27, .20, .5)).rgb * mix(vec3(.60, .64, .44), vec3(.84, .77, .56), z.r) * .74;
 	vec3 c = mix(mix(g, texture(wc, p * .27).rgb * .95, wa), texture(ec, p * .31).rgb * vec3(.92, .89, .85), er); vec3 a = texture(tc, p * .185).rgb; float ran = as * (1. - as) * 4.; c = mix(c, mix(vec3(dot(a, vec3(.33))), a, .35) * mix(.82, 1.12, z.r), as);
-	vec3 n = texture(en, p * .31).rgb; ALBEDO = c * (1. - .3 * ran); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(.8, .15, fern) * (1. - as * .6); ROUGHNESS = .92; SPECULAR = .2; AO = s.a; AO_LIGHT_AFFECT = .35;
+	vec3 n = texture(en, p * .31).rgb; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .78); ALBEDO = c * (1. - .3 * ran); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(.8, .15, fern) * (1. - as * .6); ROUGHNESS = .92; SPECULAR = .2; AO = s.a; AO_LIGHT_AFFECT = .35;
 }
 #else
 void fragment() {
@@ -23,7 +23,7 @@ void fragment() {
 	// kahle Stellen in der Wiese
 	er = max(er, smoothstep(.68, .8, r1 * .6 + r2 * .45) * .75);
 	float d = -VERTEX.z; float fern = smoothstep(18., 90., d);
-	vec3 g = mix(texture(gc, p * .30).rgb, texture(gc, p * .047).rgb, .35 + .4 * fern); g *= mix(vec3(.66, .78, .52), vec3(.92, .88, .62), r1) * .8;
+	vec3 g = mix(texture(gc, p * .30).rgb, texture(gc, p * .047).rgb, .35 + .4 * fern); g *= mix(vec3(.60, .64, .44), vec3(.84, .77, .56), r1) * .74;
 	vec3 e = mix(texture(ec, p * .33).rgb, texture(ec, p * .06).rgb, .3 + .4 * fern) * vec3(1.0, .97, .92) * .92; vec3 f = texture(wc, p * .27).rgb * .95;
 	vec2 at = p * .185; vec3 a = texture(tc, at).rgb; float grau = dot(a, vec3(.33)); a = mix(vec3(grau), a, .35) * vec3(1.0, .99, .97) * mix(.82, 1.12, r1); a *= mix(1., .8, smoothstep(.55, .75, r2));
 	vec3 c = mix(g, f, wa); vec3 n = mix(texture(gn, p * .30).rgb, texture(wn, p * .27).rgb, wa); c = mix(c, e, er); n = mix(n, texture(en, p * .33).rgb, er); float ran = as * (1. - as) * 4.; c = mix(c, a, as); n = mix(n, texture(tn, at).rgb, as);

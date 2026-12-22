@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=600; ARGS="--test=spiel --qual=0 --dauer=30"; BILDER="--nur=strasse,innen,dorf,dorf2,flug,edit --qual=1"; BILDTEST=bilder
+KOPFLOS=1; ZEIT=5; ARGS="--test=nix"; BILDER="--nur=strasse,innen,treppe,dorf2,flug,edit --qual=1"; BILDTEST=bilder

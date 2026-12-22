@@ -47,7 +47,7 @@ static func nadelbaum(art: String, h: float, seed_: int, tief: float, breit: flo
 			kt.karte(Vector3(0, y + r.randf_range(-.2, .2), 0) + dir * .02, rt, h0, uv("%s%d" % [art, r.randi() % 3]), Vector3(0, y - l * .5, 0), .01, .10 * ln * .3, .32 + .3 * f, .85 + .15 * f, -.12 * ln, r.randf_range(.82, 1.15))
 		y += lerpf(.62, .34, f) * (h / 14.0 + .25) * (.95 if fi else 1.12); q += 1
 	kt.karte(Vector3(0, h * .84, 0), Vector3(h * .085, 0, 0), Vector3(0, h * .16, 0), uv(art + "0"), Vector3(0, h * .8, 0), .02, .06, .8, 1); kt.karte(Vector3(0, h * .84, 0), Vector3(0, 0, h * .085), Vector3(0, h * .16, 0), uv(art + "1"), Vector3(0, h * .8, 0), .02, .06, .8, 1)
-	kt.in_netz(am, mat(false, 1.0, 1.15 if fi else 1.1, .25)); return am
+	kt.in_netz(am, mat(false, 1.0, .88 if fi else .86, .25)); return am
 static func laubbaum(birke: bool, h: float, seed_: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var g := h * (.30 if birke else .26); var p := [[Vector3(0, -.3, 0), h * (.014 if birke else .024) + .05]]; var x := Vector3.ZERO
 	for k in range(1, 6): x += Vector3(r.randfn(0, .12), h * .17, r.randfn(0, .12)); p.append([x, lerpf(h * (.012 if birke else .02) + .03, .02, k / 5.0)])
@@ -58,15 +58,15 @@ static func laubbaum(birke: bool, h: float, seed_: int) -> ArrayMesh:
 		if k % 5 == 0: var q := clampf((pos.y - h * .12) / h, .2, .8); var st: Vector3 = (p[clampi(int(q * 5.5), 1, 5)][0] as Vector3); ae.append([st, pos, .035 if birke else .07, .012])
 		var gr := rad * (r.randf_range(.62, .95) if birke else r.randf_range(.62, .92)); var w := r.randf() * TAU; var rt := Vector3(cos(w), r.randfn(0, .25), sin(w)).normalized() * gr; var up := Vector3(r.randfn(0, .35), 1, r.randfn(0, .35)).normalized() * gr * (1.25 if birke else 1.0); var ao := lerpf(.38, 1.0, s) * lerpf(.6, 1.0, clampf((pos.y - kern.y) / rad * .5 + .5, 0, 1))
 		kt.bild(pos, gr, gr * (1.15 if birke else 1.0), r.randf_range(-.5, .5) if birke else r.randf() * TAU, uv("laub%d" % (r.randi() % 2 + (2 if birke else 0))), kern, ao, r.randf_range(.8, 1.15))
-	stamm(am, "birke" if birke else "rinde", p, ae); var lm := mat(false, 1.0, 1.02, .4, Color(.80, .96, .66) if birke else Color(.88, 1.0, .80)); lm.set_shader_parameter("bild", 1.0); kt.in_netz(am, lm); var _g := g; return am
+	stamm(am, "birke" if birke else "rinde", p, ae); var lm := mat(false, 1.0, .84, .4, Color(.80, .96, .66) if birke else Color(.88, 1.0, .80)); lm.set_shader_parameter("bild", 1.0); kt.in_netz(am, lm); var _g := g; return am
 static func fernbaum(n: String, b: float, h: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new(); var K := Vector3(0, h * .45, 0)
 	for w: float in [0.3, 0.3 + PI / 2]: var r := Vector3(cos(w), 0, sin(w)) * b; k.karte(Vector3(0, -.1, 0), r, Vector3(0, h, 0), uv(n), K, 0, .05, .6, 1.0, .001, 1.0, .5)
-	k.in_netz(am, mat(true, .4, 1.05, .25)); return am
+	k.in_netz(am, mat(true, .4, .74, .25)); return am
 static func busch(i: int, b: float, h: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new(); var r := RandomNumberGenerator.new(); r.seed = i
 	for j in 5: var w := PI * j / 5.0 + .2; var d := Vector3(cos(w), 0, sin(w)); k.karte(Vector3(-d.z, 0, d.x) * r.randfn(0, .12) + Vector3(0, -.12, 0), d * b * r.randf_range(.85, 1.1), Vector3(r.randfn(0, .12), h * r.randf_range(.8, 1.1), r.randfn(0, .12)), uv("busch%d" % ((i + j) % 4)), Vector3(0, h * .2, 0), 0, .08, .35, 1.0, .001, r.randf_range(.9, 1.1), .5)
-	k.in_netz(am, mat(false, 1.0, 1.25, .4)); return am
+	k.in_netz(am, mat(false, 1.0, .98, .4)); return am
 static func horst(n: String, fern: bool, b: float, h: float, karten := 2, hell := 1.35, ton := Color.WHITE) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new()
 	for j in karten: var w := PI * j / karten + .4; k.karte(Vector3(0, -.03, 0), Vector3(cos(w), 0, sin(w)) * b, Vector3(0, h, 0), uv(n), Vector3(0, -2.5, 0), 0, .10, .42, 1.0, 0.0, 1.0, 1.5)

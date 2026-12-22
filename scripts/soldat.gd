@@ -53,7 +53,7 @@ func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void
 		if PAR[i] >= 0: sk.set_bone_parent(i, PAR[i])
 		sk.set_bone_rest(i, Transform3D(Basis(RQ[i]), RP[i])); sk.set_bone_pose_position(i, RP[i]); sk.set_bone_pose_rotation(i, RQ[i])
 	var skin := sk.create_skin_from_rest_transforms(); lr.resize(n); gp.resize(n); gq.resize(n)
-	_mat = stoff("soldat"); _mat2 = stoff("soldat_fern"); _mat.albedo_color = farbe; _mat2.albedo_color = farbe
+	_mat = stoff("soldat"); _mat2 = stoff("soldat_fern"); _mat.albedo_color = farbe * Color(.84, .82, .78); _mat2.albedo_color = _mat.albedo_color
 	for e: Array in [[m1, "soldat", _mat, 0.0, 22.0], [m2, "soldat_fern", _mat2, 22.0, 260.0]]:
 		var mi: MeshInstance3D = e[0]; if not NM.has(e[1]): NM[e[1]] = bin(e[1])
 		mi.mesh = NM[e[1]]; mi.material_override = e[2]; mi.skin = skin; mi.visibility_range_begin = e[3]; mi.visibility_range_end = e[4]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
@@ -265,7 +265,7 @@ static func schirmnetz() -> ArrayMesh:
 			for j in nw + 1: var u := -1.0 + 2.0 * i / nu; var w := float(j) / nw; var p: Vector3 = P.call(u, w, f); var q := (P.call(u + .004, w, f) as Vector3) - (P.call(u - .004, w, f) as Vector3); var r := (P.call(u, minf(w + .01, 1), f) as Vector3) - (P.call(u, maxf(w - .01, 0), f) as Vector3); var nn := r.cross(q).normalized() * (-1.0 if f else 1.0); v.append(p); n.append(nn); uv.append(Vector2(p.x, p.z)); var naht := smoothstep(.0, .22, absf(sin((u + 1) * .5 * K * PI))); var l := (.55 + .45 * naht) * (.8 if f else 1.0); c.append(Color(l, l, l))
 		for i in nu:
 			for j in nw: var k := b + i * (nw + 1) + j; var z := k + nw + 1; ix.append_array(PackedInt32Array([k, z, k + 1, z, z + 1, k + 1] if not f else [k, k + 1, z, z, k + 1, z + 1]))
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := StandardMaterial3D.new(); m.albedo_color = Color(.27, .28, .19); m.vertex_color_use_as_albedo = true; m.roughness = .8; m.metallic_specular = .3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; am.surface_set_material(0, m)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := StandardMaterial3D.new(); m.albedo_color = Color(.22, .23, .17); m.emission_enabled = true; m.emission = Color(.045, .047, .034); m.vertex_color_use_as_albedo = true; m.roughness = .8; m.metallic_specular = .3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; am.surface_set_material(0, m)
 	var b2 := Bauer.new(); b2.ton = Color(1, 1, 1)
 	for k in range(0, K + 1): # Rippen vorn offen, Leinen
 		var u := -1.0 + 2.0 * k / K; var s := -1.0 if u < 0 else 1.0; var o: Vector3 = P.call(u, .0, false); var un: Vector3 = P.call(u, .0, true); b2.balken("draht", o, un, .02)
