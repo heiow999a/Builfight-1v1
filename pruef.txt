@@ -1,1 +1,1 @@
-KOPFLOS=1; MOTOR="--fixed-fps 60"; ZEIT=560; ARGS="--test=profi"; BILDER2="--qual=2 --fein=1 --nur=dorf,bauen,figur"
+KOPFLOS=1; ZEIT=480; ARGS="--test=leer --qual=2"; BILDER="--qual=2 --fein=1 --nur=figur,dorf,bauen"; BILDER2="--qual=2 --fein=1 --nur=figur,dorf"

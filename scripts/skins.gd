@@ -16,7 +16,7 @@ static func material(id: String) -> ShaderMaterial: # gemeinsames Grundmaterial,
 	if _detail == null: _detail = load("res://tex/skin_detail.png")
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/skin.gdshader"); m.set_shader_parameter("detail", _detail); var p := pfad(id); var alt := p.begins_with("res://modelle")
 	m.set_shader_parameter("c", load(p + ("_c.png" if alt else "_c.jpg"))); m.set_shader_parameter("n", load(p + ("_n.png" if alt else "_n.jpg"))); if not alt: m.set_shader_parameter("m", load(p + "_m.png"))
-	if alt: m.set_shader_parameter("rand", Color(.80, .88, 1, .10)); m.set_shader_parameter("korn", .14)
+	if alt: m.set_shader_parameter("rand", Color(.80, .88, 1, .03)); m.set_shader_parameter("korn", .05)
 	for k: String in DEF.get(id, {}): m.set_shader_parameter(k, DEF[id][k])
 	_m[id] = m; return m
 static func anwenden(s: Soldat, id: String) -> void: # überall derselbe Weg; Rucksack, Helm und Rüstung gehören zum Netz des Skins
