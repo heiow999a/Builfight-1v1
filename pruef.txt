@@ -1,1 +1,1 @@
-ZEIT=500; ARGS="--test=luft --qual=0"; BILDER="--nur=auftakt,lobby --qual=1"; BILDTEST=schau
+KOPFLOS=1; ZEIT=420; ARGS="--test=spiel --qual=0 --dauer=40"
