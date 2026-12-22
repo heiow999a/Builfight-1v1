@@ -1,7 +1,7 @@
 class_name PruefFilm
 extends RefCounted
 # Vorschaufilm: Profi-Bot mit Edit-Parcours. Reine Choreografie für die Aufnahme, im Spiel selbst nicht aktiv.
-var p: Pruef; var m: Node3D; var s: Spiel; var I := -32; var J := 10; var Y := 0; var opfer: Soldat; var bot: Soldat; var t := 0.0; var bild := 0; var getan := {}; var ed_ := {}; var kam_alt := -1; var bot_v := Vector3.ZERO; var bot_alt := Vector3.INF; var gb := PI / 2; var nb := 0.0; var go := -PI / 2; var no_ := 0.0; var ruck := 0.0; var mark: Label3D
+var p: Pruef; var m: Node3D; var s: Spiel; var I := -32; var J := 10; var Y := 0; var opfer: Soldat; var bot: Soldat; var t := -1.3; var bild := 0; var getan := {}; var ed_ := {}; var kam_alt := -1; var bot_v := Vector3.ZERO; var bot_alt := Vector3.INF; var gb := PI / 2; var nb := 0.0; var go := -PI / 2; var no_ := 0.0; var ruck := 0.0; var mark: Label3D
 func _init(q: Pruef) -> void: p = q; m = q.m
 func ort(u: float, v: float, y: float) -> Vector3: return Vector3((I + u) * G.T, Y * Bauten.S + y, (J + v) * G.T)
 func boden(u: float, v: float) -> float: var o := ort(u, v, 0); return m.welt.hoch(o.x, o.z) - Y * Bauten.S
@@ -46,14 +46,14 @@ func edit_takt() -> void:
 func schuss(f: Soldat, von: Vector3, nach: Vector3, w: String) -> void: f.rueck = 1.0; s.blitz.global_position = von; s.blitz.light_energy = 3.0; s._spur(von, nach); s.staub(nach, .4); melde(w)
 func lauf_(f: Soldat, n: float) -> Vector3: return f.waffe.global_position + f.global_basis * (Basis(Vector3.RIGHT, n) * Vector3(0, .06, -.62))
 func kamera() -> void:
-	var k := m.kam as Camera3D; var c := 0 if t < 1.30 else (1 if t < 4.62 else (2 if t < 6.30 else (3 if t < 7.10 else (4 if t < 8.55 else 5)))); var b := bot.global_position; var bu := b.x / G.T - I; var by := b.y - Y * Bauten.S; var o: Vector3; var z: Vector3; var fo := 60.0
+	var k := m.kam as Camera3D; var c := 0 if t < .93 else (1 if t < 4.62 else (2 if t < 6.30 else (3 if t < 7.10 else (4 if t < 8.55 else 5)))); var b := bot.global_position; var bu := b.x / G.T - I; var by := b.y - Y * Bauten.S; var o: Vector3; var z: Vector3; var fo := 60.0
 	match c:
-		0: o = ort(-.62, .98, boden(-.6, 1) + 2.25); z = ort(4.6, .55, 1.3); fo = 46
+		0: o = ort(-.42, .86, 2.05); z = ort(4.6, .60, 1.25); fo = 34 - clampf((t + 1.3) * 3.5, 0, 7)
 		1: o = ort(bu + 1.05, 1.72, by + 2.5); z = ort(bu - .55, .5, by + 1.0); fo = 58
-		2: o = ort(-1.15 + (t - 4.6) * .10, 2.55, 7.6 - (t - 4.6) * .8); z = ort(.92, .5, 2.6 - (t - 4.6) * .5); fo = 50
+		2: o = ort(-1.15 + (t - 4.6) * .10, 2.55, 7.6 - (t - 4.6) * .8); z = ort(.92, .5, 2.6 - (t - 4.6) * .5); fo = 43
 		3: o = ort(.09, .91, 2.75); z = ort(1.0, .40, 1.45); fo = 82
-		4: o = ort(2.10, .985, 2.62); z = ort(.35, .60, 1.35); fo = 46 - clampf((t - 7.36) * 9, 0, 9)
-		5: o = ort(.16, .22, 1.25); z = ort(1.16, .74, 1.15); fo = 62
+		4: o = ort(2.10, .985, 2.62); z = ort(.35, .60, 1.35); fo = 42 - clampf((t - 7.36) * 14, 0, 11)
+		5: o = ort(.50, .36, 1.05); z = ort(1.16, .80, 1.10); fo = 58 - clampf((t - 9.2) * 4, 0, 8)
 	var neu := c != kam_alt; var g := 1.0 if neu else .28
 	if c == 1 and not neu: o = k.global_position.lerp(o, g); z = (k.get_meta("z") as Vector3).lerp(z, g)
 	k.global_position = o; k.set_meta("z", z); k.look_at(z); k.fov = fo; ruck = maxf(0, ruck - .10); k.rotate_object_local(Vector3.BACK, ruck * .03 * sin(bild * 2.4)); k.rotate_object_local(Vector3.RIGHT, ruck * .02)
@@ -74,6 +74,7 @@ func takt(dt: float) -> void:
 		for z: float in SALVE:
 			if not einmal("v%s" % z, z): continue
 			var a := lauf_(opfer, no_); var r := Basis(Vector3.UP, go) * (Basis(Vector3.RIGHT, no_) * Vector3.FORWARD); var h := opfer.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + r * 40, 1)); schuss(opfer, a, h.position if h else a + r * 40, "gewehr"); var tk := Fest.was(h) if h else ""; if s.bau.teile.has(tk) and s.bau.teile[tk].node.get_child(0).visible: s.bau.zeige(tk, maxf(40, s.bau.teile[tk].hp - 16), a)
+	if einmal("licht", 6.2): var li := OmniLight3D.new(); li.light_color = Color(1, .93, .82); li.light_energy = 1.5; li.omni_range = 6.5; li.omni_attenuation = .7; li.shadow_enabled = false; m.add_child(li); li.global_position = ort(.55, .55, 2.9) # nur für die Aufnahme
 	if einmal("pump", 7.62): bot.pump = 0; schuss(bot, lauf_(bot, nb), o + Vector3(0, 1.66, 0), "flinte"); melde("kopf"); ruck = 1.0; mark.visible = true; mark.set_meta("t", t)
 	if einmal("durchladen", 7.95): bot.pump = 1.0; melde("laden")
 	if mark.visible: var a: float = t - mark.get_meta("t"); mark.global_position = o + Vector3(0, 2.05 + a * .5, 0); mark.modulate.a = clampf(2.2 - a * 2.2, 0, 1); mark.outline_modulate.a = mark.modulate.a
@@ -87,7 +88,7 @@ func lauf() -> void:
 	s.fahrz.clear(); s.set_process(false); s.set_physics_process(false); m.set_process(false); m.hud.visible = false; s.ich.visible = false; s.ich.global_position = Vector3(-150, 80, 120); m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".85")); Engine.max_fps = 0
 	Y = 0; Y = roundi(m.welt.hoch(ort(.5, .5, 0).x, ort(.5, .5, 0).z) / Bauten.S); print("GRUND Y=", Y, " ", range(-2, 8).map(func(u: int) -> float: return snappedf(boden(u, .5), .01)))
 	opfer = Soldat.new(Color.WHITE, "", ""); bot = Soldat.new(Color.WHITE, "s18", ""); m.add_child(opfer); m.add_child(bot); opfer.nimm("gewehr"); bot.nimm("flinte"); opfer.global_position = ort(.35, .55, boden(.35, .55) + .02)
-	mark = Label3D.new(); mark.text = "KOPFTREFFER"; mark.font_size = 72; mark.pixel_size = .0032; mark.outline_size = 16; mark.modulate = Color(1, .82, .2); mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED; mark.no_depth_test = true; mark.visible = false; m.add_child(mark)
+	mark = Label3D.new(); mark.text = "KOPFTREFFER"; mark.font_size = 72; mark.pixel_size = .0052; mark.outline_size = 16; mark.modulate = Color(1, .82, .2); mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED; mark.no_depth_test = true; mark.visible = false; m.add_child(mark)
 	for n: String in s.ton.st: if s.ton.st[n] is AudioStreamWAV: (s.ton.st[n] as AudioStreamWAV).save_to_wav("%s/ton_%s.wav" % [aus_(), n])
 	var nur: Array = []; for x: String in str(G.args.get("zeiten", "")).split(",", false): nur.append(float(x))
 	DirAccess.make_dir_recursive_absolute("/tmp/film"); if nur.size(): RenderingServer.render_loop_enabled = false
