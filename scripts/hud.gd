@@ -50,7 +50,7 @@ func _layout() -> void:
 	knoepfe = k
 func _knopf(p: Vector2) -> String:
 	var b := ""; var bd := 1e9
-	for n: String in knoepfe: var k: Array = knoepfe[n]; var d := p.distance_to(k[0]); var ok := d < float(k[1]) * 1.18 if not n in ["s1", "s2"] else absf(p.x - k[0].x) < k[1] * 1.15 and absf(p.y - k[0].y) < 40 * S; if ok and d < bd: bd = d; b = n
+	for n: String in knoepfe: var k: Array = knoepfe[n]; var d := p.distance_to(k[0]); var ok: bool = d < float(k[1]) * 1.18 if not n in ["s1", "s2"] else absf(p.x - k[0].x) < k[1] * 1.15 and absf(p.y - k[0].y) < 40 * S; if ok and d < bd: bd = d; b = n
 	return b
 func _input(e: InputEvent) -> void:
 	if not visible or sp == null or not is_instance_valid(sp) or sp.ich == null: return

@@ -296,7 +296,7 @@ func _bot(a: Akteur, dt: float) -> void:
 		for id: int in akt:
 			var o: Akteur = akt[id]; if o == a or not o.lebt or o.team == a.team or o.modus == "fall": continue
 			var d := p.distance_to(o.global_position); if d > b: continue
-			var ri := (o.global_position - p).normalized(); var vorn := ri.dot(a.blick()) > .1 or d < 12 or k.wt > 0 and k.wut == id; if not vorn: continue
+			var ri := (o.global_position - p).normalized(); var vorn: bool = ri.dot(a.blick()) > .1 or d < 12 or k.wt > 0 and k.wut == id; if not vorn: continue
 			if strahl(a.kopf(), (o.kopf() - a.kopf()).normalized(), a.kopf().distance_to(o.kopf()) - .5, a, 1).is_empty(): b = d; k.feind = id
 		if k.feind != 0 and k.feind != alt: k.reak = rng.randf_range(.45, 1.0)
 	a.wunsch = Vector2.ZERO; a.spr = false; a.sprint = false
