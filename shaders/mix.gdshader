@@ -27,10 +27,10 @@ void fragment() {
 	float e = .012; vec2 g = vec2(feld(u + vec2(e, 0.)) - feld(u - vec2(e, 0.)), feld(u + vec2(0., e)) - feld(u - vec2(0., e))) / e; float dz = texture(rausch, u * vec2(.5, .07) + seed).g;
 #endif
 	float rand = smoothstep(grenze - kante * 3., grenze, f) * (1. - smoothstep(grenze, grenze + kante * 4., f));
-	vec3 dreck = mix(vec3(1.), vec3(.66, .62, .55), smoothstep(.45, .75, dz) * .55);
+	vec3 dreck = mix(vec3(1.), vec3(.66, .64, .60), smoothstep(.50, .82, dz) * .45);
 	a = mix(vec3(dot(a, vec3(.3, .6, .1))), a, satt); b = mix(vec3(dot(b, vec3(.3, .6, .1))), b, sattb);
 	ALBEDO = mix(a * ta * dreck, b * tb, m) * (1. - .45 * rand * relief * step(grenze, f)) * mix(1., COLOR.b * 2., .5);
 	vec2 q = mix(k.xy, l.xy, m) * 2. - 1.; q += vec2(-g.x, g.y) * .22 * rand * relief;
 	NORMAL_MAP = vec3(clamp(q, -1., 1.) * .5 + .5, 1.); ROUGHNESS = mix(k.z, l.z, m); SPECULAR = .35 * COLOR.a; AO = COLOR.a * (1. - .35 * rand * relief * step(grenze, f)); AO_LIGHT_AFFECT = .3;
-	EMISSION = ALBEDO * vec3(1., .96, .88) * COLOR.a * raum; // gestreutes Raumlicht, das der Himmel allein nicht liefert
+	EMISSION = ALBEDO * vec3(1., .985, .96) * COLOR.a * raum; // gestreutes Raumlicht, das der Himmel allein nicht liefert
 }

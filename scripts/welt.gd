@@ -296,7 +296,7 @@ func _requisiten_netze() -> void:
 const GK := 12.0
 func _geroell() -> ArrayMesh: # Steinbrocken für Straßenränder und Wege
 	var b := Bauer.new(); b.ton = Color(1, 1, 1); var r := RandomNumberGenerator.new(); r.seed = 4
-	for i in 9: var w := r.randf() * TAU; var l := sqrt(r.randf()) * .85; var g := r.randf_range(.035, .13) * (1.5 if i == 0 else 1.0); b.box("fels", Vector3(cos(w) * l, g * .25, sin(w) * l), Vector3(g * r.randf_range(.9, 1.6), g * .8, g), Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * 3), 1, 0, false, Color(1, .95, .88) * r.randf_range(.75, 1.15))
+	for i in 14: var w := r.randf() * TAU; var l := sqrt(r.randf()) * .85; var g := r.randf_range(.018, .062) * (1.6 if i == 0 else 1.0); b.box("fels", Vector3(cos(w) * l, g * .25, sin(w) * l), Vector3(g * r.randf_range(.9, 1.6), g * .8, g), Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * 3), 1, 0, false, Color(.86, .84, .80) * r.randf_range(.7, 1.1))
 	return b.netz()
 func _kraut_vorbereiten() -> void:
 	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, .96, Color(.84, .84, .64)), Natur.horst("gras1", false, 1.1, .66, 2, .96, Color(.78, .82, .60)), Natur.horst("gras2", false, 1.2, 1.02, 2, .94, Color(.88, .84, .66)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, .92, Color(.90, .82, .66)), _geroell()]
