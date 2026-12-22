@@ -32,7 +32,7 @@ func _insel() -> void:
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = sp.welt.baum_netze[i]; mm.instance_count = 7
 		for k in 7: var w := (i * 7 + k) * 2.399; var l := 30.0 + fposmod(k * 7.3 + i * 3.1, 23.0); var p := Vector3(cos(w) * l, -.05, sin(w) * l); if absf(p.x) < 25: p.x = 25.0 * (1 if p.x >= 0 else -1) + p.x * .8; mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, w * 3) * .8, p)); mm.set_instance_color(k, Color(.95, .95, .9))
 		var mn := MultiMeshInstance3D.new(); mn.multimesh = mm; insel.add_child(mn)
-	for i in [5, 7, 9][G.qual]: # andere Teilnehmer vertreiben sich die Zeit
+	for i: int in int([5, 7, 9][G.qual]): # andere Teilnehmer vertreiben sich die Zeit
 		var id := (i * 5 + int(sp.saat)) % 20 + 1; var g := Soldat.new(Color.WHITE, "s%02d" % id); insel.add_child(g); var w := -1.25 + i * 2.5 / 8.0; g.position = Vector3(sin(w) * 13.0, 0, 34 + cos(w) * 5.0 - (i % 3) * 3.4); g.rotation.y = r.randf() * TAU; g.nimm("hacke" if i % 4 == 3 else "gewehr"); if i % 4 != 3: g.tanze("t%02d" % ((i * 7 + int(sp.saat)) % 10 + 1))
 		gaeste.append(g)
 	var bd := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = R * 1.02; cy.height = 4; cs.shape = cy; cs.position.y = -2; bd.add_child(cs); insel.add_child(bd); var zb := StaticBody3D.new() # unsichtbarer Rand: niemand fällt ins Wasser

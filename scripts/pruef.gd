@@ -277,7 +277,7 @@ func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
 		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
 	var zeit := [0.9, 1.4, 2.0, 1.1, .5, .8, 1.0, 1.3, .7, 1.6, 1.1, 1.0, 1.5, .9, 1.2, .8, 1.4, 1.0, 1.2, .6, 1.3]
 	for i in 21:
-		var fi := Image.create(320 * 4, 300, false, Image.FORMAT_RGBA8); var f := Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); var tl := 0.0; c.position = Vector3(0, 1.25, 5.3); c.look_at(Vector3(0, 1.02, 0)); var T := Tanz.D["t%02d" % i]; var lang: float = 60.0 / T[1] * T[2]
+		var fi := Image.create(320 * 4, 300, false, Image.FORMAT_RGBA8); var f := Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); var tl := 0.0; c.position = Vector3(0, 1.25, 5.3); c.look_at(Vector3(0, 1.02, 0)); var T: Array = Tanz.D["t%02d" % i]; var lang: float = 60.0 / T[1] * T[2]
 		for k in 5:
 			var zz: float = zeit[i] if k == 4 else lang * (k + .5) / 4.0
 			if k == 4: f.queue_free(); f = Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); tl = 0
