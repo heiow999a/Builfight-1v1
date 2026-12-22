@@ -2,6 +2,7 @@ extends Node3D
 # Ablauf: Welt laden, Lobby, Spiel
 var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var adm: Adm; var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Control; var puppe: Soldat; var bereit := false; var modus := "br"; var st: Label; var namen: Label; var start_b: Button; var code_e: LineEdit; var lauf := 0.0; var mk := {}; var raum_l: Label; var mess := 0.0; var bilder_n := 0
 func _ready() -> void:
+	Menue.einrichten()
 	var li := Licht.aufbauen(self); env = li[0]; kam.far = 900; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := ColorRect.new(); la.color = Color(.07, .075, .07); la.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(la); var t := Label.new(); t.text = "STURMFRONT"; t.add_theme_font_size_override("font_size", 54); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER); t.position.y -= 40; t.grow_horizontal = Control.GROW_DIRECTION_BOTH; la.add_child(t); var b := ProgressBar.new(); b.show_percentage = false; b.custom_minimum_size = Vector2(360, 6); b.set_anchors_and_offsets_preset(Control.PRESET_CENTER); b.position.y += 40; b.max_value = 1; b.grow_horizontal = Control.GROW_DIRECTION_BOTH; la.add_child(b)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, _s: String) -> void: b.value = f; await get_tree().process_frame)
@@ -52,11 +53,12 @@ func beginnen(m: String, s: int) -> void:
 	if not G.touch and not G.pad and not G.args.has("test"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if G.touch and OS.has_feature("web") and not G.args.has("test") and JavaScriptBridge.eval("!!document.fullscreenEnabled", true): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 var lp := false
-func _lobby_pad() -> void: # Controller in der Lobby: Fokus sichtbar machen, A und Kreuz laufen über Godots Oberfläche
+func _lobby_pad(dt: float) -> void: # Controller in der Lobby: Fokus sichtbar machen, A und Kreuz laufen über Godots Oberfläche
 	if adm.visible: return
 	var g := Hud.pad_lesen(); if g.is_empty(): return
 	if g.aktiv and not G.pad: G.pad = true; G.touch = false; _fokusstil(); _liste()
-	if G.pad and (get_viewport().gui_get_focus_owner() == null or not (get_viewport().gui_get_focus_owner() as Control).is_visible_in_tree()): start_b.grab_focus()
+	Menue.takt(g, lobby, dt, start_b)
+	if spiel: return
 	if g.k[9] and not lp: _start()
 	lp = g.k[9]
 func _fokusstil() -> void:
@@ -76,5 +78,5 @@ func _process(dt: float) -> void:
 			if fps < 32: get_viewport().scaling_3d_scale = maxf(.45, z - .08)
 			elif fps > 52 and z < o: get_viewport().scaling_3d_scale = minf(o, z + .04)
 	if spiel: return
-	_lobby_pad()
+	_lobby_pad(dt)
 	lauf += dt; var m := puppe.position + Vector3(0, 1.12, 0); var w := .35 + sin(lauf * .12) * .10; kam.position = m + Vector3(sin(w) * 3.4, .25, cos(w) * 3.4); kam.look_at(m + Vector3(0, .02, 0)); kam.fov = 48; puppe.neig = 0; puppe.anlegen = .25; puppe.schritt(dt); welt.gras_um(kam.position)

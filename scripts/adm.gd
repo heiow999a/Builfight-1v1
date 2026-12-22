@@ -32,14 +32,17 @@ func bauen() -> void:
 	if not visible or inhalt == null: return
 	var ziel: Control = null
 	for c: Control in inhalt.find_children("*", "Control", true, false): if c.has_meta("id") and str(c.get_meta("id")) == alt: ziel = c
-	if G.pad: (ziel if ziel else z).grab_focus()
+	if G.pad: (ziel if ziel else (_erster() if _erster() else z)).grab_focus()
 	if sy: var s2 := inhalt.find_child("rolle", true, false) as ScrollContainer; if s2: s2.scroll_vertical = sy
 func _code(v: VBoxContainer) -> void:
-	var a: Label = m._lb(fehler if fehler != "" else "Code eingeben, um das Admin-Menü freizuschalten", 18, Color(1, .5, .42) if fehler != "" else Color(.72, .76, .74)); a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(a); var p: Label = m._lb("●".repeat(code.length()) + "○".repeat(4 - code.length()), 40); p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(p)
+	var a: Label = m._lb(fehler if fehler != "" else "Code eingeben, um das Admin-Menü freizuschalten", 18, Color(1, .5, .42) if fehler != "" else Color(.72, .76, .74)); a.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(a); var p: Label = m._lb("*  ".repeat(code.length()) + "_  ".repeat(4 - code.length()), 40); p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(p)
 	var ce := CenterContainer.new(); ce.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(ce); var g := GridContainer.new(); g.columns = 3; g.add_theme_constant_override("h_separation", 10); g.add_theme_constant_override("v_separation", 10); ce.add_child(g)
 	for t: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Zurück", "0", ""]:
 		if t == "": g.add_child(Control.new()); continue
 		var b := _kn(t, _ziffer.bind(t), Color(.14, .17, .17, .95), 24 if t.length() == 1 else 15); b.custom_minimum_size = Vector2(104, 66); b.set_meta("id", "z" + t); g.add_child(b)
+func _erster() -> Control:
+	for c: Node in inhalt.find_children("*", "Button", true, false): if str(c.get_meta("id", "")) in ["z1", "t%d" % tab]: return c
+	return null
 func _ziffer(t: String) -> void:
 	fehler = ""
 	if t == "Zurück": code = code.left(-1) if code.length() else ""
@@ -91,7 +94,7 @@ func _tat(k: String) -> void:
 		"botweg": s.adm_bots_weg()
 		"sieg": zu(); s.adm_sieg()
 		"bauweg": for q: String in s.bau.teile.keys(): s.bau.entfernen(q)
-func _process(_dt: float) -> void: # Controller: LB/RB Reiter, B schließen. Kreuz und A laufen über den Fokus.
+func _process(dt: float) -> void: # Controller: LB/RB Reiter, B schließen. Kreuz und A laufen über den Fokus.
 	if not visible: return
 	var g := Hud.pad_lesen(); if g.is_empty(): return
 	var k: Array[bool] = g.k; if pv.is_empty(): pv = k; return
@@ -99,7 +102,7 @@ func _process(_dt: float) -> void: # Controller: LB/RB Reiter, B schließen. Kre
 	var ed := func(i: int) -> bool: return k[i] and not pv[i]
 	if ed.call(1) or ed.call(9): pv = k; zu(); return
 	if G.adm.unl and (ed.call(4) or ed.call(5)): tab = posmod(tab + (1 if ed.call(5) else -1), TABS.size()); bauen()
-	pv = k
+	pv = k; Menue.takt(g, inhalt, dt, _erster())
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not visible or not e is InputEventKey or not e.pressed: return
 	if e.keycode == KEY_ESCAPE or e.physical_keycode == KEY_K: zu(); get_viewport().set_input_as_handled(); return

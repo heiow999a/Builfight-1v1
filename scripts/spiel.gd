@@ -268,7 +268,9 @@ func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil 
 # ---------- Editieren wie in Fortnite: Teil anvisieren, Felder ziehen, bestätigen
 var edit := {}               # leer oder {k, mask, r, path, an, sel, vorher, letzt}
 var kacheln: Array[MeshInstance3D] = []; var km: Array[StandardMaterial3D] = []; var edit_wahl := false; var edit_zeiger := Vector2(-1, -1); var edit_k := ""; var edit_t := -9.0
-func _teil_strahl(o: Vector3, d: Vector3) -> String: # nächstes eigenes Teil, Öffnungen zählen als Teil der Fläche
+func _teil_strahl(o: Vector3, d: Vector3) -> String: # erst genau, dann mit etwas Spielraum
+	var k := _teil_suche(o, d, 0.0); return k if k != "" else _teil_suche(o, d, .9)
+func _teil_suche(o: Vector3, d: Vector3, sp: float) -> String: # nächstes eigenes Teil, Öffnungen zählen als Teil der Fläche
 	var best := 11.0; var b := ""; var w := PhysicsRayQueryParameters3D.create(o, o + d * 11.0, 1, [ich.get_rid()]); var ohne: Array[RID] = [ich.get_rid()]
 	for i in 6: # nur Fremdes verdeckt
 		w.exclude = ohne; var h := get_world_3d().direct_space_state.intersect_ray(w); if h.is_empty(): break
@@ -281,9 +283,9 @@ func _teil_strahl(o: Vector3, d: Vector3) -> String: # nächstes eigenes Teil, �
 		match t.typ:
 			"w":
 				var n: Node3D = t.node; var lo: Vector3 = n.global_transform.affine_inverse() * o; var ld: Vector3 = n.global_basis.inverse() * d
-				if absf(ld.z) > .001: var s := -lo.z / ld.z; var q := lo + ld * s; if s > 0 and absf(q.x) < G.T * .5 and q.y > 0 and q.y < G.H: l = s
+				if absf(ld.z) > .001: var s := -lo.z / ld.z; var q := lo + ld * s; if s > 0 and absf(q.x) < G.T * .5 + sp and q.y > -sp and q.y < G.H + sp: l = s
 			"b":
-				if absf(d.y) > .001: var s := (y - o.y) / d.y; var q := o + d * s; if s > 0 and absf(q.x - x) < G.T * .5 and absf(q.z - z) < G.T * .5: l = s
+				if absf(d.y) > .001: var s := (y - o.y) / d.y; var q := o + d * s; if s > 0 and absf(q.x - x) < G.T * .5 + sp and absf(q.z - z) < G.T * .5 + sp: l = s
 			_:
 				var bx := AABB(Vector3(x - G.T * .5, y, z - G.T * .5), Vector3(G.T, G.H, G.T)); var tr := false
 				for i in 40: # Fläche der Treppe oder des Dachs entlang des Blicks suchen
