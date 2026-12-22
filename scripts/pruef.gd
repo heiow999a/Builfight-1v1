@@ -65,6 +65,15 @@ func editieren() -> void: # alle Formen bauen, Wege über Felder ziehen, Türen,
 	if s.edit.size():
 		G.edit_auto = false; for i: int in [1, 4]: s._edit_druck(i)
 		s.edit.an = -1; await phys(2); s.edit_fertig(); print("  Form: ", Formen.name("w", s.bau.teile.values()[0].form)); await phys(2)
+	G.edit_auto = true; s.editieren(); if s.edit.size(): s.edit_reset() # Schnell-Edit: zurücksetzen, dann ein Feld halten und loslassen
+	print("RESET Form=", Formen.name("w", s.bau.teile.values()[0].form), " offen=", s.edit.size() > 0); s.editieren(); print("  offen=", s.edit.size() > 0, " Feld=", s.edit_feld() if s.edit.size() else -2)
+	for quelle: String in ["knopf", "finger"]:
+		if s.edit.is_empty(): s.editieren()
+		if s.edit.is_empty(): print("  öffnet nicht"); break
+		if quelle == "knopf": s.edit_wahl = true
+		else: s.edit.mask = 0; s.edit_zeiger = m.get_viewport().get_visible_rect().size * Vector2(.5, .5)
+		await phys(5); s.edit_wahl = false; s.edit_zeiger = Vector2(-1, -1); await phys(3); print("LOSLASSEN ", quelle, " offen=", s.edit.size() > 0, " Form=", Formen.name("w", s.bau.teile.values()[0].form))
+	s.bau.umbauen(s.bau.teile.keys()[0], 18); await phys(2)
 	G.args["auto"] = "1"; var zw: float = z[1] * G.T; s.ich.global_position.x = (z[0] + .5) * G.T
 	for i in 140: s.ich.wunsch = Vector2(0, -1); await m.get_tree().physics_frame
 	print("TUER durchgangen=", s.ich.global_position.z < zw - .6, " z=%.2f Wand=%.2f auf=%s" % [s.ich.global_position.z, zw, s.bau.teile.values()[0].auf]); s.ich.wunsch = Vector2.ZERO
