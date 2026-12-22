@@ -741,12 +741,15 @@ func _loot(a: Akteur, dt: float) -> bool: # wahr, solange der Bot auf Beutezug i
 		if raus and raus != h and raus.tueren.size(): var t0: Array = _tuer(raus, p); k.weg.append(t0[1]); k.weg.append(t0[0])
 		if h and h != raus and h.tueren.size(): var t1: Array = _tuer(h, p); k.weg.append(t1[0]); k.weg.append(t1[1])
 		k.weg.append(vorn)
-	k.kt = k.get("kt", 0.0) + dt; if p.distance_to(kisten[nr].p) < 2.1 and absf(p.y - kisten[nr].p.y) < 1.5:
+	k.kt = k.get("kt", 0.0) + dt
+	if p.distance_to(kisten[nr].p) < 2.1 and absf(p.y - kisten[nr].p.y) < 1.5:
 		k.oeffnen = k.get("oeffnen", 0.0) + dt; a.wunsch = Vector2.ZERO; if k.oeffnen > .7: k.oeffnen = 0.0; k.satt = k.get("satt", 0) + 1; tat_alle(["kiste", nr, rng.randi() % 100000])
 		var z: Vector3 = kisten[nr].p - p; a.gier = lerp_angle(a.gier, atan2(-z.x, -z.z), minf(1, dt * 8)); return true
 	var w: Array = k.weg; while w.size() > 1 and Vector2(w[0].x - p.x, w[0].z - p.z).length() < .75: w.pop_front()
 	var d2: Vector3 = w[0] - p; a.gier = lerp_angle(a.gier, atan2(-d2.x, -d2.z) + k.get("umweg", 0.0), minf(1, dt * 9)); a.wunsch = Vector2(0, -1); a.sprint = d2.length() > 9; return true
-func _tuer(h: Haus, p: Vector3) -> Array: var b: Array = h.tueren[0]; for t_: Array in h.tueren: if p.distance_to(t_[0]) < p.distance_to(b[0]): b = t_
+func _tuer(h: Haus, p: Vector3) -> Array:
+	var b: Array = h.tueren[0]
+	for t_: Array in h.tueren: if p.distance_to(t_[0]) < p.distance_to(b[0]): b = t_
 	return b
 func _bot_nimmt(a: Akteur, art: String, st: int) -> void: a.waffe = art; a.set_meta("w", art); a.stufe = st; a.magazin[art] = Waffen.W[art].mag; a.takt = .4; if a.global_position.distance_to(ich.global_position) < 40: ton.da("nimm", a.global_position)
 func _naechste_kiste(p: Vector3) -> Vector3:
