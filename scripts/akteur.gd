@@ -29,11 +29,19 @@ func laufen(dt: float, boden: float) -> void:
 	if heilzeit > 0: v = minf(v, 2.2)
 	var z := w * v * tempo_f; var a := 12.0 if is_on_floor() else 3.0; velocity.x = lerpf(velocity.x, z.x, minf(1, a * dt)); velocity.z = lerpf(velocity.z, z.z, minf(1, a * dt)); velocity.y -= 21.0 * dt
 	if spr and is_on_floor(): velocity.y = 7.4 * sqrt(sprung_f); ducken = false
+	if eng > 0:
+		eng -= dt
+		if eng <= 0 and not _passt(global_position + Vector3(0, .12, 0), 1.80): eng = .08
 	var vor := global_position; var am := is_on_floor(); var soll := Vector3(velocity.x, 0, velocity.z) * dt; move_and_slide()
 	if am and velocity.y <= .5 and soll.length() > .02: _stufe(vor, soll)
 	if global_position.y < boden - 1.5: global_position.y = boden + .1; velocity.y = 0
+var eng := 0.0 # läuft gerade geduckt unter einer Kante durch
+func _passt(p: Vector3, h: float) -> bool:
+	var k := CapsuleShape3D.new(); k.radius = .33; k.height = h - .06; var q := PhysicsShapeQueryParameters3D.new(); q.shape = k; q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, h * .5 + .04, 0)); q.collision_mask = 1; q.exclude = [get_rid()]; return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 func _stufe(vor: Vector3, soll: Vector3) -> void: # kleine Absätze bis 55 cm einfach hochlaufen statt hängen bleiben
 	var weg := global_position - vor; weg.y = 0; if weg.dot(soll.normalized()) > soll.length() * .5: return
+	if not ducken and eng <= 0 and not _passt(global_position + soll.normalized() * .10, kap.height) and _passt(global_position + soll.normalized() * .30 + Vector3(0, .24, 0), 1.10): # Kopf stößt an eine Kante: einziehen
+		eng = .3; kap.height = 1.12; form.position.y = .57; global_position += soll * .5; return
 	var ri := soll.normalized() * maxf(soll.length(), .14); var o := global_transform; if test_move(o, Vector3(0, .57, 0)): return
 	o.origin.y += .57; if test_move(o, ri): return
 	o.origin += ri; var k := KinematicCollision3D.new(); if not test_move(o, Vector3(0, -.6, 0), k): return
@@ -42,7 +50,7 @@ func _stufe(vor: Vector3, soll: Vector3) -> void: # kleine Absätze bis 55 cm ei
 func folgen(dt: float) -> void: # Mitspieler: Lage aus dem Netz glätten
 	stumm += dt; netz_ziel += netz_v * dt * (1.0 if stumm < .3 else 0.0); global_position = global_position.lerp(netz_ziel, minf(1, dt * 12)) if global_position.distance_to(netz_ziel) < 6 else netz_ziel; velocity = netz_v
 func zeigen(dt: float, l: float) -> void:
-	kap.height = lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0)), 0.01, 1) if ladezeit > 0 else 0.0
+	kap.height = 1.12 if eng > 0 else lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken or eng > 0 else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0)), 0.01, 1) if ladezeit > 0 else 0.0
 	if modus == "gleit" and (sol.schirm == null or not sol.schirm.visible): sol.schirm_auf(true)
 	elif modus != "gleit" and sol.schirm and sol.schirm.visible: sol.schirm_auf(false)
 	if not lebt: sol.tot = minf(1, sol.tot + dt * 2.4); sol.rotation.x = -sol.tot * 1.5; sol.position.y = sol.tot * .22

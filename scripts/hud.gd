@@ -3,12 +3,14 @@ extends Control
 # Anzeige und Touch-Steuerung. Alles in einer Zeichenfläche mit festen Plätzen, nichts überlappt.
 var sp: Spiel; var karte: TextureRect; var f: Font; var tips: Array = []; var hin := ""; var hin_t := 0.0; var plus_: Array = []; var tz := 0.0; var tz_kopf := false; var schadenszahl := 0.0; var rot := 0.0; var rot_w := 0.0; var knoepfe := {}; var gedr := {}; var stick := -1; var stick_0 := Vector2.ZERO; var stick_p := Vector2.ZERO; var schau := {}; var ende_ := {}; var pausiert := false; var ks: ShaderMaterial; var S := 1.0; var ln := 0.0; var naechst: Array = []
 signal raus
-var adm: Adm
+var adm: Adm; var gk: Grosskarte
+static var ps := false # PlayStation-Controller: andere Tastennamen
+static func tn(t: String) -> String: return {"A": "Kreuz", "B": "Kreis", "X": "Quadrat", "Y": "Dreieck", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2"}.get(t, t) if ps else t
 const HELL := Color(.94, .95, .93); const MATT := Color(.94, .95, .93, .62); const BLAU := Color(.36, .68, .90); const GLAS := Color(.05, .06, .06, .40)
 func _ready() -> void:
-	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = ThemeDB.fallback_font; karte = TextureRect.new(); karte.mouse_filter = MOUSE_FILTER_IGNORE; karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(karte); karte.show_behind_parent = true; visible = false
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = ThemeDB.fallback_font; karte = TextureRect.new(); karte.mouse_filter = MOUSE_FILTER_IGNORE; karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(karte); karte.show_behind_parent = true; visible = false; gk = Grosskarte.new(self); add_child(gk)
 func start(s: Spiel) -> void:
-	sp = s; ende_ = {}; tips = []; visible = true; pausiert = false; gedr = {}; stick_an = false; edit_an = false; schau = {}; pb = []; rand_t = 0
+	sp = s; gk.visible = false; ende_ = {}; tips = []; visible = true; pausiert = false; gedr = {}; stick_an = false; edit_an = false; schau = {}; pb = []; rand_t = 0
 	if ks == null:
 		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nuniform vec2 mitte; uniform float dreh; uniform float weite; uniform vec3 zone; uniform vec3 ziel;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float s=sin(dreh),c=cos(dreh); vec2 w=mitte+vec2(c*p.x+s*p.y,-s*p.x+c*p.y)*weite; vec3 k=texture(TEXTURE,w/768.+.5).rgb; if(max(abs(w.x),abs(w.y))>382.) k=vec3(.07,.08,.07); float a=length(p); float kegel=smoothstep(.55,.0,abs(p.x)/max(.02,-p.y))*step(p.y,0.)*smoothstep(.9,.0,r)*.22; k+=kegel; float dz=distance(w,zone.xy)-zone.z; k=mix(k,vec3(.30,.42,.58),step(0.,dz)*.45); float l=weite*.022; k=mix(k,vec3(.55,.75,.95),1.-smoothstep(l*.6,l,abs(dz))); float dw=abs(distance(w,ziel.xy)-ziel.z); k=mix(k,vec3(1.),1.-smoothstep(l*.4,l*.8,dw)); float rand=smoothstep(.965,.98,r); k=mix(k,vec3(.80,.82,.80),rand*.8); COLOR=vec4(k,(1.-smoothstep(.985,1.,r))*mix(.82,.9,rand)); }"
 		ks = ShaderMaterial.new(); ks.shader = sh; karte.material = ks; karte.texture = kartenbild(sp.welt)
@@ -34,14 +36,14 @@ var stick_an := false; var edit_finger := 0; var edit_an := false; var schau_fak
 func _layout() -> void:
 	var g := size; S = clampf(minf(g.y / 720.0, g.x / 1280.0), .5, 2.2); if G.touch: S *= 1.08
 	var r := g.x; var u := g.y; var k := {}; var a := sp.ich; var luft := a.modus != "boden"; var P := func(x: float, y: float, rad: float) -> Array: return [Vector2(x, y), rad]
-	k["pause"] = P.call(r - 44 * S, 42 * S, 24 * S)
+	k["pause"] = P.call(r - 44 * S, 42 * S, 24 * S); k["karte"] = P.call(112 * S, 110 * S, 92 * S)
 	if not ende_.is_empty(): knoepfe = {"ende": P.call(r * .5, u * .72, 60 * S)}; return
 	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 160 * S, u * .55, 60 * S), "admin": P.call(r * .5, u * .55, 60 * S), "raus": P.call(r * .5 + 160 * S, u * .55, 60 * S), "auto": P.call(r * .5, u * .55 + 150 * S, 40 * S)}; return
 	if G.a_ok(): k["admin"] = P.call(r - 104 * S, 42 * S, 24 * S)
 	var ed := sp.edit.size() > 0
 	if G.touch:
 		k["feuer"] = P.call(r - 172 * S, u - 214 * S, 56 * S); k["feuer2"] = P.call(64 * S, u - 330 * S, 40 * S); k["sprung"] = P.call(r - 56 * S, u - 226 * S, 40 * S); k["ducken"] = P.call(r - 56 * S, u - 134 * S, 36 * S); k["ziel"] = P.call(r - 62 * S, u - 326 * S, 40 * S); k["edit"] = P.call(r - 282 * S, u - 290 * S, 42 * S)
-		if luft: k = {"pause": k["pause"], "sprung": P.call(r - 120 * S, u - 220 * S, 54 * S)}
+		if luft: k = {"pause": k["pause"], "karte": k["karte"], "sprung": P.call(r - 120 * S, u - 220 * S, 54 * S)}
 		elif ed:
 			k.erase("ziel"); k["reset"] = P.call(r - 282 * S, u - 192 * S, 36 * S)
 			if sp.bau.teile.has(sp.edit.k) and sp.bau.teile[sp.edit.k].typ == "r": k["drehen"] = P.call(r - 172 * S, u - 340 * S, 38 * S)
@@ -60,7 +62,7 @@ func _knopf(p: Vector2) -> String:
 		var k: Array = knoepfe[n]; var d := p.distance_to(k[0]); var ok: bool = d < float(k[1]) * 1.18 if not n in ["s1", "s2"] else absf(p.x - k[0].x) < k[1] * 1.15 and absf(p.y - k[0].y) < 40 * S
 		if ok and d < bd: bd = d; b = n
 	return b
-func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) and sp.ich != null and (adm == null or not adm.visible)
+func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) and sp.ich != null and (adm == null or not adm.visible) and not gk.visible
 func _input(e: InputEvent) -> void:
 	if not _bereit(): return
 	if e is InputEventScreenTouch: _finger(e)
@@ -119,6 +121,7 @@ func _taste(e: InputEventKey) -> void:
 		KEY_F: _tat("edit", true)
 		KEY_T: _tat("mat", true)
 		KEY_K: _tat("admin", true)
+		KEY_M: _tat("karte", true)
 		KEY_1: sp.waehlen(0)
 		KEY_2: sp.waehlen(1)
 		KEY_3: sp.waehlen(2)
@@ -168,6 +171,7 @@ func _tat(n: String, an: bool) -> void:
 		"drehen": sp.rampe_drehen()
 		"mat": sp.bau_art = Bauten.ARTEN[(Bauten.ARTEN.find(sp.bau_art) + 1) % 3]
 		"nimm": sp.nehmen()
+		"karte": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; gk.auf()
 		"s0": sp.waehlen(0)
 		"s1": sp.waehlen(1)
 		"s2": sp.waehlen(2)
@@ -192,14 +196,27 @@ static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
 			else: k.append(Input.is_joy_button_pressed(j, i as JoyButton))
 		if k.has(true) or l.length() > .2 or r.length() > .2 or Input.get_connected_joypads().size() == 1: return {k = k, l = l, r = r, aktiv = k.has(true) or l.length() > .25 or r.length() > .25}
 	return {}
+var tp_alt := false
+func _touchpad() -> bool: # im Browser liefert die Engine diese Taste nicht mit
+	if OS.has_feature("web"): return JavaScriptBridge.eval("(function(){for(var p of navigator.getGamepads())if(p&&p.buttons[17]&&p.buttons[17].pressed)return true;return false})()", true) == true
+	for j in Input.get_connected_joypads(): if Input.is_joy_button_pressed(j, JOY_BUTTON_TOUCHPAD): return true
+	return false
 func _pad(dt: float) -> void:
 	var g := pad_lesen(); pw = Vector2.ZERO
 	if g.is_empty():
 		if G.pad: G.pad = false; G.touch = G.mobil
 		return
-	if g.aktiv and not G.pad: G.pad = true; G.touch = false; stick_an = false; schau = {}
+	if g.aktiv and not G.pad:
+		G.pad = true; G.touch = false; stick_an = false; schau = {}
+		for j in Input.get_connected_joypads(): var jn := (Input.get_joy_name(j) + Input.get_joy_guid(j)).to_lower(); ps = jn.contains("dual") or jn.contains("054c") or jn.contains("4c05") or jn.contains("playstation") or jn.contains("ps4") or jn.contains("ps5")
 	pv = pb; pb = g.k; if pv.is_empty(): pv = pb
 	if not G.pad: return
+	var tp := _touchpad(); var tf := tp and not tp_alt; tp_alt = tp
+	if gk.visible:
+		if tf: gk.zu()
+		else: gk.pad(pb, g.l, dt)
+		return
+	if tf or pb[8] and not pv[8]: _tat("karte", true); return
 	var ed := func(i: int) -> bool: return pb[i] and not pv[i]
 	var los := func(i: int) -> bool: return pv[i] and not pb[i]
 	if pb[10] and pb[11] and not (pv[10] and pv[11]): _tat("admin", true); return
@@ -289,11 +306,12 @@ func _process(dt: float) -> void:
 		else:
 			w = Vector2(float(t.get(KEY_D, false) or t.get(KEY_RIGHT, false)) - float(t.get(KEY_A, false) or t.get(KEY_LEFT, false)), float(t.get(KEY_S, false) or t.get(KEY_DOWN, false)) - float(t.get(KEY_W, false) or t.get(KEY_UP, false))).limit_length(1); a.sprint = t.get(KEY_SHIFT, false)
 			if not G.touch and not G.pad: a.hoch_ = t.get(KEY_SPACE, false)
-		a.wunsch = w if not pausiert and ende_.is_empty() and not offen else Vector2.ZERO
+		a.wunsch = w if not pausiert and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
 	var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); queue_redraw()
 # ---------- Zeichnen
 func txt(p: Vector2, t: String, g: float, c := HELL, al := 0, b := 0.0) -> void:
 	var gi := int(g * S); var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi).x; var x := p.x - (w * .5 if al == 1 else (w if al == 2 else 0.0)); draw_string_outline(f, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, int(3 * S), Color(0, 0, 0, .45 * c.a)); draw_string(f, Vector2(x, p.y), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, c); var _b := b
+func gk_nadel(q: Vector2, c: Color) -> void: draw_circle(q, 9 * S, Color(0, 0, 0, .5)); draw_circle(q, 7 * S, c); draw_circle(q, 2.6 * S, Color(.05, .05, .05))
 func kasten(r: Rect2, c := GLAS, rand := Color(1, 1, 1, .0)) -> void:
 	draw_rect(r, c); if rand.a > 0: draw_rect(r, rand, false, 1.6 * S)
 func rund(n: String, aktiv := false) -> Vector2:
@@ -317,6 +335,9 @@ func _draw() -> void:
 	else: st = "Übung"
 	var br := Rect2(20 * S, (24 + 184) * S, maxf(184 * S, f.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x + 18 * S), 26 * S); kasten(br); txt(br.position + Vector2(9, 18) * S, st, 14)
 	_kompass(Vector2(r * .5, 0), a.gier)
+	for id: int in sp.marken: # Markierungen: Nadel in der Welt und auf der kleinen Karte
+		var mc: Color = Spiel.MF[posmod(sp.akt.keys().find(id), 4)]; var mw: Vector2 = sp.marken[id]; var d2 := mw - Vector2(a.global_position.x, a.global_position.z); draw_circle(K + (d2.rotated(a.gier) / wt).limit_length(.93) * Rk, 5.5 * S, mc); var mp := Vector3(mw.x, sp.welt.hoch(mw.x, mw.y) + 3.0, mw.y)
+		if not sp.kam.is_position_behind(mp): var ms := sp.kam.unproject_position(mp) - position; draw_line(ms, ms + Vector2(0, 26) * S, Color(mc, .7), 2.4 * S); gk_nadel(ms, mc); txt(ms + Vector2(0, -34) * S, "%d m" % int(d2.length()), 13, mc, 1)
 	if G.a_ok() and adm and adm.aktiv_zahl() > 0: _admin(M)
 	if knoepfe.has("admin") and not pausiert and ende_.is_empty(): var ca := rund("admin"); draw_polyline(PackedVector2Array([ca + Vector2(-9, -9) * S, ca + Vector2(0, -12) * S, ca + Vector2(9, -9) * S, ca + Vector2(8, 4) * S, ca + Vector2(0, 12) * S, ca + Vector2(-8, 4) * S, ca + Vector2(-9, -9) * S]), HELL, 2 * S, true)
 	# Leben und Schild
@@ -404,10 +425,12 @@ func _slots(a: Akteur) -> void:
 	if sp.baut:
 		var B := Vector2(size.x * .5, size.y - 128 * S)
 		for i in 3: var n: String = Bauten.ARTEN[i]; var an := sp.bau_art == n; var c := B + Vector2((i - 1) * 62, 0) * S; kasten(Rect2(c - Vector2(28, 22) * S, Vector2(56, 44) * S), Color(.05, .06, .06, .42), Color(1, 1, 1, .8 if an else .15)); var fa := [Color(.72, .56, .36), Color(.66, .32, .22), Color(.60, .63, .66)][i] as Color; draw_rect(Rect2(c + Vector2(-15, -14) * S, Vector2(24, 5) * S), fa); draw_rect(Rect2(c + Vector2(-12, -8) * S, Vector2(24, 5) * S), fa.darkened(.15)); draw_rect(Rect2(c + Vector2(-9, -2) * S, Vector2(24, 5) * S), fa.darkened(.3)); txt(c + Vector2(0, 17) * S, str(a.mat[n]) if sp.modus != "bau" else "∞", 13, HELL, 1)
-		for i in 4: var c: Vector2 = knoepfe["b%d" % i][0]; var an: bool = sp.bau_t == ["w", "b", "r", "d"][i]; kasten(Rect2(c - Vector2(36, 34) * S, Vector2(72, 68) * S), Color(.10, .22, .34, .55) if an else Color(.05, .08, .11, .42), Color(.75, .9, 1, .95 if an else .25)); _bauteil(i, c, Color(.62, .84, 1.0) if an else Color(.45, .66, .82, .85)); if not G.touch: txt(c + Vector2(0, -40) * S, (["RT", "RB", "LT", "LB"] if G.pad else ["Q", "X", "C", "V"])[i], 12, MATT, 1)
+		for i in 4: var c: Vector2 = knoepfe["b%d" % i][0]; var an: bool = sp.bau_t == ["w", "b", "r", "d"][i]; kasten(Rect2(c - Vector2(36, 34) * S, Vector2(72, 68) * S), Color(.10, .22, .34, .55) if an else Color(.05, .08, .11, .42), Color(.75, .9, 1, .95 if an else .25)); _bauteil(i, c, Color(.62, .84, 1.0) if an else Color(.45, .66, .82, .85)); if not G.touch: txt(c + Vector2(0, -40) * S, ([tn("RT"), tn("RB"), tn("LT"), tn("LB")] if G.pad else ["Q", "X", "C", "V"])[i], 12, MATT, 1)
 	if not G.touch:
 		var hz := ""
-		if sp.edit.size(): hz = "RB Felder wählen   B Fertig   RT Zurücksetzen   X Drehen" if G.pad else "Linksklick Felder   F Fertig   Rechtsklick Zurücksetzen   R Drehen"
+		if G.pad:
+			var w9 := [["RB", "Felder"], ["B", "Fertig"], ["RT", "Zurücksetzen"], ["X", "Drehen"]] if sp.edit.size() else ([["B", "Baumodus aus"], ["L3", "Editieren"], ["", "Kreuz runter Material"]] if sp.baut else [["B", "Bauen"], ["L3", "Editieren"], ["X", "Laden"], ["Y", "Hacke"], ["LB", "/"], ["RB", "Waffe"], ["", "Touchpad Karte"]]); for w8: Array in w9: hz += (tn(w8[0]) + " " + w8[1] + "   ") if w8[0] != "" else str(w8[1]) + "   "
+		elif sp.edit.size(): hz = "RB Felder wählen   B Fertig   RT Zurücksetzen   X Drehen" if G.pad else "Linksklick Felder   F Fertig   Rechtsklick Zurücksetzen   R Drehen"
 		elif sp.baut: hz = "B Baumodus aus   L3 Editieren   Kreuz runter Material" if G.pad else "Klick setzen   F Editieren   T Material   B Baumodus aus"
 		else: hz = "B Bauen   L3 Editieren   X Laden   Y Hacke   LB/RB Waffe" if G.pad else "Q Wand   C Rampe   X Boden   V Dach   F Editieren   R Laden   E Nehmen"
 		txt(Vector2(size.x * .5, size.y - 8 * S if not sp.baut else size.y - 176 * S), hz, 13, MATT, 1)
@@ -449,7 +472,7 @@ func _touch(a: Akteur) -> void:
 	var o := stick_0 if stick_an else Vector2(150 * S, size.y - 200 * S); draw_circle(o, 74 * S, Color(.10, .11, .11, .22)); draw_arc(o, 74 * S, 0, TAU, 60, Color(1, 1, 1, .38), 1.5 * S, true); var d := (stick_p - stick_0).limit_length(62 * S) if stick_an else Vector2.ZERO; draw_circle(o + d, 30 * S, Color(.86, .88, .86, .38)); draw_arc(o + d, 30 * S, 0, TAU, 40, Color(1, 1, 1, .5), 1.3 * S, true)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: var n := q.orthogonal(); draw_polyline(PackedVector2Array([o + q * 56 * S + n * 6 * S, o + q * 62 * S, o + q * 56 * S - n * 6 * S]), Color(1, 1, 1, .5), 1.8 * S, true)
 	for n: String in knoepfe:
-		if n in ["pause", "admin", "nimm", "s0", "s1", "s2", "verband", "platte", "b0", "b1", "b2", "b3"]: continue
+		if n in ["pause", "karte", "admin", "nimm", "s0", "s1", "s2", "verband", "platte", "b0", "b1", "b2", "b3"]: continue
 		var c := rund(n, n == "ziel" and a.zielen or n == "ducken" and a.ducken or n == "bau" and sp.baut)
 		match n:
 			"feuer", "feuer2": 

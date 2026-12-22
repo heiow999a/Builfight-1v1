@@ -138,6 +138,9 @@ func netz_tat(von: int, a: Array) -> void:
 				tat_alle(["hp", von, x.hp, x.sch])
 		"hp": if akt.has(a[1]): var x: Akteur = akt[a[1]]; var v := x.hp + x.sch; x.hp = a[2]; x.sch = a[3]; if x == ich and v > x.hp + x.sch + .5 and a.size() > 4: hud.getroffen(a[4])
 		"tot": _tot(a[1], a[2], a[3])
+		"mark":
+			if a[1] == Vector2.INF: marken.erase(von)
+			else: marken[von] = a[1]
 		"abbruch": if von == 1 and Netz.ich() != 1 and not fertig: get_tree().current_scene.call_deferred("_raus")
 		"ende": _ende(a[1])
 		"runde": runde = a[1]; siege = a[2]; _duell_runde()
@@ -264,6 +267,8 @@ func _spur(a: Vector3, b: Vector3) -> void:
 var _ri := 0
 func staub(p: Vector3, g: float) -> void: var c := rauch[_ri]; _ri = (_ri + 1) % rauch.size(); c.global_position = p; c.scale_amount_max = 1.2 * maxf(g, .5); c.initial_velocity_max = 2.2 + g; c.restart()
 # ---------- Bauen
+const MF := [Color(1, .80, .20), Color(.35, .75, 1.0), Color(.45, .90, .45), Color(1, .50, .72)] # Farben der Markierungen
+var marken := {}            # Spieler -> Ort auf der Karte
 var bau_halt := {}          # gedrückt gehaltene Bauteiltasten
 var bau_puffer := {}        # kurz vorgemerkte Tastendrücke: Teil -> Restzeit
 var bau_folge := {}         # Teil -> Zeit bis zum nächsten Setzen beim Halten
@@ -663,7 +668,7 @@ func _process(dt: float) -> void:
 		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
 	_chams(); kamera(dt); if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
-	 welt.gras_um(kam.global_position)
+	welt.gras_um(kam.global_position)
 func kamera(dt: float) -> void:
 	var a := ich; if not ich.lebt: if zuschau == null or not is_instance_valid(zuschau) or not zuschau.lebt: for id: int in akt: if akt[id].team == ich.team and akt[id].lebt: zuschau = akt[id]
 	if not ich.lebt and zuschau and is_instance_valid(zuschau): a = zuschau

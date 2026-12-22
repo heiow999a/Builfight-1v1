@@ -169,6 +169,11 @@ func bau_pruefen() -> void:
 		var wn: Node3D = s.bau.teile[s.edit.k].node; var p1: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, .5, 0)); var p2: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, 1.9, 0)); s.edit_finger(p1); s.edit_finger(p2); s.edit_finger(Vector2(-1, -1)); if Formen.name("w", s.bau.teile.values()[0].form) == "Tür" and s.edit.is_empty(): fgut += 1
 		s.editieren(); if s.edit.size(): s.edit_reset()
 	print("SCHNELL EDITIERT Türen=", fgut, " von 20 ohne Wartezeit")
+	# Hochlaufen unter einer halb geöffneten Decke
+	for ff: int in [3, 7]:
+		leer(s); hin(Vector3((c.x + (.5 if ff == 3 else .75)) * G.T, 0, (c.y + 1.6) * G.T), 0); await phys(2); s.bau.setzen("r", [c.x, c.y, 0, 0], "holz"); s.bau.setzen("b", [c.x, c.y, 6, 0], "holz"); s.bau.umbauen(Bauten.schl("b", c.x, c.y, 6, 0), ff); s.bau.setzen("b", [c.x, c.y - 1, 6, 0], "holz"); var hg := 0
+		for i in 150: a.wunsch = Vector2(0, -1); await phys(1); hg += int(Vector2(a.velocity.x, a.velocity.z).length() < .5)
+		a.wunsch = Vector2.ZERO; print("DECKE halb offen Form ", ff, " Höhe=%.2f (soll über 3.7) hängen=%d" % [a.global_position.y, hg])
 	# 6 Bauen im Haus
 	leer(s); var hn := 0; var hr := 0; var hw := 0; var hd := 0
 	for h: Haus in m.welt.haeuser:
