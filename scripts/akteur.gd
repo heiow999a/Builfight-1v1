@@ -6,8 +6,8 @@ var hp := 100.0; var sch := 0.0; var lebt := true; var abschuesse := 0
 var gier := 0.0; var neig := 0.0; var ducken := false; var zielen := false; var sprint := false; var modus := "boden" # fall, gleit, boden
 var waffe := "hacke"; var magazin := {}; var vorrat := {gewehr = 0, flinte = 0, praezision = 0, pistole = 0}; var slots: Array[String] = ["", ""]; var mat := {holz = 0, ziegel = 0, metall = 0}; var dinge := {verband = 0, platte = 0}
 var takt := 0.0; var ladezeit := 0.0; var heilzeit := 0.0; var heilart := ""; var streu := 0.0; var wunsch := Vector2.ZERO; var spr := false
-var sol: Soldat; var form := CollisionShape3D.new(); var kap := CapsuleShape3D.new(); var netz_ziel := Vector3.ZERO; var netz_v := Vector3.ZERO; var stumm := 0.0; var schritt_t := 0.0
-var ki := {}
+var sol: Soldat; var form := CollisionShape3D.new(); var kap := CapsuleShape3D.new(); var netz_ziel := Vector3.ZERO; var netz_v := Vector3.ZERO; var stumm := 0.0; var hoch_ := false; var schritt_t := 0.0
+var ki := {}; var tempo_f := 1.0; var sprung_f := 1.0; var flug := false; var geist := false
 func _init(f := Color.WHITE) -> void:
 	sol = Soldat.new(f); add_child(sol); kap.radius = .36; kap.height = 1.82; form.shape = kap; form.position.y = .92; add_child(form); collision_layer = 2; collision_mask = 1; floor_max_angle = deg_to_rad(52); floor_snap_length = .45; up_direction = Vector3.UP; max_slides = 4
 func kopf() -> Vector3: return global_position + Vector3(0, 1.62 if not ducken else 1.22, 0)
@@ -20,22 +20,28 @@ func laufen(dt: float, boden: float) -> void:
 		if not auf and (hoehe < 42 or spr and hoehe < 400): modus = "gleit"; sol.schirm_auf(true)
 		if is_on_floor() or hoehe < .15: modus = "boden"; sol.schirm_auf(false); velocity.y = 0
 		return
+	if flug: # Admin: Fliegen, Springen hoch, Ducken runter
+		var z3 := w * 13.0 * tempo_f * (1.35 if sprint else 1.0) + Vector3(0, ((1.0 if hoch_ else 0.0) - (1.0 if ducken else 0.0)) * 10.0, 0); velocity = velocity.lerp(z3, minf(1, dt * 10)); collision_mask = 0 if geist else 1; move_and_slide(); global_position.y = maxf(global_position.y, boden - (3.0 if geist else 0.0)); return
+	collision_mask = 1
 	if ducken: v = 2.3
 	elif zielen: v = 2.7
 	elif sprint and wunsch.y < -.3: v = 6.3
 	if heilzeit > 0: v = minf(v, 2.2)
-	var z := w * v; var a := 12.0 if is_on_floor() else 3.0; velocity.x = lerpf(velocity.x, z.x, minf(1, a * dt)); velocity.z = lerpf(velocity.z, z.z, minf(1, a * dt)); velocity.y -= 21.0 * dt
-	if spr and is_on_floor(): velocity.y = 7.4; ducken = false
+	var z := w * v * tempo_f; var a := 12.0 if is_on_floor() else 3.0; velocity.x = lerpf(velocity.x, z.x, minf(1, a * dt)); velocity.z = lerpf(velocity.z, z.z, minf(1, a * dt)); velocity.y -= 21.0 * dt
+	if spr and is_on_floor(): velocity.y = 7.4 * sqrt(sprung_f); ducken = false
 	move_and_slide()
 	if global_position.y < boden - 1.5: global_position.y = boden + .1; velocity.y = 0
 func folgen(dt: float) -> void: # Mitspieler: Lage aus dem Netz glätten
 	stumm += dt; netz_ziel += netz_v * dt * (1.0 if stumm < .3 else 0.0); global_position = global_position.lerp(netz_ziel, minf(1, dt * 12)) if global_position.distance_to(netz_ziel) < 6 else netz_ziel; velocity = netz_v
 func zeigen(dt: float, l: float) -> void:
-	kap.height = lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0)), 0.01, 1) if ladezeit > 0 else 0.0
+	kap.height = lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0)), 0.01, 1) if ladezeit > 0 else 0.0
 	if modus == "gleit" and (sol.schirm == null or not sol.schirm.visible): sol.schirm_auf(true)
 	elif modus != "gleit" and sol.schirm and sol.schirm.visible: sol.schirm_auf(false)
 	if not lebt: sol.tot = minf(1, sol.tot + dt * 2.4); sol.rotation.x = -sol.tot * 1.5; sol.position.y = sol.tot * .22
 	else: sol.rotation.x = 0; sol.position.y = 0; sol.tot = 0
 	sol.schritt(dt)
+func _andere() -> String:
+	for w in slots: if w != "" and w != waffe: return w
+	return ""
 func muendung() -> Vector3:
 	var l: float = {gewehr = .55, flinte = .64, praezision = .85, pistole = .2}.get(waffe, .3); return sol.waffe.global_position + sol.global_basis * (Basis(Vector3.RIGHT, neig) * Vector3(0, .06, -l))

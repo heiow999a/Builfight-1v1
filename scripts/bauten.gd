@@ -81,16 +81,22 @@ func haus_halt(e: Array[Vector3i]) -> bool:
 		var w := Vector3(p.x * G.T, p.y * S, p.z * G.T)
 		for h in welt.haeuser: if w.x > h.ort.x - .1 and w.x < h.ort.x + h.nx * G.T + .1 and w.z > h.ort.z - .1 and w.z < h.ort.z + h.nz * G.T + .1 and w.y < h.et * G.H + .1 and w.y > -.1: n += 1; break
 	return n >= 2
-func setzen(t: String, z: Array, art: String, form := 0) -> bool:
+func setzen(t: String, z: Array, art: String, form := 0, von := 1) -> bool:
 	var r: int = z[3] if t in ["w", "r"] else 0; var k := schl(t, z[0], z[1], z[2], r)
 	if teile.has(k): return false
-	var b := StaticBody3D.new(); b.transform = lage(t, z[0], z[1], z[2], r); b.collision_layer = 1 | 4; b.set_meta("teil", k); add_child(b); teile[k] = {typ = t, i = int(z[0]), j = int(z[1]), y = int(z[2]), r = r, art = art, form = form, hp = LEBEN[art], max = LEBEN[art], node = b}; _aussehen(k); return true
+	var b := StaticBody3D.new(); b.transform = lage(t, z[0], z[1], z[2], r); b.collision_layer = 1 | 4; b.set_meta("teil", k); add_child(b); teile[k] = {typ = t, i = int(z[0]), j = int(z[1]), y = int(z[2]), r = r, art = art, form = form, hp = LEBEN[art], max = LEBEN[art], node = b, von = von, auf = false}; _aussehen(k); return true
 func _aussehen(k: String) -> void:
 	var t: Dictionary = teile[k]; var b: StaticBody3D = t.node
 	for c in b.get_children(): c.free()
-	var n := netz(t.typ, t.art, t.form); var m := MeshInstance3D.new(); m.mesh = n[0]; b.add_child(m); var c := CollisionShape3D.new(); c.shape = n[1]; b.add_child(c)
-func umbauen(k: String, form: int) -> void:
-	if teile.has(k): teile[k].form = form; _aussehen(k)
+	if t.typ == "r": b.transform = lage("r", t.i, t.j, t.y, t.r if t.form == 0 else 0)
+	var n := netz(t.typ, t.art, t.form, t.auf); var m := MeshInstance3D.new(); m.mesh = n[0]; b.add_child(m); var c := CollisionShape3D.new(); c.shape = n[1]; b.add_child(c)
+func umbauen(k: String, form: int, r := -1) -> void:
+	if not teile.has(k): return
+	teile[k].form = form; teile[k].auf = false
+	if r >= 0 and teile[k].typ == "r": teile[k].r = r
+	_aussehen(k)
+func tuer(k: String, auf: bool) -> void:
+	if teile.has(k) and teile[k].auf != auf: teile[k].auf = auf; _aussehen(k)
 func treffer(k: String, sch: float) -> bool: # wahr, wenn zerstört
 	if not teile.has(k): return false
 	teile[k].hp -= sch
@@ -113,61 +119,104 @@ func haltlos() -> Array[String]: # was nach einem Treffer keinen Weg zum Boden m
 	for k: String in teile: if not ok.has(k): a.append(k)
 	return a
 # --- Netze: Bretter mit Lücken, Rahmen, Streben. Je Form einmal erzeugt.
-func netz(t: String, art: String, form: int) -> Array:
-	var k := "%s%s%d" % [t, art, form]
+func netz(t: String, art: String, form: int, auf := false) -> Array:
+	var k := "%s%s%d%s" % [t, art, form, auf]
 	if netze.has(k): return netze[k]
-	var b := Bauer.new(); var r := RandomNumberGenerator.new(); r.seed = hash(k); b.ton = Color(.5, r.randf(), .5); var T := G.T; var H := G.H; var hz := art == "holz"; var rah := "bauholz" if hz else ("beton" if art == "ziegel" else "metall")
+	var b := Bauer.new(); var r := RandomNumberGenerator.new(); r.seed = hash("%s%s" % [t, art]); b.ton = Color(.5, r.randf(), .5); var T := G.T; var hz := art == "holz"; var rah := "bauholz" if hz else ("beton" if art == "ziegel" else "metall")
 	match t:
-		"w":
-			var o := Rect2(-9, 0, 0, 0); if form == 1: o = Rect2(-.8535, 0, 1.707, 2.56)
-			if form == 2: o = Rect2(-.8535, 1.28, 1.707, 1.28)
-			var oben := 1.28 if form == 3 else H
-			if hz:
-				var x := -T * .5 + .09
-				while x < T * .5 - .08:
-					var w := r.randf_range(.17, .27); w = minf(w, T * .5 - .03 - x); var m := x + w * .5; var st: Array = [[r.randf_range(.0, .05), oben - r.randf_range(.0, .10)]]
-					if m > o.position.x - .02 and m < o.end.x + .02: st = [[o.end.y, oben - r.randf_range(0, .1)]] + ([[0.0, o.position.y]] if o.position.y > 0 else [])
-					for q: Array in st: var l: float = q[1] - q[0]; b.box("bauholz", Vector3(m, q[0] + l * .5, r.randfn(0, .008)), Vector3(w - r.randf_range(.012, .05), l, .038), Basis(Vector3.BACK, r.randfn(0, .006)), 1, 0, false, Color.WHITE * r.randf_range(.72, 1.0))
-					x += w
-				for s: float in [-1.0, 1.0]: b.box(rah, Vector3(s * (T * .5 - .07), oben * .5, 0), Vector3(.14, oben, .17))
-				for y: float in ([.10, H - .10] if form != 3 else [.1, oben - .06]): if not (form == 1 and y < 1): b.box(rah, Vector3(0, y, 0), Vector3(T, .15, .16), Basis(Vector3.BACK, r.randfn(0, .004)), 0)
-				if form == 0: b.balken(rah, Vector3(-T * .5 + .2, H - .3, .055), Vector3(-.2, .3, .055), .14, .05); b.box(rah, Vector3(1.2, 1.9, .05), Vector3(2.4, .15, .05), Basis(Vector3.BACK, .03), 0)
-				if o.size.x > 0: for s: float in [-1.0, 1.0]: b.box(rah, Vector3(o.get_center().x + s * (o.size.x * .5 + .05), o.get_center().y, 0), Vector3(.1, o.size.y, .14))
-				if o.size.x > 0: b.box(rah, Vector3(0, o.end.y + .05, 0), Vector3(o.size.x + .3, .1, .14), Basis.IDENTITY, 0)
-			else:
-				var ma := "ziegelwand" if art == "ziegel" else "rostblech"; var d := .2 if art == "ziegel" else .07
-				for q: Rect2 in _um(o, oben):
-					for s: float in [-1.0, 1.0]: b.face(ma, Vector3(q.position.x, q.position.y, s * d * .5), Vector3(q.size.x, 0, 0), Vector3(0, q.size.y, 0), Vector3(0, 0, s), Vector2(q.position.x, -q.position.y))
-				for s: float in [-1.0, 1.0]: b.box(rah, Vector3(s * (T * .5 - .07), oben * .5, 0), Vector3(.14, oben, .24))
-				b.box(rah, Vector3(0, oben - .07, 0), Vector3(T, .14, .26), Basis.IDENTITY, 0)
-				if o.size.x > 0: for s: float in [-1.0, 1.0]: b.box(rah, Vector3(s * (o.size.x * .5 + .04), o.get_center().y, 0), Vector3(.1, o.size.y, .26)); b.box(rah, Vector3(0, o.end.y + .05, 0), Vector3(o.size.x + .2, .1, .26), Basis.IDENTITY, 0)
-			for q: Rect2 in _um(o, oben): b.kbox(Vector3(q.get_center().x, q.get_center().y, 0), Vector3(q.size.x, q.size.y, .18))
+		"w": _wand(b, r, art, rah, form, auf)
 		"b":
-			if hz:
-				var x := -T * .5 + .02
-				while x < T * .5 - .05: var w := minf(r.randf_range(.18, .28), T * .5 - x); b.box("bauholz", Vector3(x + w * .5, .02, r.randfn(0, .015)), Vector3(w - .02, .045, T - .02), Basis.IDENTITY, 2, 0, false, Color.WHITE * r.randf_range(.72, 1.0)); x += w
-			else: b.box("ziegelwand" if art == "ziegel" else "rostblech", Vector3(0, .0, 0), Vector3(T, .1, T), Basis.IDENTITY, 2)
-			for q: float in [-T * .5 + .08, -T / 6, T / 6, T * .5 - .08]: b.box(rah, Vector3(0, -.08, q), Vector3(T, .14, .12), Basis.IDENTITY, 0)
-			b.kbox(Vector3(0, -.05, 0), Vector3(T, .2, T))
+			for i in 4: if not (form >> i & 1): _platte(b, r, art, rah, Vector3(((i & 1) - .5) * T * .5, 0, ((i >> 1) - .5) * T * .5), T * .5)
 		"r":
-			var A := Vector3(0, .02, T * .5); var E := Vector3(0, H + .02, -T * .5); var wk := atan2(H, T); var bs := Basis(Vector3.RIGHT, wk); var l := (E - A).length()
-			for s: float in [-1.0, 1.0]: b.balken(rah, A + Vector3(s * (T * .5 - .12), -.12, 0), E + Vector3(s * (T * .5 - .12), -.12, 0), .13, .2)
-			if hz:
-				var u := .12
-				while u < l - .05: b.box("bauholz", A.lerp(E, u / l) + Vector3(r.randfn(0, .02), .0, 0), Vector3(T - r.randf_range(.02, .14), .05, .23), bs * Basis(Vector3.UP, r.randfn(0, .008)), 0, 0, false, Color.WHITE * r.randf_range(.74, 1.0)); u += .315
-				for s: float in [-1.0, 1.0]:
-					var X := s * (T * .5 - .12); b.box(rah, Vector3(X, H * .5 - .15, -T * .5 + .1), Vector3(.14, H - .3, .14)); b.box(rah, Vector3(X, H * .25 - .12, 0), Vector3(.12, H * .5 - .25, .12)); b.box(rah, Vector3(X, .09, 0), Vector3(.12, .12, T), Basis.IDENTITY, 2); b.balken(rah, Vector3(X, .2, -T * .5 + .2), Vector3(X, H * .5 - .3, -.05), .09); b.balken(rah, Vector3(X, .2, 0.1), Vector3(X, H - .8, -T * .5 + .1), .09)
-				b.balken(rah, Vector3(-T * .5 + .15, .3, -T * .5 + .1), Vector3(T * .5 - .15, H - .4, -T * .5 + .1), .1)
-			else: b.box("ziegelwand" if art == "ziegel" else "rostblech", (A + E) * .5, Vector3(T, .1, l), bs, 2); b.balken(rah, Vector3(-T * .5 + .1, 0, -T * .5 + .1), Vector3(-T * .5 + .1, H - .2, -T * .5 + .1), .14); b.balken(rah, Vector3(T * .5 - .1, 0, -T * .5 + .1), Vector3(T * .5 - .1, H - .2, -T * .5 + .1), .14)
-			b.kbox((A + E) * .5 - bs.y * .06, Vector3(T, .16, l + .12), bs)
-		"d":
-			var S_ := Vector3(0, H * .62, 0); var ma := "bauholz" if hz else ("ziegeldach" if art == "ziegel" else "dachblech")
-			for q in 4:
-				var w := q * PI / 2; var bs := Basis(Vector3.UP, w); var P := bs * Vector3(-T * .5, 0, T * .5); var Q := bs * Vector3(T * .5, 0, T * .5); var n := (Q - P).cross(S_ - P).normalized(); n = n if n.y > 0 else -n; b.tri(ma, P, Q, S_, n, Vector2(0, 0), Vector2(T, 0), Vector2(T * .5, -3.5)); b.tri(ma, P, Q, S_, -n, Vector2(0, 0), Vector2(T, 0), Vector2(T * .5, -3.5)); b.balken(rah, P + Vector3(0, .03, 0), S_ + Vector3(0, .03, 0), .14); b.balken(rah, P + Vector3(0, .02, 0), Q + Vector3(0, .02, 0), .13); b.kol.append_array(PackedVector3Array([P, Q, S_]))
-				if hz: for z in 5: var f := (z + .5) / 5.0; b.balken("bauholz", P.lerp(S_, f) + n * .04, Q.lerp(S_, f) + n * .04, .2, .03)
+			if form == 0: _lauf(b, r, art, rah, Vector3.ZERO, T, 0, G.H, 0, true)
+			else:
+				var q := Formen.treppe(form)
+				for i in 4:
+					if not q.has(i): continue
+					var c := Vector3(((i & 1) - .5) * T * .5, q[i][1] * G.H, ((i >> 1) - .5) * T * .5)
+					if q[i][0] < 0:
+						_platte(b, r, art, rah, c, T * .5)
+						for e: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: b.box(rah, Vector3(c.x + e.x * (T * .25 - .1), c.y * .5, c.z + e.y * (T * .25 - .1)), Vector3(.12, c.y, .12))
+					else: _lauf(b, r, art, rah, c, T * .5, q[i][0], G.H * .5, c.y, q[i][1] == 0.0)
+		"d": _dach(b, r, art, rah, form)
 	var f := ConcavePolygonShape3D.new(); f.backface_collision = true; f.set_faces(b.kol); netze[k] = [b.netz(), f]; return netze[k]
-func _um(o: Rect2, oben: float) -> Array[Rect2]:
-	var T := G.T; var a: Array[Rect2] = [Rect2(-T * .5, 0, T, oben)]
-	if o.size.x > 0: a = [Rect2(-T * .5, 0, o.position.x + T * .5, oben), Rect2(o.end.x, 0, T * .5 - o.end.x, oben), Rect2(o.position.x, o.end.y, o.size.x, oben - o.end.y)]
-	if o.size.x > 0 and o.position.y > 0: a.append(Rect2(o.position.x, 0, o.size.x, o.position.y))
-	return a
+func _platte(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float) -> void:
+	if art == "holz":
+		var x := -l * .5 + .01
+		while x < l * .5 - .04: var w := minf(r.randf_range(.18, .28), l * .5 - x); b.box("bauholz", c + Vector3(x + w * .5, .02, r.randfn(0, .012)), Vector3(w - .02, .045, l - .02), Basis.IDENTITY, 2, 0, false, Color.WHITE * r.randf_range(.72, 1.0)); x += w
+	else: b.box("ziegelwand" if art == "ziegel" else "rostblech", c, Vector3(l - .01, .1, l - .01), Basis.IDENTITY, 2)
+	for q: float in [-l * .5 + .08, 0.0, l * .5 - .08]: b.box(rah, c + Vector3(0, -.08, q), Vector3(l - .01, .14, .12), Basis.IDENTITY, 0)
+	b.kbox(c + Vector3(0, -.05, 0), Vector3(l, .2, l))
+func _lauf(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float, d: int, hoehe: float, y0: float, boden: bool) -> void: # Treppenlauf, steigt in Richtung d
+	var D := Basis(Vector3.UP, -d * PI / 2); var P := func(x: float, y: float, z: float) -> Vector3: return Vector3(c.x, y0 + y, c.z) + D * Vector3(x, 0, z)
+	var A: Vector3 = P.call(0, .02, l * .5); var E: Vector3 = P.call(0, hoehe + .02, -l * .5); var bs := D * Basis(Vector3.RIGHT, atan2(hoehe, l)); var ln := (E - A).length(); var qx := D * Vector3.RIGHT; var rd := l * .5 - .1
+	for s: float in [-1.0, 1.0]: b.balken(rah, A + qx * s * rd + Vector3(0, -.12, 0), E + qx * s * rd + Vector3(0, -.12, 0), .12, .2)
+	if art == "holz":
+		var u := .12
+		while u < ln - .05: b.box("bauholz", A.lerp(E, u / ln) + qx * r.randfn(0, .015), Vector3(l - r.randf_range(.02, .12), .05, .23), bs * Basis(Vector3.UP, r.randfn(0, .008)), 0, 0, false, Color.WHITE * r.randf_range(.74, 1.0)); u += .315
+	else: b.box("ziegelwand" if art == "ziegel" else "rostblech", (A + E) * .5, Vector3(l - .02, .1, ln), bs, 2)
+	var un := -y0
+	for s: float in [-1.0, 1.0]:
+		b.box(rah, P.call(s * rd, (hoehe - .3 + un) * .5, -l * .5 + .1), Vector3(.13, hoehe - .3 - un, .13), D)
+		if boden and l > 3: b.box(rah, P.call(s * rd, hoehe * .25 - .12, 0.0), Vector3(.12, hoehe * .5 - .25, .12), D); b.box(rah, P.call(s * rd, .09, 0.0), Vector3(.12, .12, l), D, 2); b.balken(rah, P.call(s * rd, .2, 0.1), P.call(s * rd, hoehe - .8, -l * .5 + .1), .09)
+	b.kbox((A + E) * .5 - bs.y * .06, Vector3(l, .16, ln + .12), bs)
+func _dach(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: int) -> void:
+	var T := G.T; var top := G.H if form else G.H * .62; var P := func(i: int) -> Vector3: return Vector3(((i & 1) - .5) * T, top * Formen.dachhoehe(form, i & 1, i >> 1), ((i >> 1) - .5) * T); var F := []; var ma := "bauholz" if art == "holz" else ("ziegeldach" if art == "ziegel" else "dachblech")
+	if form == 0:
+		var S_ := Vector3(0, top, 0); for e: Vector2i in [Vector2i(0, 1), Vector2i(1, 3), Vector2i(3, 2), Vector2i(2, 0)]: F.append([P.call(e.x), P.call(e.y), S_])
+	else: var k: int = Formen.DIAG[form]; F = [[P.call(k), P.call(k ^ 1), P.call(3 - k)], [P.call(k), P.call(k ^ 2), P.call(3 - k)]]
+	for f: Array in F:
+		var A: Vector3 = f[0]; var B: Vector3 = f[1]; var C: Vector3 = f[2]; var n := (B - A).cross(C - A).normalized(); n = n if n.y > 0 else -n; var uv := func(p: Vector3) -> Vector2: return Vector2(p.x, p.z * 1.2)
+		b.tri(ma, A, B, C, n, uv.call(A), uv.call(B), uv.call(C)); b.tri(ma, A - n * .03, B - n * .03, C - n * .03, -n, uv.call(A), uv.call(B), uv.call(C)); b.kol.append_array(PackedVector3Array([A, B, C]))
+		for e: Array in [[A, B], [B, C], [C, A]]: b.balken(rah, (e[0] as Vector3) + Vector3(0, .02, 0), (e[1] as Vector3) + Vector3(0, .02, 0), .13)
+		if art == "holz":
+			var hor: Array = [A, B, C]; hor.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.y < y.y); var U: Vector3 = hor[0]; var V: Vector3 = hor[1]; var S2: Vector3 = hor[2]
+			for z in 6: var g := (z + .5) / 6.0; b.balken("bauholz", U.lerp(S2, g) + n * .035, V.lerp(S2, g) + n * .035, .24, .03, Color.WHITE * r.randf_range(.74, 1.0))
+func _wand(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: int, auf: bool) -> void:
+	var U := G.T / 3.0; var Q := G.H / 3.0; var L := -G.T * .5; var hz := art == "holz"; var ma := "ziegelwand" if art == "ziegel" else "rostblech"; var d := .2 if art == "ziegel" else .08; var rt := .17 if hz else .24
+	var tr: Array = Formen.CUT.get(form, []); var ecke := {}; for t: Array in tr: ecke[t[0]] = t
+	var voll := func(c: int, z: int) -> bool: return c >= 0 and c < 3 and z >= 0 and z < 3 and not (form >> (z * 3 + c) & 1) and not ecke.has(z * 3 + c)
+	for c in 3: # Bretter laufen durch, wo Felder übereinander stehen bleiben
+		for p in 7:
+			var hell := Color.WHITE * r.randf_range(.72, 1.0); var br := U / 7.0; var x := L + (c + (p + .5) / 7.0) * U; var j1 := r.randf_range(0, .035); var j2 := r.randf_range(0, .05); var dreh := r.randfn(0, .005); var ab := r.randfn(0, .007); var z := 0
+			while z < 3:
+				if voll.call(c, z):
+					var e := z
+					while e < 3 and voll.call(c, e): e += 1
+					if hz: var u0 := z * Q + (j1 if z else .0); var u1 := e * Q - j2; b.box("bauholz", Vector3(x, (u0 + u1) * .5, ab), Vector3(br - r.randf_range(.012, .035), u1 - u0, .038), Basis(Vector3.BACK, dreh), 1, 0, false, hell)
+					z = e
+				elif ecke.has(z * 3 + c):
+					var t: Array = ecke[z * 3 + c]; var s := 1 - (p + .5) / 7.0 if t[1] else (p + .5) / 7.0; var l := (1 - s) * Q; var u0: float = (z + 1) * Q - l if t[2] else z * Q
+					if hz: b.box("bauholz", Vector3(x, u0 + l * .5, ab), Vector3(br - .02, l, .038), Basis.IDENTITY, 1, 0, false, hell)
+					z += 1
+				else: z += 1
+	for z in 3:
+		var c := 0
+		while c < 3:
+			if not voll.call(c, z): c += 1; continue
+			var e := c
+			while e < 3 and voll.call(e, z): e += 1
+			var g := Vector2((e - c) * U, Q); var m := Vector3(L + (c + e) * .5 * U, (z + .5) * Q, 0); b.kbox(m, Vector3(g.x, g.y, .18))
+			if not hz: for s: float in [-1.0, 1.0]: b.face(ma, m + Vector3(-g.x * .5, -g.y * .5, s * d * .5), Vector3(g.x, 0, 0), Vector3(0, g.y, 0), Vector3(0, 0, s), Vector2(m.x, -m.y))
+			c = e
+		for q in 3: # Rahmenhölzer an allen Kanten zwischen fest und offen
+			if not voll.call(q, z): continue
+			var m := Vector3(L + (q + .5) * U, (z + .5) * Q, 0)
+			for s in [-1, 1]:
+				if not voll.call(q + s, z): var rand := (q + s) < 0 or q + s > 2; b.box(rah, m + Vector3(s * (U * .5 - (.07 if rand else .045)), 0, 0), Vector3(.14 if rand else .09, Q, rt))
+				if not voll.call(q, z + s) and not ecke.has((z + s) * 3 + q if z + s >= 0 and z + s < 3 else -1): b.box(rah, m + Vector3(0, s * (Q * .5 - .06), 0), Vector3(U, .12, rt - .01), Basis.IDENTITY, 0)
+	for t: Array in tr:
+		var c: int = t[0] % 3; var z: int = t[0] / 3; var A := Vector3(L + (c + t[1]) * U, (z + t[2]) * Q, 0); var B := A + Vector3(-U if t[1] else U, 0, 0); var C := A + Vector3(0, -Q if t[2] else Q, 0); var N := Vector3(0, 0, .09)
+		if not hz: for s: float in [-1.0, 1.0]: var o := Vector3(0, 0, s * d * .5); b.tri(ma, A + o, B + o, C + o, Vector3(0, 0, s), Vector2(A.x, -A.y), Vector2(B.x, -B.y), Vector2(C.x, -C.y))
+		b.balken(rah, B, C, .1, rt); b.kol.append_array(PackedVector3Array([A + N, B + N, C + N, A - N, B - N, C - N, B + N, C + N, C - N, B + N, C - N, B - N, A + N, B + N, B - N, A + N, B - N, A - N, A + N, C + N, C - N, A + N, C - N, A - N]))
+	for i: int in Formen.POST.get(form, []): var x := L + .18 if i % 3 == 0 else -L - .18; var y := (i / 3 + .5) * Q; b.box(rah, Vector3(x, y, 0), Vector3(.36, Q, .2), Basis.IDENTITY, 1, 0, true)
+	if form == 0:
+		if hz: b.balken(rah, Vector3(L + .2, G.H - .3, .055), Vector3(-.2, .3, .055), .14, .05); b.box(rah, Vector3(1.2, 1.9, .05), Vector3(2.4, .15, .05), Basis(Vector3.BACK, .03), 0)
+		for s: float in [-1.0, 1.0]: b.box(rah, Vector3(s * (G.T * .5 - .07), G.H * .5, 0), Vector3(.14, G.H, rt))
+	for c: int in Formen.TUER.get(form, []): # Türblatt mit Angeln und Griff
+		var x0 := L + c * U + .06; var w := U - .12; var h := Q * 2 - .08; var D := Basis(Vector3.UP, -1.45 if auf else 0.0); var o := Vector3(x0, 0, 0); var P := func(x: float, y: float, z: float) -> Vector3: return o + D * Vector3(x, y, z)
+		if hz: for i in 6: b.box("altholz", P.call((i + .5) * w / 6, h * .5 + .02, 0.0), Vector3(w / 6 - .012, h - .03, .04), D, 1, 0, false, Color.WHITE * r.randf_range(.8, 1.0))
+		else: b.box("metall", P.call(w * .5, h * .5 + .02, 0.0), Vector3(w, h - .03, .05), D)
+		for y: float in [.35, h * .5, h - .3]: b.box("bauholz" if hz else "metall", P.call(w * .5, y, .03), Vector3(w - .05, .13, .03), D, 0); b.box("dunkel", P.call(.14, y, .05), Vector3(.28, .05, .012), D)
+		for s: float in [-1.0, 1.0]: b.box("dunkel", P.call(w - .12, 1.08, s * .06), Vector3(.03, .18, .05), D)
+		if not auf: b.kbox(Vector3(x0 + w * .5, h * .5, 0), Vector3(w, h, .12))

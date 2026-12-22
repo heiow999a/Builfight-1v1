@@ -14,6 +14,8 @@ func _lauf(was: String) -> void:
 	await warte(4)
 	if was == "bilder": await bilder()
 	elif was == "spiel": await spielen()
+	elif was == "edit": await editieren()
+	elif was == "steuer": await steuern(); return
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")
 	if not OS.has_feature("web"): m.get_tree().quit()
@@ -27,9 +29,60 @@ func bilder() -> void:
 	if w.call("bauen"): # Rampe, Wände, Boden an der Dorfstraße wie im Zielbild
 		hin(Vector3(28, 0, 2.6), 1.45); await warte(3); s.modus = "bau"; for z: Array in [["w", [4, 0, 0, 0], "holz"], ["r", [3, 0, 0, 0], "holz"], ["w", [4, -1, 0, 0], "holz"]]: print("BAU ", z[0], " ", s.bau.geht(z[0], z[1]), " ", s.bau.setzen(z[0], z[1], z[2]))
 		hin(Vector3(25, 0, 9), .35); s.baut = true; s.bau_t = "b"; await warte(8); gras(); await warte(14); await bild("bauen"); s.baut = false
+	if w.call("edit"): # Raster und fertige Formen
+		hin(Vector3(-150, 0, 61), 0); G.edit_auto = false; await warte(3)
+		for z: Array in [["w", [-31, 11, 0, 0], 18], ["w", [-30, 11, 0, 0], 0], ["w", [-29, 11, 0, 0], 11], ["w", [-32, 11, 0, 0], 16], ["r", [-28, 10, 0, 0], 17], ["w", [-31, 11, 6, 0], 455], ["b", [-32, 11, 6, 0], 9], ["d", [-29, 10, 0, 0], 3]]:
+			s.bau.setzen(z[0], z[1], "holz" if z[1][0] != -32 else "ziegel", 0); s.bau.umbauen(s.bau.teile.keys()[-1], z[2], Formen.zu_r(Formen.treppe(z[2]).exit) if z[0] == "r" else -1)
+		hin(Vector3(-151, 0, 65.5), 0, .08); s.ich.global_position.x = -29.5 * G.T; await warte(8); gras(); await warte(6); s.editieren(); if s.edit.size(): s._edit_druck(1); s._edit_druck(4)
+		await warte(4); await bild("edit"); s.edit_zu(); s.waehlen(2); s.ich.sol.wechsel = .72; s.ich.gier = .5
+		for i in 4: s.ich.sol.wechsel = .72; await warte(1)
+		s.ich.sol.wechsel = .62; await warte(1); await bild("wechsel"); G.adm.unl = true; m.adm.tab = 0; m.adm.auf(); await warte(5); await bild("admin"); m.adm.zu(); G.adm.unl = false; m.adm.auf(); await warte(5); await bild("code"); m.adm.zu(); m.hud.pausiert = true; await warte(3); await bild("pause"); m.hud.pausiert = false
+		G.adm.unl = true; G.adm.esp = true; s.adm_bots(3); await warte(12); await bild("esp"); G.adm.unl = false; G.adm.esp = false; s.ich.waffe = "gewehr"
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
 	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")
+func editieren() -> void: # alle Formen bauen, Wege über Felder ziehen, Türen, Waffenwechsel, Admin
+	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0); await warte(3); var n := 0; var t0 := Time.get_ticks_msec()
+	for t: String in ["w", "b", "r", "d"]: for f in (512 if t == "w" else (25 if t == "r" else 15)): if Formen.name(t, f) != "": n += 1; for art: String in Bauten.ARTEN: s.bau.netz(t, art, f)
+	print("FORMEN ", n, " je 3 Materialien in ", Time.get_ticks_msec() - t0, " ms, Wandformen ", Formen.wand().size())
+	var wege := {[0, 3, 6]: "Halbe", [6, 3, 0]: "Halbe", [0, 2, 8]: "L", [6, 0, 2, 8]: "U", [7, 4, 1]: "Ganz", [3, 4, 5]: "Ganz"}
+	for w: Array in wege:
+		var L := []
+		for i: int in w: if i != 4: Formen.schritt(L, i)
+		var p := Formen.pfad(L); print("  Treppe ", w, " = ", Formen.name("r", p[0]) if p.size() else "ungültig", " ", p)
+	# Wand setzen und durch die Tür gehen
+	var z := s.bau.ziel("w", s.ich.global_position, 0, 0); s.tat_alle(["bau", "w", z, "holz"]); await phys(4); s.ich.gier = 0; s.ich.neig = 0; await warte(6); s.editieren(); print("EDIT offen=", s.edit.size() > 0)
+	if s.edit.size():
+		G.edit_auto = false; for i: int in [1, 4]: s._edit_druck(i)
+		s.edit.an = -1; await phys(2); s.edit_fertig(); print("  Form: ", Formen.name("w", s.bau.teile.values()[0].form)); await phys(2)
+	G.args["auto"] = "1"; var zw: float = z[1] * G.T; s.ich.global_position.x = (z[0] + .5) * G.T
+	for i in 140: s.ich.wunsch = Vector2(0, -1); await m.get_tree().physics_frame
+	print("TUER durchgangen=", s.ich.global_position.z < zw - .6, " z=%.2f Wand=%.2f auf=%s" % [s.ich.global_position.z, zw, s.bau.teile.values()[0].auf]); s.ich.wunsch = Vector2.ZERO
+	# Begehbarkeit der Treppenformen
+	for f: int in [1, 9, 17]:
+		for k: String in s.bau.teile.keys(): s.bau.entfernen(k)
+		s.bau.setzen("r", [-30, 11, 0, 0], "holz", 0); var kk: String = s.bau.teile.keys()[0]; s.bau.umbauen(kk, f, Formen.zu_r(Formen.treppe(f).exit)); await phys(3); var q := Formen.weg(f); var o := Vector3(-30 * G.T, 0, 11 * G.T); var pk := []
+		for i: int in q: pk.append(o + Vector3(((i & 1) + .5) * G.T * .5, 0, ((i >> 1) + .5) * G.T * .5))
+		var d0: Vector3 = (pk[0] - pk[1]) as Vector3; s.ich.global_position = pk[0] + d0 * .85 + Vector3(0, .1, 0); s.ich.velocity = Vector3.ZERO; var d1: Vector3 = (pk[-1] - pk[-2]) as Vector3; pk.append(pk[-1] + d1 * .42); var hoch_ := 0.0
+		for p: Vector3 in pk:
+			for i in 90:
+				var d := p - s.ich.global_position; if Vector2(d.x, d.z).length() < .2: break
+				s.ich.gier = atan2(-d.x, -d.z); s.ich.wunsch = Vector2(0, -1); await m.get_tree().physics_frame; hoch_ = maxf(hoch_, s.ich.global_position.y)
+		print("TREPPENFORM ", Formen.name("r", f), " Höhe=%.2f (soll über 3.2)" % hoch_)
+	# Waffenwechsel
+	s.ich.wunsch = Vector2.ZERO; s.ich.gier = 0; s.waehlen(2); var mx := 0.0; var fr := 0
+	while s.ich.sol.wechsel > 0 or fr < 2: await warte(1); s.ich.sol.schritt(.016); mx = maxf(mx, s.ich.sol._zug()); fr += 1; if fr > 300: break
+	print("WECHSEL zu ", s.ich.sol.w_art, " Zug=%.2f" % mx)
+	# Admin
+	G.adm.unl = true; G.adm.god = true; s._schaden(1, 50, 0); print("ADMIN Gott hp=", s.ich.hp, " bots vorher=", s.akt.size()); s.adm_bots(5); print("  +5 Bots: ", s.akt.size()); G.adm.speed = 200.0; G.adm.fly = true; await phys(3); s.ich.hoch_ = true; await phys(60); print("  Fliegen Höhe=%.1f" % s.ich.global_position.y); G.adm.fly = false; G.adm.unl = false; s.ich.hoch_ = false; await phys(3); print("  gesperrt: Tempo=", s.ich.tempo_f); m._raus()
+	for c: String in ["1", "2", "3", "4"]: m.adm._ziffer(c)
+	print("CODE falsch frei=", G.adm.unl); for c: String in ["0", "0", "0", "1"]: m.adm._ziffer(c)
+	print("CODE 0001 frei=", G.adm.unl); m.adm.auf(); for i in 6: m.adm._reiter(i); await warte(2)
+	m.adm.zu()
+func phys(n: int) -> void: for i in n: await m.get_tree().physics_frame
+func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Controller-Ereignisse
+	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0)
+	while true: await m.get_tree().create_timer(1.0).timeout; if m.spiel: print("LAGE x=%.1f z=%.1f gier=%.2f waffe=%s baut=%s teile=%d edit=%s pad=%s touch=%s stick=%s" % [s.ich.global_position.x, s.ich.global_position.z, s.ich.gier, s.ich.waffe, s.baut, s.bau.teile.size(), s.edit.size() > 0, G.pad, G.touch, m.hud.stick_an])
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
 	while s.t < float(G.args.get("dauer", "150")) and not s.fertig:

@@ -55,10 +55,33 @@ func _init(f_ := Color.WHITE) -> void:
 	for e: Array in [[m1, "soldat", _mat, 0.0, 22.0], [m2, "soldat_fern", _mat2, 22.0, 260.0]]:
 		var mi: MeshInstance3D = e[0]; if not NM.has(e[1]): NM[e[1]] = bin(e[1])
 		mi.mesh = NM[e[1]]; mi.material_override = e[2]; mi.skin = skin; mi.visibility_range_begin = e[3]; mi.visibility_range_end = e[4]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
-	add_child(waffe); waffe.visibility_range_end = 120
+	add_child(waffe); waffe.visibility_range_end = 120; add_child(ruecken); ruecken.visibility_range_end = 45
 func nimm(n: String) -> void:
-	if n == w_art: return
-	w_art = n; waffe.mesh = waffennetz(n); laden = 0
+	if n == ziel_art: return
+	ziel_art = n; laden = 0
+	if w_art == "": w_art = n; waffe.mesh = waffennetz(n); return
+	wechsel = maxf(wechsel, .55) if wechsel > 0 else 1.0
+var ziel_art := ""; var wechsel := 0.0; var pump := 0.0; var ruecken := MeshInstance3D.new(); var ruecken_art := "" # Waffe auf dem Rücken
+const WZEIT := .38
+func _wechseln(dt: float) -> void: # erste Hälfte: alte Waffe wegstecken, zweite: neue ziehen und anlegen
+	pump = maxf(0, pump - dt * 2.6); if wechsel <= 0: return
+	var vor := wechsel; wechsel = maxf(0, wechsel - dt / WZEIT)
+	if vor > .5 and wechsel <= .5 or w_art != ziel_art and wechsel <= .5: w_art = ziel_art; waffe.mesh = waffennetz(w_art)
+func _zug() -> float: # 0 im Anschlag, 1 ganz am Rücken
+	if wechsel <= 0: return 0.0
+	return smoothstep(1.0, .55, wechsel) if wechsel > .5 else pow(smoothstep(0.0, .5, wechsel), 1.35)
+func _ziehen(tr: Transform3D) -> Transform3D:
+	var z := _zug(); if z <= 0: return tr
+	var hal := gp[BI.Neck]; var hol: Transform3D
+	if w_art == "pistole": hol = Transform3D(Basis(Vector3.RIGHT, -1.45), Vector3(.25, gp[BI.Hips].y - .06, gp[BI.Hips].z - .02)) # Holster am Oberschenkel
+	else: hol = Transform3D(Basis(Vector3.BACK, -.30) * Basis(Vector3.RIGHT, 1.75), Vector3(.27, hal.y - .02, hal.z + .10)) # über die rechte Schulter
+	var m := tr.interpolate_with(hol, z); m.origin += Vector3(.10, .05, -.14) * sin(z * PI) # Bogen um Helm und Rucksack
+	if wechsel < .22: m.basis = m.basis * Basis(Vector3.RIGHT, -.10 * sin(wechsel / .22 * PI)) # kurzes Nachschwingen beim Anlegen
+	return m
+func _tragen(sichtbar: bool) -> void: # zweite Waffe am Rucksack
+	ruecken.visible = sichtbar and ruecken_art != "" and ruecken_art != w_art and ruecken_art != "pistole"; if not ruecken.visible: return
+	if ruecken.get_meta("n", "") != ruecken_art: ruecken.mesh = waffennetz(ruecken_art); ruecken.set_meta("n", ruecken_art)
+	_ruhe(); var i: int = BI.Spine2; var q := (gq[i] * GR[i].inverse()).normalized(); ruecken.transform = Transform3D(Basis(q) * Basis(Vector3.BACK, .10) * Basis(Vector3.RIGHT, PI / 2) * Basis(Vector3.BACK, PI / 2), gp[i] + q * Vector3(.255, -.20, .15)) * _korr_fuer(ruecken_art)
 func hell(l: float) -> void: # Raumlicht auf die Figur
 	licht = lerpf(licht, l, .12); var k := lerpf(.42, 1.0, licht); _mat.albedo_color = Color(farbe.r * k, farbe.g * k, farbe.b * k); _mat2.albedo_color = _mat.albedo_color
 func fk() -> void:
@@ -86,6 +109,7 @@ func schritt(dt: float) -> void:
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return
 	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.8)
+	_wechseln(dt)
 	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
 	for i in PAR.size():
 		var q := probe(I, ti, i)
@@ -106,6 +130,7 @@ func schritt(dt: float) -> void:
 	elif w_art == "hacke": _hacke()
 	elif w_art != "": _halten()
 	else: waffe.visible = false
+	_tragen(gleit < .5)
 	for i in PAR.size(): sk.set_bone_pose_rotation(i, lr[i])
 	sk.set_bone_pose_position(0, RP[0] + _wurzel); var c := _mat.albedo_color; var _c := c
 func _beine(stand: float) -> void: # Füße auf den Boden, Knie nach vorn
@@ -131,17 +156,21 @@ func _halten() -> void:
 	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(renn * geh * (1 - zielen), 1 - anlegen) * (1.0 if ducken < .5 else .5)
 	if tief > .02: var t2 := Transform3D(Basis(Vector3.UP, .62) * Basis(Vector3.RIGHT, -.42), Vector3(.13, hal.y - .26, hal.z - .30)); tr = tr.interpolate_with(t2, tief)
 	if laden > 0: var l := sin(clampf(laden, 0, 1) * PI); tr = tr * Transform3D(Basis(Vector3.BACK, -.35 * l) * Basis(Vector3.RIGHT, .22 * l), Vector3(0, -.05 * l, 0))
-	waffe.transform = tr * _korr(); _greif("Right", tr, g[0], Vector3(0, .1, -1), Vector3(1, .0, 0), Vector3(.75, -1, .25)); var gl: Vector3 = g[1]
+	tr = _ziehen(tr); waffe.transform = tr * _korr(); _greif("Right", tr, g[0], Vector3(0, .1, -1), Vector3(1, .0, 0), Vector3(.75, -1, .25)); var gl: Vector3 = g[1]; if pump > 0 and w_art == "flinte": gl.z += .10 * sin(clampf(pump * 1.6, 0, 1) * PI)
 	if laden > 0: gl = gl.lerp(Vector3(-.02, -.16, -.08), sin(clampf(laden * 1.3, 0, 1) * PI))
+	var zg := _zug()
+	if zg > .12: # freie Hand löst sich und hilft beim Ziehen am Riemen
+		_ruhe(); var hier := (tr * gl).lerp(Vector3(-.13, gp[BI.Neck].y - .22, gp[BI.Neck].z - .27), smoothstep(.12, .6, zg)); ik(BI.LeftArm, BI.LeftForeArm, BI.LeftHand, hier, Vector3(-.75, -1, .1)); _hand("Left", Vector3(.75, .55, -.35).normalized(), Vector3(-.2, .3, -1)); return
 	if pi: _greif("Left", tr, gl, Vector3(.2, .1, -1), Vector3(-1, 0, 0), Vector3(-.75, -1, .2))
 	else: _greif("Left", tr, gl, Vector3(.80, .40, -.45), Vector3(.12, -1, -.05), Vector3(-.65, -1, .1))
-func _korr() -> Transform3D: # Fremdmodelle auf unsere Achsen (Lauf nach -Z, Ursprung am Griff)
-	if w_art == "praezision": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.035, -.24))
-	if w_art == "pistole": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.12, -.06))
+func _korr() -> Transform3D: return _korr_fuer(w_art)
+func _korr_fuer(w: String) -> Transform3D: # Fremdmodelle auf unsere Achsen (Lauf nach -Z, Ursprung am Griff)
+	if w == "praezision": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.035, -.24))
+	if w == "pistole": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.12, -.06))
 	return Transform3D.IDENTITY
 func _hacke() -> void:
 	waffe.visible = true; var hal := gp[BI.Neck]; var s := schlag; var aus := sin(clampf((1 - s) * 1.6, 0, 1) * PI) if s > 0 else 0.0; var w := lerpf(-.35, 1.5, smoothstep(.55, .95, s)) if s > .55 else lerpf(-1.25, -.35, 1 - s / .55) if s > 0 else -.25
-	var tr := Transform3D(Basis(Vector3.UP, .35) * Basis(Vector3.RIGHT, w), Vector3(.10, hal.y - .30 + .16 * aus, hal.z - .36 - .1 * aus)); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.8, -1, .2)); _greif("Left", tr, Vector3(0, -.22, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.8, -1, .2))
+	var tr := Transform3D(Basis(Vector3.UP, .35) * Basis(Vector3.RIGHT, w), Vector3(.10, hal.y - .30 + .16 * aus, hal.z - .36 - .1 * aus)); tr = _ziehen(tr); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.8, -1, .2)); _greif("Left", tr, Vector3(0, -.22, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.8, -1, .2))
 func _haengen() -> void:
 	waffe.visible = w_art != ""; waffe.transform = Transform3D(Basis(Vector3.BACK, 1.15) * Basis(Vector3.UP, PI * .5), gp[BI.Spine2] + Vector3(.02, -.12, .44)); _ruhe()
 	for s: float in [-1.0, 1.0]: var S := "Left" if s < 0 else "Right"; var z := Vector3(s * .33, gp[BI.Neck].y + .24, -.12); ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], z, Vector3(s, -.7, .2)); _hand(S, Vector3(0, .25, -1).normalized(), Vector3(s, 0, 0))
