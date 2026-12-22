@@ -17,7 +17,7 @@ func _stil(b: Control, c: Color, rand := Color(1, 1, 1, .16)) -> void:
 		if z == "pressed": s.bg_color = c.darkened(.2)
 		s.border_color = rand; s.set_border_width_all(1)
 		if z == "focus": s.draw_center = false; s.border_color = Color(1, .78, .30) if G.pad else Color(0, 0, 0, 0); s.set_border_width_all(3)
-		 s.set_corner_radius_all(3); s.content_margin_left = 16; s.content_margin_right = 16; s.content_margin_top = 9; s.content_margin_bottom = 9; b.add_theme_stylebox_override(z, s)
+		s.set_corner_radius_all(3); s.content_margin_left = 16; s.content_margin_right = 16; s.content_margin_top = 9; s.content_margin_bottom = 9; b.add_theme_stylebox_override(z, s)
 func _kn(t: String, f: Callable, c := Color(.10, .11, .11, .72)) -> Button: var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_ALL; b.custom_minimum_size.y = 50; b.add_theme_font_size_override("font_size", 19); _stil(b, c); b.pressed.connect(f); return b
 func _lb(t: String, g: int, c := Color(.92, .93, .91)) -> Label: var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", g); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; return l
 func _lobby_bauen() -> void:

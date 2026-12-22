@@ -44,4 +44,4 @@ func sichern() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("a", "qual", qual); cf.set_value("a", "empf", empf); cf.set_value("a", "name", name_ich); cf.set_value("a", "edit_auto", edit_auto); cf.set_value("a", "padx", padx)
 	for k: String in adm: cf.set_value("adm", k, adm[k])
-	 cf.save("user://einstellungen.cfg")
+	cf.save("user://einstellungen.cfg")
