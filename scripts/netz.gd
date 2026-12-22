@@ -22,7 +22,7 @@ func _da(i: int) -> void:
 func _weg(i: int) -> void:
 	alt.append(fern.get(i)); namen.erase(i); kits.erase(i); fern.erase(i)
 	for q: String in von.keys(): if von[q] == i: von.erase(q)
-	if not host and i == 1: verlassen(); getrennt.emit("Der Gastgeber hat das Spiel verlassen.")
+	if not host and i == 1: verlassen(true); getrennt.emit("Der Gastgeber hat das Spiel verlassen.")
 	elif host: _namen_senden(); getrennt.emit("")
 	if spiel: spiel.spieler_weg(i)
 func _ws(id: String) -> void: ws = WebSocketPeer.new(); offen = false; var e := ws.connect_to_url("wss://0.peerjs.com/peerjs?key=peerjs&id=%s&token=%s&version=1.5.4" % [id, _zuf(10).to_lower()]); if e != OK: status.emit("Keine Internetverbindung")
@@ -33,14 +33,14 @@ func hosten(c := "") -> void:
 	verlassen(); host = true; an = true; code = c if c != "" else _zuf(5); mp = WebRTCMultiplayerPeer.new(); mp.create_server(); multiplayer.multiplayer_peer = mp; namen = {1: G.name_ich}; kits = {1: Profil.kit()}; naechste = 2; _ws(PRE + code.to_lower()); status.emit("Raum wird geöffnet …"); liste.emit()
 func beitreten(c: String) -> void:
 	verlassen(); host = false; an = true; ich_da = false; code = c.strip_edges().to_upper(); zeit = 25.0; _ws(PRE + "g-" + _zuf(12).to_lower()); status.emit("Suche Raum %s …" % code)
-func verlassen() -> void:
+func verlassen(tot := false) -> void: # tot: die Gegenseite ist schon weg. Im Browser dann nichts mehr schließen, sonst ruft er ins Leere und das Spiel bleibt stehen
+	var still := tot and OS.has_feature("web")
 	if ws: ws.close()
 	ws = null; an = false; host = false; namen = {}; von = {}; ich_da = false
-	for k: int in fern: (fern[k] as WebRTCPeerConnection).close()
+	if not still: for k: int in fern: (fern[k] as WebRTCPeerConnection).close()
 	if fern.size() or mp: alt.append([fern.values(), mp]) # Browser: Rückrufe laufen kurz nach, Objekte nicht sofort freigeben
 	fern = {}
-	if mp: mp.close()
-	mp = null; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	var m := mp; mp = null; multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); if m and not still: m.close()
 func _senden(typ: String, an_: String, p: Dictionary) -> void: if ws and offen: ws.send_text(JSON.stringify({"type": typ, "dst": an_, "payload": p}))
 func _process(dt: float) -> void:
 	if ws == null: return

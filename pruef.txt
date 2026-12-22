@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=330; ARGS="--test=eingabe --qual=0"; BILDER="--qual=0 --fein=1 --nur=f_kopter0,f_kopter"; BILDTEST=karte6
+KOPFLOS=1; ZEIT=100; ARGS="--test=leer --qual=0"

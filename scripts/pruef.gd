@@ -25,6 +25,8 @@ func _lauf(was: String) -> void:
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")
+	if OS.has_feature("web") and was == "gast": # läuft das Spiel weiter, wenn der Gastgeber geht?
+		for i in 14: await m.get_tree().create_timer(5).timeout; print("WEITER ", i, " Bild ", Engine.get_frames_drawn(), " im Raum=", Netz.aktiv())
 	if not OS.has_feature("web"): m.get_tree().quit()
 func bilder() -> void:
 	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
@@ -308,7 +310,7 @@ func netz(was: String) -> void:
 	print(was, " FAHRT danach Fahrer=", fq.fahrer(), " modus=", s.akt[1].modus)
 	for id: int in s.akt: if not s.akt[id].bot: print(was, " sieht ", s.akt[id].anzeige, " bei ", s.akt[id].global_position.snapped(Vector3.ONE * .1), " hp=", s.akt[id].hp)
 	print(was, " teile=", s.bau.teile.keys(), " lebend=", s.lebend, " akteure=", s.akt.size()); if DisplayServer.get_name() != "headless": await bild("netz_" + was)
-	await m.get_tree().create_timer(3 if was == "gast" else 1).timeout
+	await m.get_tree().create_timer(3 if was == "gast" else (30 if float(G.args.get("geduld", "60")) > 100 else 1)).timeout
 
 func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
 	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(320, 300); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
