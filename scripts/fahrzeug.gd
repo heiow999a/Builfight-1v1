@@ -105,7 +105,7 @@ func _kopter(dt: float) -> void:
 	else:
 		velocity.y = maxf(v.y - 9.8 * (1.15 - dreh * .6) * dt, -9.0 if dreh > .2 else -26.0); if am_grund: velocity.x *= 1 - minf(1, dt * 5); velocity.z *= 1 - minf(1, dt * 5); velocity.y = maxf(velocity.y, -1.0)
 	var ab := b.inverse() * a_v; var vb := b.inverse() * velocity; var nick := clampf(vb.z * .011 + ab.z * .022, -.42, .42); var ro := clampf(-vb.x * .014 - ab.x * .022 + gier_v * Vector2(vb.x, vb.z).length() * .012, -.45, .45); if am_grund: nick = 0; ro = 0
-	var zb := b * Basis(Vector3.RIGHT, nick) * Basis(Vector3.BACK, ro); hoch = hoch.slerp(zb.y, minf(1, dt * 3.4)).normalized(); var vo := b * Vector3.FORWARD; var x := vo.cross(hoch).normalized(); global_basis = Basis(global_basis.get_rotation_quaternion().slerp(Basis(x, hoch, x.cross(hoch)).orthonormalized().get_rotation_quaternion(), minf(1, dt * 9)).normalized()); move_and_slide(); _rand()
+	var zb := b * Basis(Vector3.RIGHT, nick) * Basis(Vector3.BACK, ro); hoch = hoch.lerp(zb.y, minf(1, dt * 3.4)).normalized(); var vo := b * Vector3.FORWARD; var x := vo.cross(hoch).normalized(); global_basis = Basis(global_basis.get_rotation_quaternion().slerp(Basis(x, hoch, x.cross(hoch)).orthonormalized().get_rotation_quaternion(), minf(1, dt * 9)).normalized()); move_and_slide(); _rand()
 	if dreh > .8 and hoehe() < 7 and Engine.get_physics_frames() % 9 == 0: var w := randf() * TAU; var l := randf_range(2.5, 6.0); var p := global_position + Vector3(cos(w) * l, 0, sin(w) * l); p.y = sp.welt.hoch(p.x, p.z) + .1; sp.staub(p, 1.1)
 func _anprall(vor: Vector3) -> void: # Zusammenstoß: Schaden am Hindernis, am Fahrzeug und an Gegnern
 	for i in get_slide_collision_count():
