@@ -118,6 +118,7 @@ func netz_tat(von: int, a: Array) -> void:
 				tat_alle(["hp", von, x.hp, x.sch])
 		"hp": if akt.has(a[1]): var x: Akteur = akt[a[1]]; var v := x.hp + x.sch; x.hp = a[2]; x.sch = a[3]; if x == ich and v > x.hp + x.sch + .5 and a.size() > 4: hud.getroffen(a[4])
 		"tot": _tot(a[1], a[2], a[3])
+		"abbruch": if von == 1 and Netz.ich() != 1 and not fertig: get_tree().current_scene.call_deferred("_raus")
 		"ende": _ende(a[1])
 		"runde": runde = a[1]; siege = a[2]; _duell_runde()
 		"zone": von_z = a[1]; von_r = a[2]; ziel_z = a[3]; ziel_r = a[4]; phase = a[5]; pt = a[6]; zieht = a[7]
@@ -367,7 +368,7 @@ func _physics_process(dt: float) -> void:
 				if s != 0: tat_alle(["ende", s])
 				else: runde += 1; tat_alle(["runde", runde, siege])
 	_sturm(dt); send_t += dt
-	if Netz.aktiv() and send_t > .066: send_t = 0; _lage_senden(); if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
+	if Netz.sendbar() and send_t > .066: send_t = 0; _lage_senden(); if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
 func _process(dt: float) -> void:
 	if ich == null: return
 	ld_takt += 1; blitz.light_energy = maxf(0, blitz.light_energy - dt * 60)
@@ -380,7 +381,7 @@ func kamera(dt: float) -> void:
 	var a := ich; if not ich.lebt: if zuschau == null or not is_instance_valid(zuschau) or not zuschau.lebt: for id: int in akt: if akt[id].team == ich.team and akt[id].lebt: zuschau = akt[id]
 	if not ich.lebt and zuschau and is_instance_valid(zuschau): a = zuschau
 	var luft := a.modus != "boden"; var z := ich.zielen and not baut and ich.waffe != "hacke" and not luft; var pra := z and ich.waffe == "praezision"; var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, ich.neig); var pi := a.kopf() + Vector3(0, .06, 0); kpos = Vector3(pi.x, lerpf(kpos.y, pi.y, minf(1, dt * 16)), pi.z) if absf(kpos.y - pi.y) < 3 else pi
-	var ab := Vector3(.60, .10, 2.25); if z: ab = Vector3(.50, .06, 1.25)
+	var ab := Vector3(.60, .10, 2.25); if z: ab = Vector3(.74, .20, 1.55)
 	if baut: ab = Vector3(.72, .42, 3.1)
 	if luft: ab = Vector3(0, 1.7, 7.4)
 	if pra: ab = Vector3(.0, .0, -.35)

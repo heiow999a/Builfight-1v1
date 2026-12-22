@@ -46,9 +46,10 @@ func beginnen(m: String, s: int) -> void:
 	if spiel: spiel.queue_free(); spiel = null
 	lobby.visible = false; puppe.visible = false; spiel = Spiel.new(welt, hud, kam, env, ton); add_child(spiel); Netz.spiel = spiel; spiel.beginnen(m, s)
 	if not G.touch and not G.args.has("test"): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if G.touch and OS.has_feature("web"): JavaScriptBridge.eval("try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch(e){}")
+	if G.touch and OS.has_feature("web") and not G.args.has("test") and JavaScriptBridge.eval("!!document.fullscreenEnabled", true): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 func _raus() -> void:
 	Netz.spiel = null
+	if Netz.an and Netz.host and Netz.sendbar(): Netz.alle(["abbruch"])
 	if spiel: spiel.queue_free(); spiel = null
 	hud.visible = false; hud.sp = null; lobby.visible = true; puppe.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; env.fog_density = .0014; _liste()
 func _process(dt: float) -> void:

@@ -1,1 +1,1 @@
-ZEIT=900; ARGS="--test=bilder --qual=1 --touch=1 --nur=lobby,dorf,werk2,flug,wald,zielen,figur"
+KOPFLOS=1; ZEIT=700; ARGS="--test=spiel --qual=1 --touch=1 --dauer=420"
