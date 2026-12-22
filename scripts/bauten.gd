@@ -90,7 +90,7 @@ func loese(t: String, p: Vector3, gier: float, neig: float, D := Vector3.ZERO, w
 			if auf.size() and way < 0: dazu.call(C + a, auf.y); dazu.call(C + a, auf.y - 6); return
 			if auf.size(): dazu.call(C + a, S0); dazu.call(C, auf.y + 6, t != "r"); dazu.call(C + a, auf.y); return
 			var zu := _wand_an(C, a, S0); if weit and zu: dazu.call(C, S0) # Wand direkt davor: in die eigene Zelle bauen
-			var pl := _platz("r", A.x, A.y, S0); var ist_r := pl != "" and teile.has(pl) and teile[pl].typ == "r" and not zu
+			var pl := _platz("r", A.x, A.y, S0); var ist_r: bool = pl != "" and teile.has(pl) and teile[pl].typ == "r" and not zu
 			if t == "r":
 				dazu.call(A, S0)
 				if ist_r: dazu.call(A + HOCH[teile[pl].r], S0 + 6)
@@ -205,7 +205,7 @@ func entfernen(k: String) -> void:
 	if fest.lebt(k):
 		var s: Dictionary = fest.st[k]; weg.emit(s.p, s.art, (s.gr as Vector3).clamp(Vector3.ONE * .4, Vector3.ONE * 5)); fest.brich(k); return
 	if not teile.has(k): return
-	var t: Dictionary = teile[k]; var n: Node3D = t.node; weg.emit(n.global_position + Vector3(0, 1.9 if t.typ != "b" else 0.0, 0), t.art, n.global_basis.abs() * Vector3(4.6, 3.4 if t.typ != "b" else .2, .3 if t.typ == "w" else 4.6)); _aus(k); n.collision_layer = 0; n.queue_free(); teile.erase(k)
+	var t: Dictionary = teile[k]; var n: Node3D = t.node; weg.emit(n.global_position + Vector3(0, 1.9 if t.typ != "b" else 0.0, 0), t.art, (n.global_basis * Vector3(4.6, 3.4 if t.typ != "b" else .2, .3 if t.typ == "w" else 4.6)).abs()); _aus(k); n.collision_layer = 0; n.queue_free(); teile.erase(k)
 func _nachbarn(k: String) -> Dictionary:
 	var a := {}; var l: Array = []
 	if teile.has(k): var t: Dictionary = teile[k]; l = kanten(t.typ, t.i, t.j, t.y, t.r)
