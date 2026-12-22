@@ -66,7 +66,7 @@ func _lobby_pad(dt: float) -> void: # Controller in der Lobby: Fokus sichtbar ma
 	if g.k[9] and not lp: _start()
 	lp = g.k[9]
 func _raus() -> void:
-	Netz.spiel = null; Engine.time_scale = 1.0; ton.tanz(""); ton.motor(0); ton.wind(0)
+	kam.h_offset = 0; Netz.spiel = null; Engine.time_scale = 1.0; ton.tanz(""); ton.motor(0); ton.wind(0)
 	if Netz.an and Netz.host and Netz.sendbar(): Netz.alle(["abbruch"])
 	if spiel: spiel.queue_free(); spiel = null
 	hud.visible = false; hud.sp = null; lobby.visible = true; puppe.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; env.fog_density = .0014; lobby.zeige("spiel")

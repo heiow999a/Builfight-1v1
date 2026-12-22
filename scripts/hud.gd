@@ -46,7 +46,7 @@ func _layout() -> void:
 	pl = plaetze(g, S); var r := g.x; var u := g.y; var k := {}; var a := sp.ich; var luft := a.modus != "boden"; var P := func(x: float, y: float, rad: float) -> Array: return [Vector2(x, y), rad]
 	k["pause"] = P.call(r - 44 * S, 42 * S, 24 * S); k["karte"] = P.call(112 * S, 110 * S, 92 * S)
 	if not ende_.is_empty():
-		knoepfe = {}; if ende_.t > (2.2 if ende_.sieg else .7): knoepfe["ende"] = P.call(r * .5 + (170 * S if ende_.tot else 0.0), u * .86, 34 * S); if ende_.tot: knoepfe["zusehen"] = P.call(r * .5 - 170 * S, u * .86, 34 * S)
+		knoepfe = {}; if ende_.t > (2.2 if ende_.sieg else .7): knoepfe["ende"] = P.call(r * .5 + (170 * S if ende_.tot else (minf(330 * S, r * .5 - 296 * S) if ende_.sieg else 0.0)), u * .86, 34 * S); if ende_.tot: knoepfe["zusehen"] = P.call(r * .5 - 170 * S, u * .86, 34 * S)
 		return
 	if zuschau_ and not pausiert: knoepfe = {"ende": P.call(r * .5, u - 46 * S, 30 * S), "karte": k["karte"]}; return
 	if tanzwahl:
@@ -355,6 +355,7 @@ func _process(dt: float) -> void:
 	queue_redraw()
 # ---------- Zeichnen
 func _karte_da() -> bool: return ende_.is_empty() and not (sp.auftakt and sp.auftakt.phase == "einstieg")
+func verlauf(r: Rect2, o: Color, u: Color) -> void: draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([o, o, u, u]))
 func gross(p: Vector2, t: String, g: float, c: Color, rand := Color(.05, .05, .06, .9)) -> void: # Titelschrift, mittig
 	var gi := int(g * S); var w := tf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi).x; draw_string_outline(tf, p - Vector2(w * .5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, int(g * .16 * S), rand); draw_string(tf, p - Vector2(w * .5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, c)
 func txt(p: Vector2, t: String, g: float, c := HELL, al := 0, b := 0.0) -> void:
@@ -470,7 +471,7 @@ static func _feder(x: float) -> float: x = clampf(x, 0, 1); return 1 + 2.7 * pow
 func _abspann(g: Vector2, M: Vector2, u: float) -> void: # Ende einer Runde
 	var t: float = ende_.t; var gold := Color(1, .78, .24); var W := HELL; var voll := Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, u)); var lohn: Dictionary = ende_.lohn; var y0 := u * .30
 	if ende_.sieg:
-		for i in 14: draw_rect(Rect2(voll.position.x, u - (i + 1) * u * .035, voll.size.x, u * .035 + 1), Color(.02, .03, .05, .74 * (1 - i / 14.0) * clampf(t, 0, 1)))
+		verlauf(Rect2(voll.position.x, u * .5, voll.size.x, u * .5), Color(.02, .03, .05, 0), Color(.02, .03, .05, .8 * clampf(t, 0, 1)))
 		if t < .5: draw_rect(voll, Color(1, .95, .8, (.5 - t) * 1.5))
 		var al := clampf((t - .35) * 1.4, 0, 1); var o := Vector2(M.x, y0 - 24 * S) # drehende Strahlen hinter der Schrift
 		for i in 18: var w := TAU * i / 18 + t * .16; var l := (330 + 60 * sin(i * 2.4)) * S * al; draw_colored_polygon(PackedVector2Array([o, o + Vector2.from_angle(w - .07) * l, o + Vector2.from_angle(w + .07) * l]), Color(1, .80, .30, .10 * al))
@@ -482,7 +483,8 @@ func _abspann(g: Vector2, M: Vector2, u: float) -> void: # Ende einer Runde
 	else:
 		draw_rect(voll, Color(.03, .04, .05, .66 * clampf(t * 2, 0, 1))); var f1 := _feder(t / .5); draw_set_transform(Vector2(M.x, y0), 0, Vector2.ONE * lerpf(.6, 1, f1)); gross(Vector2.ZERO, ("PLATZ %d" % ende_.platz) if sp.modus == "br" else "NIEDERLAGE", 66, W); draw_set_transform(Vector2.ZERO); if sp.modus == "br": txt(Vector2(M.x, y0 + 40 * S), "Dein Team ist noch dabei" if ende_.tot and _team_lebt() else "Ausgeschieden", 18, MATT, 1)
 	var a0 := 1.6 if ende_.sieg else .4; if t < a0: return
-	var f2 := clampf((t - a0) / 1.1, 0, 1); f2 = 1 - pow(1 - f2, 3); var oy := u * .52 # drei Zahlen zählen hoch
+	var f2 := clampf((t - a0) / 1.1, 0, 1); f2 = 1 - pow(1 - f2, 3); if ende_.sieg: M.x += minf(330 * S, M.x - 296 * S)
+	var oy := u * .54 # drei Zahlen zählen hoch
 	var za := [["Abschüsse", int(ende_.ab), HELL], ["Erfahrung", int(lohn.get("xp", 0)), Color(.50, .80, 1)], ["Royals", int(lohn.get("royals", 0)), gold]]
 	for i in 3:
 		var c := Vector2(M.x + (i - 1) * 190 * S, oy); draw_rect(Rect2(c - Vector2(86, 46) * S, Vector2(172, 98) * S), Color(.05, .07, .09, .72)); draw_rect(Rect2(c + Vector2(-86, 49) * S, Vector2(172, 3) * S), za[i][2]); gross(c + Vector2(14 if i == 2 else 0, 12) * S, ("+" if i else "") + str(roundi(za[i][1] * f2)), 40, za[i][2]); txt(c + Vector2(0, 38) * S, za[i][0], 14, MATT, 1); if i == 2: draw_texture_rect(Katalog.lade("res://bilder/royal.png"), Rect2(c + Vector2(-78, -26) * S, Vector2(38, 38) * S), false)
@@ -532,11 +534,11 @@ func _slots(a: Akteur) -> void:
 	for i in 6:
 		var c: Vector2 = knoepfe["s%d" % i][0]; var h := (Vector2(28, 28) if i == 0 else Vector2(39, 33)) * S; var x: Dictionary = {art = "hacke"} if i == 0 else a.slots[i - 1]; var an := a.platz == i and not sp.baut; if an: c.y -= 6 * S
 		var rc := Rect2(c - h, h * 2); var art: String = x.get("art", ""); var fa := Color(.55, .60, .63); if Waffen.ist_waffe(art): fa = Waffen.STUFE[x.st][1]
-		draw_rect(rc, Color(.05, .07, .08, .55)); if art != "" and i: for q in 6: draw_rect(Rect2(rc.position + Vector2(0, rc.size.y * q / 6), Vector2(rc.size.x, rc.size.y / 6 + 1)), Color(fa, (.10 + q * .11) * (1.0 if Waffen.ist_waffe(art) else .35)))
+		draw_rect(rc, Color(.05, .07, .08, .55)); if art != "" and i: verlauf(rc, Color(fa, .22 if Waffen.ist_waffe(art) else .08), Color(fa, .82 if Waffen.ist_waffe(art) else .25))
 		if art == "hacke":
 			var hb := Katalog.bild("hacke", a.sol.hacke_id)
 			if hb: draw_texture_rect(hb, Rect2(c - Vector2(21, 27) * S, Vector2(42, 54) * S), false)
-		elif Waffen.ist_waffe(art): var wb: Texture2D = Katalog.lade("res://bilder/w_%s.png" % art); draw_texture_rect(wb, Rect2(c + Vector2(-37, -25) * S, Vector2(74, 31) * S), false); txt(c + Vector2(35, 27) * S, str(x.mag), 17, HELL, 2); txt(c + Vector2(-35, 27) * S, str(a.vorrat[Waffen.W[art].mun]), 11, Color(HELL, .8))
+		elif Waffen.ist_waffe(art): var wb: Texture2D = Katalog.lade("res://bilder/w_%s.png" % art); draw_texture_rect(wb, Rect2(c + Vector2(-41, -29) * S, Vector2(82, 34) * S), false); txt(c + Vector2(35, 27) * S, str(x.mag), 17, HELL, 2); txt(c + Vector2(-35, 27) * S, str(a.vorrat[Waffen.W[art].mun]), 11, Color(HELL, .8))
 		elif art != "": _ding(art, c + Vector2(0, -5) * S); txt(c + Vector2(35, 27) * S, str(x.n), 17, HELL, 2)
 		draw_rect(rc, HELL if an else Color(1, 1, 1, .20), false, (2.6 if an else 1.2) * S)
 		if not G.touch and not G.pad: txt(rc.position + Vector2(5, 14) * S, str(i + 1), 11, MATT)
@@ -587,6 +589,7 @@ func _mann(c: Vector2, p: Array, g := 1.0) -> void: # Strichfigur mit Volumen: [
 		for x: Vector2 in p[i]: v.append(c + x * S * g)
 		draw_polyline(v, HELL, 4 * S * g, true)
 func _touch(a: Akteur) -> void:
+	if pl.is_empty(): return
 	var o := stick_0 if stick_an else pl.stick[0] as Vector2; draw_circle(o, 74 * S, Color(.10, .11, .11, .22)); draw_arc(o, 74 * S, 0, TAU, 60, Color(1, 1, 1, .38), 1.5 * S, true); var d := (stick_p - stick_0).limit_length(62 * S) if stick_an else Vector2.ZERO; draw_circle(o + d, 30 * S, Color(.86, .88, .86, .38)); draw_arc(o + d, 30 * S, 0, TAU, 40, Color(1, 1, 1, .5), 1.3 * S, true)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: var n := q.orthogonal(); draw_polyline(PackedVector2Array([o + q * 56 * S + n * 6 * S, o + q * 62 * S, o + q * 56 * S - n * 6 * S]), Color(1, 1, 1, .5), 1.8 * S, true)
 	for n: String in knoepfe:

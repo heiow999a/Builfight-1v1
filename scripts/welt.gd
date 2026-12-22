@@ -79,7 +79,7 @@ func gelaende() -> void:
 			var a := Vector2(q[k][0], q[k][1]); var b := Vector2(q[k + 1][0], q[k + 1][1]); var br: float = s[1] * .5 + 3.0
 			for x in range(maxi(0, int(minf(a.x, b.x) - br + 512)), mini(1023, int(maxf(a.x, b.x) + br + 512)) + 1):
 				for y in range(maxi(0, int(minf(a.y, b.y) - br + 512)), mini(1023, int(maxf(a.y, b.y) + br + 512)) + 1):
-					var p := Vector2(x - 383.5, y - 383.5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
+					var p := Vector2(x - 511.5, y - 511.5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
 					if f > 0 or d < 2.5:
 						var c := karte.get_pixel(x, y)
 						if s[0] == 0: c.r = maxf(c.r, f); c.g = maxf(c.g, clampf(1.0 - d / 3.0, 0, .8))
