@@ -1,0 +1,87 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+WARNING: Image format ASTC_4x4_HDR not supported by hardware, converting to RGBAHalf.
+   at: _get_gl_image_and_format (drivers/gles3/storage/texture_storage.cpp:897)
+  LADEZEIT Gelände 738 ms
+  LADEZEIT Geländenetz 801 ms
+  BAUARTEN 57 für 150 Häuser
+  LADEZEIT Häuser 6263 ms
+  LADEZEIT Straßen, Städte, Flüsse 233 ms
+  LADEZEIT Wald 720 ms
+  LADEZEIT Requisiten 224 ms
+  LADEZEIT Gras 40 ms
+Welt fertig nach 9036 ms
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+Netz: Suche Raum UCNNE …
+  WS< {"type":"OPEN"}
+  WS< {"dst":"sturmfront-g2-g-vzyndbpwday9","payload":{"connectionId":"dc_w4qkqxke5h","sdp":{"sdp":"v=0\r\no=rtc 3274240815 0 
+Netz: Raum gefunden, verbinde …
+  WS< {"dst":"sturmfront-g2-g-vzyndbpwday9","payload":{"candidate":{"candidate":"candidate:1 1 UDP 2114977791 10.1.0.205 45835
+  WS< {"dst":"sturmfront-g2-g-vzyndbpwday9","payload":{"candidate":{"candidate":"candidate:2 1 UDP 1678769919 20.171.71.229 11
+Netz: Verbunden
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+gast namen={ 1: "Anna", 997463516: "Ben" } nach 2.0 s
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+gast FAHRT Quad bei (-23.7, 0.0, -34.2) Fahrer=1 Tempo 11.9 Mitspieler sitzt=true
+gast FAHRT danach Fahrer=1 modus=fahr
+gast sieht Anna bei (-21.2, 0.1, -23.7) hp=100.0
+gast sieht Ben bei (-4.5, -0.8, 1825.0) hp=49.0
+gast teile=["w,0,356,0,0"] lebend=42 akteure=2
+BILD netz_gast t=101 s 105948 Dreiecke 383 Aufrufe
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+PRUEFUNG FERTIG
+WEITER 0 Bild 375 im Raum=true
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 1 Bild 413 im Raum=true
+WEITER 2 Bild 451 im Raum=true
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 3 Bild 489 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 4 Bild 527 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 5 Bild 565 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 6 Bild 603 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 7 Bild 641 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 8 Bild 679 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 9 Bild 717 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+Speicher MB 26.171228
+CHROME WEG
