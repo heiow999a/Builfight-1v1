@@ -10,7 +10,7 @@ var karte: Image
 var beute: Array = []        # [Ort, Haus?]
 var kisten: Array = []
 var baum_ort := {}           # Zelle -> Array[Vector3] (zum Abbauen und für Bots)
-var koll: StaticBody3D
+var koll: StaticBody3D; var koll2: StaticBody3D
 var gras_ref: Node3D
 var _gras := {}; var _gras_n: Array = []
 var _rq := {}                # Requisiten: Name -> {Kachel -> [[Transform, Licht]]}
@@ -25,7 +25,7 @@ const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West,
 	["dorfhaus", -31, 15, 1], ["lager", -25, 16, 3], ["schuppen", -30, 21, 0], ["kate", -31, 24, 1], ["halle", -25, 23, 3], ["backstein", 34, 26, 0], ["kate", 29, 30, 1], ["schuppen", 38, 31, 0], ["blechhaus", 34, 32, 0], ["dorfhaus", -36, -30, 2], ["kate", -31, -26, 3], ["schuppen", -37, -25, 0]]
 func _ready() -> void:
 	nk.seed = 7; nk.frequency = .006; nk.fractal_octaves = 4
-func _exit_tree() -> void: if koll: PhysicsServer3D.body_clear_shapes(koll.get_rid())
+func _exit_tree() -> void: if koll2: PhysicsServer3D.body_clear_shapes(koll2.get_rid())
 func hoch(x: float, z: float) -> float:
 	var a := (x + GR * .5) / ZE; var b := (z + GR * .5) / ZE; var i := clampi(floori(a), 0, N - 2); var j := clampi(floori(b), 0, N - 2); var u := clampf(a - i, 0, 1); var v := clampf(b - j, 0, 1); var k := j * N + i
 	var p := hoehe[k]; var q := hoehe[k + 1]; var r := hoehe[k + N]; var s := hoehe[k + N + 1]
@@ -100,9 +100,9 @@ func req(n: String, tr: Transform3D, l := 1.0) -> void:
 	var k := Vector2i(floori(tr.origin.x / 48.0), floori(tr.origin.z / 48.0))
 	if not _rq[n].has(k): _rq[n][k] = []
 	_rq[n][k].append([tr, l])
-func stell(n: String, x: float, z: float, w := 0.0, dy := 0.0, k := 1.0, l := 1.0) -> void: req(n, Transform3D(Basis(Vector3.UP, w) * k, Vector3(x, hoch(x, z) + dy, z)), l)
+func stell(n: String, x: float, z: float, w := 0.0, dy := 0.0, k := 1.0, l := 1.0) -> void: if not bei_haus(x, z, .2): req(n, Transform3D(Basis(Vector3.UP, w) * k, Vector3(x, hoch(x, z) + dy, z)), l)
 func bauen(fortschritt: Callable) -> void:
-	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); koll = StaticBody3D.new(); add_child(koll); var i := 0
+	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); koll = StaticBody3D.new(); add_child(koll); koll2 = StaticBody3D.new(); add_child(koll2); var i := 0
 	for h: Array in HS:
 		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / HS.size(), "Häuser")
 		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]
@@ -126,7 +126,7 @@ func _strassenrand() -> void:
 		for k in r.randi_range(2, 4): stell(["barrel_03", "Barrel_01", "barrel_03"][k % 3], a[0] + r.randf_range(-.9, .9), a[1] + k * .75, r.randf() * TAU)
 	for a: Array in [[12.0, 6.6, 0.0], [-30.0, -6.6, 0.1], [127.0, -110.0, 1.57], [46.0, -4.5, .1], [-128.0, 70.0, 1.4], [139.0, -90.0, 1.5]]: _sandwall(a[0], a[1], a[2], r)
 	for a: Array in [[24.5, -8.0], [-16.0, 8.4], [140.8, -108.0], [126.5, -131.0], [-60.0, -9.5], [52.0, 8.0]]: stell("wooden_crate_02", a[0], a[1], r.randf()); stell("wooden_military_crate", a[0] + 1.1, a[1] + .3, r.randf() * .5); stell("wooden_crate_02", a[0] + .1, a[1], r.randf(), .465)
-	for a: Array in [[-36.0, 9.0, .3], [60.0, 14.0, 1.4], [112.0, -106.0, 1.6], [-124.0, 118.0, 2.0]]: stell("covered_car", a[0], a[1], a[2])
+	for a: Array in [[-33.0, 7.6, 1.4], [66.5, 12.0, 1.4], [112.0, -106.0, 1.6], [-124.0, 118.0, 2.0]]: stell("covered_car", a[0], a[1], a[2])
 	for k in 26: var o: Array = ORTE[r.randi() % 3]; var x: float = r.randf_range(-1, 1) * o[3] * .9 + o[1]; var z: float = r.randf_range(-1, 1) * o[4] * .9 + o[2]; if not bei_haus(x, z, 1) and strasse(x, z) > 1: stell("old_tyre", x, z, r.randf() * 6, .02); if k % 3 == 0: stell("utility_box_01", x + 1.4, z, 0)
 	# Strommasten mit Leitung
 	var b := Bauer.new(); b.ton = Color(1, 1, 1)
@@ -198,7 +198,7 @@ func _wald() -> void:
 		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 40.0), art, floori(z / 40.0)); if not ka.has(key): ka[key] = []
 		(ka[key] as Array).append(tr)
 		if art < 100 and absf(x) < 290 and absf(z) < 290: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
-		if art < 100 and absf(x) < 290 and absf(z) < 290: baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; _formen.append(s); ps.body_add_shape(koll.get_rid(), s.get_rid(), Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z)))
+		if art < 100 and absf(x) < 290 and absf(z) < 290: baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; _formen.append(s); ps.body_add_shape(koll2.get_rid(), s.get_rid(), Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z)))
 	var st := 5.4 if G.qual > 0 else 6.6; var n := int(GR / st)
 	for j in n:
 		for i in n:
@@ -247,7 +247,7 @@ func _requisiten_netze() -> void:
 			for e: Array in li: tr.append(e[0]); l.append(clampf(e[1], .12, 1.0))
 			_mm(m, tr, Vector3((k.x + .5) * 48, 0, (k.y + .5) * 48), 0, ([70.0, 110.0, 160.0] if gross else [38.0, 55.0, 80.0])[G.qual], gross, true, l)
 			if fest.has(n):
-				for t: Transform3D in tr: var s := BoxShape3D.new(); s.size = bb.size * t.basis.get_scale().x * .94; _formen.append(s); PhysicsServer3D.body_add_shape(koll.get_rid(), s.get_rid(), Transform3D(t.basis.orthonormalized(), t * bb.get_center()))
+				for t: Transform3D in tr: var s := BoxShape3D.new(); s.size = bb.size * t.basis.get_scale().x * .94; _formen.append(s); PhysicsServer3D.body_add_shape(koll2.get_rid(), s.get_rid(), Transform3D(t.basis.orthonormalized(), t * bb.get_center()))
 # --- Gras folgt der Kamera in Kacheln
 const GK := 12.0
 func _kraut_vorbereiten() -> void:

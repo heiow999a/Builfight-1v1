@@ -1,0 +1,28 @@
+name: Probelauf
+on:
+  push:
+    branches: [godot]
+    paths: ['.github/workflows/probe.yml']
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: |
+          mkdir out && cd out; cat > /tmp/w.mjs <<'J'
+          const z = () => Math.random().toString(36).slice(2, 12), k = z().slice(0, 5), H = 'sturmfront-g1-' + k, w = ms => new Promise(r => setTimeout(r, ms));
+          const auf = (id, n) => new Promise(r => { const s = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=${id}&token=${z()}&version=1.5.4`); s.onmessage = e => { const t = typeof e.data === 'string' ? e.data : 'binär'; console.log(n, '<', t.slice(0, 200)); if (t.includes('OPEN')) r(s); }; s.onclose = e => console.log(n, 'zu', e.code, e.reason); s.onerror = e => console.log(n, 'fehler'); });
+          const G = 'sturmfront-g1-g-' + z(), a = await auf(H, 'host'), b = await auf(G, 'gast'), sd = (s, o, t) => { console.log('sende', t); s.send(JSON.stringify(o)); };
+          sd(b, { type: 'OFFER', dst: H, payload: { beitritt: 1 } }, 'A schlicht'); await w(1500);
+          sd(b, { type: 'OFFER', dst: H, payload: { sdp: { type: 'offer', sdp: 'v=0' }, type: 'data', connectionId: 'dc_' + z(), label: 'x', reliable: true, serialization: 'binary' } }, 'B wie PeerJS'); await w(1500);
+          sd(b, { type: 'CANDIDATE', dst: H, payload: { candidate: { candidate: 'x', sdpMid: '0', sdpMLineIndex: 0 }, type: 'data', connectionId: 'dc_1' } }, 'C Kandidat'); await w(1500);
+          sd(b, { type: 'OFFER', src: G, dst: H, payload: { beitritt: 1 } }, 'D mit src'); await w(1500);
+          sd(b, { type: 'ANSWER', dst: H, payload: 'text' }, 'E Text'); await w(1500); sd(b, { type: 'OFFER', dst: 'gibtsnicht' + z(), payload: { a: 1 } }, 'F unbekannt'); await w(7000); process.exit();
+          J
+          timeout 60 node /tmp/w.mjs > ws.txt 2>&1
+          git init -q -b godot-out . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Probelauf" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-out
