@@ -15,6 +15,7 @@ func _lauf(was: String) -> void:
 	if was == "bilder": await bilder()
 	elif was == "portraet": await portraet()
 	elif was == "schau": await schau()
+	elif was == "luft": await luft()
 	elif was == "spiel": await spielen()
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
@@ -215,7 +216,7 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 		if pr.auftakt.phase != ph: ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
 		if ph == "flug" and pr.auftakt.fortschritt() > .4 and not pr.auftakt.gesprungen: m.hud._tat("sprung", true)
 		if pr.ich.modus != ph and pr.auftakt.gesprungen and pr.ich.modus != "fall" and ph != "x": print("  Modus ", pr.ich.modus, " t=%.1f y=%.1f über Grund %.1f" % [pr.t, pr.ich.global_position.y, pr.ich.global_position.y - m.welt.hoch(pr.ich.global_position.x, pr.ich.global_position.z)]); ph = pr.ich.modus
-		if ph in ["gleit", "boden"]: ph = pr.auftakt.phase
+		pass
 		if pr.ich.modus == "boden" and pr.auftakt.gesprungen: break
 		await phys(1)
 	print("AUFTAKT fertig ", pr.auftakt.phase, " ", pr.ich.modus, " t=%.1f" % pr.t); var kn := 0; var wn := 0
@@ -311,7 +312,7 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu()
 	if w.call("sieg"):
 		m.beginnen("br", 78); var s: Spiel = m.spiel; s.ich.modus = "boden"; hin(Vector3(18, 0, 2.5), 1.45); await warte(4); s.ich.slots = [{art = "gewehr", st = 4, mag = 24}, {art = "flinte", st = 1, mag = 5}, {art = "smg", st = 2, mag = 30}, {art = "praezision", st = 3, mag = 1}, {art = "verband", n = 3}]; s.waehlen(1, true); var k: Dictionary = s.kisten.values()[0]; for x: Dictionary in s.kisten.values(): if (x.p as Vector3).distance_to(Vector3(20, 0, -10)) < (k.p as Vector3).distance_to(Vector3(20, 0, -10)): k = x
-		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.3 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); await warte(6); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
+		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.2 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); print("KISTE auf=", k.auf); await warte(3); await phys(40); await warte(3); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
 		s.ich.abschuesse = 7; s.lebend = 1; s._ende(1); m.hud.ende_.t = .75; await warte(1); await bild("s_sieg1"); m.hud.ende_.t = 3.4; s.sieg_t = 2.5; await warte(3); await bild("s_sieg2"); m.hud.ende_ = {sieg = false, platz = 12, ab = 3, lohn = s.lohn, t = 2.0, tot = true}; await warte(2); await bild("s_tot"); m._raus()
 
 	if w.call("modus"): await modusbilder()
@@ -332,7 +333,7 @@ func figur(id: String, p: Vector3, g: float, waffe: String, h := "", gl := "") -
 func modusbilder() -> void: # Vorschaubilder der Modi, echte Szenen ohne Anzeige
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; s.set_process(false); s.set_physics_process(false); s.ich.visible = false; m.hud.visible = false; m.set_process(false); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 50; await warte(2); m.get_viewport().scaling_3d_scale = 1.0
 	var a := figur("s07", Vector3(8, 62, 78), PI - .45, "gewehr", "", "g02"); var b := figur("s02", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
-	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(3.6, 61.9, 78)); await warte(20)
+	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(6.9, 62.5, 78)); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_br"); a.queue_free(); b.queue_free(); fl.queue_free()
 	var c := Vector2i(-30, 11); var o := Vector3(c.x * G.T, 0, c.y * G.T); var h0: float = m.welt.hoch(o.x + 5, o.z + 6)
@@ -345,3 +346,18 @@ func modusbilder() -> void: # Vorschaubilder der Modi, echte Szenen ohne Anzeige
 	li.append(["d", [c.x + 1, c.y - 2, 18, 0], "ziegel"]); for z: Array in li: s.bau.setzen(z[0], z[1], z[2])
 	a = figur("s15", o + Vector3(2.5, 6.0, -3.6), .0, "hacke", "h06"); k.position = o + Vector3(-7.0, h0 + 2.6, 13); k.fov = 56; k.look_at(o + Vector3(4.4, h0 + 5.4, -1)); gras(); await warte(20); for i in 6: a._hist = 0; a._takt = 0; a.schritt(.05)
 	await warte(2); await bild("m_bau"); a.queue_free(); m.set_process(true); m._raus()
+
+func luft() -> void: # Filmstreifen der Flughaltungen: Seite, vorn, hinten
+	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.size = Vector2i(300, 300); sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(.45, .58, .72); e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.8, .85, .95); we.environment = e; sv.add_child(we); var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-40, 30, 0); l.light_energy = 1.6; sv.add_child(l); var c := Camera3D.new(); c.fov = 34; sv.add_child(c); c.make_current()
+	var reihen := [["absprung", 0.0, 0.0, .12], ["bauchlage", 0.0, 0.0, 2.0], ["kurve", .9, 0.0, 2.0], ["sturz", 0.0, 1.0, 2.0], ["sturzkurve", -.8, .6, 2.0], ["gleit", 0.0, 0.0, 3.0], ["gleitkurve", .9, 0.0, 1.2], ["gleitsturz", 0.0, 1.0, 2.0]]; var im := Image.create(300 * 3, 300 * reihen.size(), false, Image.FORMAT_RGBA8)
+	for z in reihen.size():
+		var q: Array = reihen[z]; var g: bool = (q[0] as String).begins_with("gleit"); var a := Akteur.new(Color.WHITE, ["s02", "g01", ""]); a.modus = "gleit" if g else "fall"; sv.add_child(a); a.set_physics_process(false); a.waffe = "hacke"; var tt := 0.0; a.neig = -1.2 if q[2] > .9 else (-.8 if q[2] > 0 else -.3)
+		while tt < q[3]: a.velocity = Vector3(-q[1] * 13.0, -8 if g else -30, -14); a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.04, 1.0); tt += .04
+		for k in 3: c.position = [Vector3(6.2, 1.6, 0), Vector3(1.5, 1.2, -6.0), Vector3(0, 2.8, 6.6)][k] * (1.5 if g else .82); c.look_at(Vector3(0, 1.9 if g else 1.0, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, z * 300))
+		a.queue_free(); await warte(1)
+	im.save_webp("%s/luft.webp" % aus)
+	var tr := Truhe.new(); sv.add_child(tr); im = Image.create(1200, 300, false, Image.FORMAT_RGBA8); c.fov = 30
+	for k in 4:
+		if k == 2: tr.auf(); await m.get_tree().create_timer(.7).timeout
+		c.position = [Vector3(1.6, 1.7, 3.4), Vector3(-2.2, 1.5, -3.0), Vector3(1.6, 1.9, 3.4), Vector3(3.6, 1.5, .6)][k]; c.look_at(Vector3(0, .42, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, 0))
+	im.save_webp("%s/truhe.webp" % aus); print("LUFT fertig")

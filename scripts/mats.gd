@@ -38,6 +38,7 @@ static func hol(n: String) -> Material:
 		"metall": m = std("lack", Vector2(.6, .6), Color(.9, .9, .88), .2)
 		"olivlack": m = std("lack", Vector2(.35, .35), Color(.95, 1.0, .70), .05, .6, .55)
 		"dunkel": m = std("lack", Vector2(1, 1), Color(.22, .22, .22), .3, .5, .3)
+		"gold": m = std("lack", Vector2(1.2, 1.2), Color(1.75, 1.18, .36), .55, .5)
 		"fels": m = std("fels", Vector2(.25, .25), Color(.9, .9, .88))
 		"glas":
 			var g := StandardMaterial3D.new(); g.albedo_color = Color(.5, .56, .58, .22); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness = .12; g.metallic_specular = .8; m = g

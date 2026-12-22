@@ -135,17 +135,19 @@ static func probe(c: Dictionary, t: float, i: int) -> Quaternion:
 	var f := fposmod(t, 1.0) * (n - 1); var k := int(f); return q[k].slerp(q[mini(k + 1, n - 1)], f - k)
 func schritt(dt: float) -> void:
 	_takt += 1; _hist += dt; var kam := get_viewport().get_camera_3d(); var e := kam.global_position.distance_squared_to(global_position) if kam else 0.0; var alle := 1 if e < 900 else (2 if e < 3600 else 5)
+	if dt < .011 and e > 60: alle *= 2 # bei hoher Bildrate rechnen entfernte Figuren jedes zweite Bild
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return
 	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.8)
-	_wechseln(dt); _uhr += dt; var hal := {}
+	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; landung = maxf(0, landung - dt * 2.4)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
-	elif gleit > .9: hal = Tanz.haengen(_uhr, kurve, clampf(-v.z / 12.0, 0, 1))
-	elif not am_boden: hal = Tanz.fallen(_uhr, sturz)
-	var art := tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else "")); if art != _hart: _hart = art; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
-	_ueb = maxf(0, _ueb - dt / .28)
+	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
+	elif not am_boden: hal = Tanz.fallen(_uhr, sturz, kurve, _uhr - luft_ab)
+	var art := tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else "")); if art != _hart: _hart = art; luft_ab = _uhr; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
+	_ueb = maxf(0, _ueb - dt / (.28 if tanz != "" or am_boden else .45))
 	if hal.size():
 		_haltung(hal); waffe.visible = false; ruecken.visible = false; _setzen(); return
+	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0)
 	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
 	for i in PAR.size():
 		var q := probe(I, ti, i)
@@ -167,7 +169,8 @@ func schritt(dt: float) -> void:
 	elif w_art != "": _halten()
 	else: waffe.visible = false
 	_tragen(gleit < .5)
-	_setzen()
+	_setzen(); ducken = dk
+var pend := 0.0; var pv := 0.0; var pendz := 0.0; var pzv := 0.0; var pendv := 0.0; var luft_ab := 0.0; var landung := 0.0 # Pendel am Gleiter, Abfedern beim Aufsetzen
 var tanz := ""; var tanz_ab := 0.0; var _uhr := 0.0; var kurve := 0.0; var sturz := 0.0; var _hart := ""; var _von: Array[Quaternion] = []; var _vonw := Vector3.ZERO; var _ueb := 0.0
 func tanze(n: String) -> void: tanz = n; tanz_ab = _uhr
 func _setzen() -> void: # Haltung übernehmen, beim Wechsel weich überblenden

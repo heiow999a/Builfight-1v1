@@ -38,6 +38,7 @@ static func pb_bild() -> Texture2D: var b := Katalog.bild("skin", Profil.pb); re
 func verlauf(st: int) -> GradientTexture2D: # Hintergrund einer Kachel nach Seltenheit
 	var c: Color = Waffen.STUFE[st][1]; var g := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = PackedColorArray([c.lerp(Color(.10, .13, .16), .30), Color(.09, .12, .15).lerp(c, .18)]); g.gradient = gr; g.width = 32; g.height = 32; g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .55); g.fill_to = Vector2(1.05, 1.1); return g
 # ---------- Stand auffrischen
+func frei_mitte() -> float: return (size.x * .5 - (size.x - 674) * .5) / (size.y * .5) # Figur steht mittig im freien Bereich links neben der Auswahl
 func stand() -> void:
 	if kopf == null: return
 	for c in kopf.get_children(): c.queue_free()
@@ -66,7 +67,8 @@ func _spielseite() -> void:
 	v.add_child(start_b); raum = text("", 17, HELL); raum.anchor_left = .5; raum.anchor_right = .5; raum.anchor_top = 1; raum.anchor_bottom = 1; raum.offset_top = -48; raum.offset_bottom = -20; raum.grow_horizontal = GROW_DIRECTION_BOTH; seite.add_child(raum)
 	if G.pad: start_b.grab_focus()
 func _moduskarte(k: String, g: Vector2, f: Callable, gross := false) -> Button: # echtes Bild aus dem Spiel, Name darauf
-	var q: Array = MODI.filter(func(x: Array) -> bool: return x[0] == k)[0]; var b := knopf("", f, TINTE); b.custom_minimum_size = g; b.clip_contents = true; farbe(b, TINTE, Color(GOLD, .9) if gross and k == m.modus else Color(1, 1, 1, .22)); var p := "res://bilder/m_%s.jpg" % k; var t := bild(load(p) if ResourceLoader.exists(p) else null, Vector2.ZERO, true); t.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(t); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = PackedColorArray([Color(.02, .03, .05, 0), Color(.02, .03, .05, .92)]); gr.offsets = PackedFloat32Array([.35, 1]); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64; var d := bild(gt, Vector2.ZERO); d.stretch_mode = TextureRect.STRETCH_SCALE; d.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(d)
+	var q: Array = MODI.filter(func(x: Array) -> bool: return x[0] == k)[0]; var b := knopf("", f, TINTE); b.custom_minimum_size = g; b.clip_contents = true; farbe(b, TINTE, Color(GOLD, .9) if gross and k == m.modus else Color(1, 1, 1, .22)); var p := "res://bilder/m_%s%s.jpg" % [k, "_h" if gross else ""]; if not ResourceLoader.exists(p): p = "res://bilder/m_%s.jpg" % k
+	 var t := bild(load(p), Vector2.ZERO, true); t.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(t); var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = PackedColorArray([Color(.02, .03, .05, 0), Color(.02, .03, .05, .92)]); gr.offsets = PackedFloat32Array([.35, 1]); gt.gradient = gr; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 64; var d := bild(gt, Vector2.ZERO); d.stretch_mode = TextureRect.STRETCH_SCALE; d.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(d)
 	var l := text(q[1], 26 if not gross else 27, HELL, true); l.anchor_top = 1; l.anchor_bottom = 1; l.anchor_right = 1; l.offset_left = 16; l.offset_right = -10; l.offset_top = -48 if not gross else -108; l.offset_bottom = -12 if not gross else -72; b.add_child(l)
 	if gross: var e := text(q[2], 15, Color(.84, .88, .92)); e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; e.anchor_top = 1; e.anchor_bottom = 1; e.anchor_right = 1; e.offset_left = 16; e.offset_right = -14; e.offset_top = -66; e.offset_bottom = -10; b.add_child(e)
 	return b
@@ -78,7 +80,7 @@ func _katalogseite() -> void:
 	if shop: li = li.filter(func(e: Array) -> bool: return e[2] > 0); li.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
 	else: li = li.filter(func(e: Array) -> bool: return Profil.hat(art, e[0]))
 	for e: Array in li: g.add_child(_kachel(e))
-	var u := VBoxContainer.new(); u.anchor_top = 1; u.anchor_bottom = 1; u.offset_left = 26; u.offset_right = 366; u.offset_top = -210; u.offset_bottom = -22; u.alignment = BoxContainer.ALIGNMENT_END; u.add_theme_constant_override("separation", 6); seite.add_child(u); l_stufe = text("", 16); u.add_child(l_stufe); l_name = text("", 32, HELL, true); u.add_child(l_name); l_info = text("", 15, MATT); l_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; u.add_child(l_info); kn_tat = knopf("", _tat, GOLD, 23, true); kn_tat.custom_minimum_size.y = 62; u.add_child(kn_tat)
+	var fu := HBoxContainer.new(); fu.add_theme_constant_override("separation", 14); v.add_child(fu); var u := VBoxContainer.new(); u.size_flags_horizontal = SIZE_EXPAND_FILL; u.add_theme_constant_override("separation", -2); fu.add_child(u); l_stufe = text("", 14); u.add_child(l_stufe); l_name = text("", 25, HELL, true); l_name.clip_text = true; u.add_child(l_name); l_info = text("", 13, MATT); u.add_child(l_info); kn_tat = knopf("", _tat, GOLD, 21, true); kn_tat.custom_minimum_size = Vector2(250, 64); fu.add_child(kn_tat)
 	wahl = li[0][0] if shop else (Profil.tz[0] if art == "tanz" else Profil.an[art]); _waehle(wahl)
 func _kachel(e: Array) -> Button:
 	var b := knopf("", _tippe.bind(e[0]), FELD); b.custom_minimum_size = Vector2(140, 172); b.clip_contents = true; var h := bild(verlauf(e[3]), Vector2.ZERO); h.stretch_mode = TextureRect.STRETCH_SCALE; h.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(h); var t := bild(Katalog.bild(art, e[0]), Vector2.ZERO); t.set_anchors_and_offsets_preset(PRESET_FULL_RECT); t.offset_top = 6; t.offset_bottom = -46; t.offset_left = 6; t.offset_right = -6; b.add_child(t)
@@ -96,7 +98,7 @@ func _frisch() -> void:
 	if not hat: var geht: bool = Profil.royals >= int(e[2]); kn_tat.text = "KAUFEN  %d" % e[2] if geht else "%d ROYALS FEHLEN" % (int(e[2]) - Profil.royals); kn_tat.disabled = not geht; l_info.text = "Royals gibt es für Abschüsse und Siege." if not geht else ""
 	else: kn_tat.disabled = _angelegt(wahl) and (art != "tanz" or Profil.tz.size() < 2); kn_tat.text = ("ABLEGEN" if art == "tanz" and not kn_tat.disabled else "ANGELEGT") if _angelegt(wahl) else "ANLEGEN"; l_info.text = "%d von 6 Tänzen angelegt" % Profil.tz.size() if art == "tanz" else ""
 	for z: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: kn_tat.add_theme_color_override(z, Color(.14, .09, .02))
-	kn_tat.add_theme_color_override("font_disabled_color", Color(1, 1, 1, .55)); kn_tat.add_theme_font_size_override("font_size", 23 if kn_tat.text.length() < 16 else 18)
+	kn_tat.add_theme_color_override("font_disabled_color", Color(1, 1, 1, .55)); kn_tat.add_theme_font_size_override("font_size", 21 if kn_tat.text.length() < 14 else 16)
 func _tat() -> void:
 	if not Profil.hat(art, wahl):
 		if not Profil.kaufen(art, wahl): return

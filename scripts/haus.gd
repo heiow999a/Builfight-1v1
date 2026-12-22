@@ -76,13 +76,14 @@ func _kistenplaetze(W: float, L: float, hallig: bool, plan: Array) -> void: # si
 		var e := 0 if hallig else (q % et); var y := e * H + G.OB; var best := -1e9; var bp := Vector3.ZERO; var bw := 0.0
 		for v in 40:
 			var si: String = "nswo"[r.randi() % 4]; var len := (plan[e][si] as String).length(); var k := r.randi() % len; if plan[e][si][k] in "dt": continue
-			var s := _seite(si, k); var p: Vector3 = s[0] + (s[2] as Vector3) * (D * .5 + .60) + (s[1] as Vector3) * r.randf_range(-1.7, 1.7); if p.x < .7 or p.z < .7 or p.x > W - .7 or p.z > L - .7: continue
-			if hat_treppe and loch.grow(1.1).has_point(Vector2(p.x, p.z)) or nx == 3 and not hallig and absf(p.x - T) < 1.0: continue
+			var s := _seite(si, k); var quer := absf((s[1] as Vector3).x) > .5; var p: Vector3 = s[0] + (s[2] as Vector3) * (D * .5 + .50) + (s[1] as Vector3) * r.randf_range(-1.8, 1.8); var ql := p.x if quer else p.z; if ql < 1.05 or ql > (W if quer else L) - 1.05: continue # Rücken zur Wand, Ecken frei
+			var vorn: Vector3 = p + (s[2] as Vector3) * 1.3; if vorn.x < .5 or vorn.z < .5 or vorn.x > W - .5 or vorn.z > L - .5: continue
+			if hat_treppe and (loch.grow(1.2).has_point(Vector2(p.x, p.z)) or loch.has_point(Vector2(vorn.x, vorn.z))) or nx == 3 and not hallig and absf(p.x - T) < 1.2: continue
 			if typ in ["halle", "lager"] and p.x > W - 3.6 and absf(p.z - L * .5) < 3.6: continue
-			var frei := 9.0; for z: Array in requ: var o: Vector3 = (z[1] as Transform3D).origin - ort; if absf(o.y - y) < 1.5: frei = minf(frei, Vector2(o.x - p.x, o.z - p.z).length())
+			var frei := 9.0; for z: Array in requ: var o: Vector3 = (z[1] as Transform3D).origin - ort; if absf(o.y - y) < 1.5: frei = minf(frei, minf(Vector2(o.x - p.x, o.z - p.z).length(), Vector2(o.x - vorn.x, o.z - vorn.z).length() + .35))
 			for z: Array in kisten: var o: Vector3 = (z[0] as Vector3) - ort; if absf(o.y - y) < 1.5: frei = minf(frei, Vector2(o.x - p.x, o.z - p.z).length() * .3)
 			if frei > best: best = frei; bp = Vector3(p.x, y, p.z); bw = atan2((s[2] as Vector3).x, (s[2] as Vector3).z)
-		if best > .5: kisten.append([ort + bp, bw])
+		if best > 1.05: kisten.append([ort + bp, bw])
 func _seite(si: String, k: int) -> Array: # [Mitte Unterkante, Richtung entlang, Normale nach innen]
 	match si:
 		"n": return [Vector3((k + .5) * T, 0, 0), Vector3.RIGHT, Vector3(0, 0, 1)]

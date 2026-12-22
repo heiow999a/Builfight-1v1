@@ -11,6 +11,7 @@ func _ready() -> void:
 	if G.args.has("test") and not G.args.has("auftakt"): _absprung_direkt()
 func _absprung_direkt() -> void: # Prüfläufe überspringen den Vorlauf
 	for id: int in sp.akt: var x: Akteur = sp.akt[id]; if x.lokal: x.global_position = a.lerp(b, .5); x.modus = "fall"; x.neig = -.5
+	for id: int in sp.ferne: sp.ferne[id].erase("ab")
 	_fertig()
 # ---------- Bau der Insel
 func _insel() -> void:
@@ -45,6 +46,7 @@ func _flieger() -> void:
 		var p := Node3D.new(); p.position = Vector3(x, 2.35, -(3.4 - .12 * absf(x)) - 4.3); flieger.add_child(p); props.append(p)
 		for i in 4: var bl := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(.26, 2.0, .05); bl.mesh = bm; bl.material_override = Mats.hol("dunkel"); var w := TAU * i / 4; bl.transform = Transform3D(Basis(Vector3.BACK, w), Basis(Vector3.BACK, w) * Vector3(0, 1.05, 0)); p.add_child(bl)
 # ---------- Ablauf
+func naehe(p: Vector3) -> float: var d := b - a; return clampf((p - a).dot(d) / d.length_squared(), 0, 1) # wo die Flugbahn diesem Ort am nächsten ist
 func rest() -> float: return maxf(0, WARTE - t)
 func fortschritt() -> float: return clampf(t / dauer, 0, 1)
 func takt(dt: float) -> void:
@@ -85,13 +87,15 @@ func takt(dt: float) -> void:
 	for g in gaeste: g.schritt(dt)
 	for p in props: p.rotate_z(dt * (30.0 if phase != "insel" else 3.0))
 func _flug() -> void:
-	phase = "flug"; t = 0; for g in gaeste: g.queue_free()
+	phase = "flug"; t = 0; sp.ton.motor(.7); for g in gaeste: g.queue_free()
 	gaeste.clear(); start.clear(); insel.queue_free(); flieger.rotation = Vector3.ZERO; flieger.look_at_from_position(a, b); (flieger.get_node("Rumpf") as StaticBody3D).collision_layer = 0; var ich := sp.ich; ich.modus = "flug"; ich.gier = flieger.rotation.y; ich.neig = -.38; ich.velocity = Vector3.ZERO; ich.global_position = a; ich.netz_ziel = a
 	for id: int in sp.akt: if not sp.akt[id].bot: sp.akt[id].visible = true; if sp.akt[id] != ich: sp.akt[id].modus = "flug"
 	sp.kpos = a; sp.hud.hinweis("Schau dich um und spring, wo du landen willst", 4)
 func springen() -> void:
 	gesprungen = true; var ich := sp.ich; ich.global_position = flieger.global_position + flieger.global_basis * Vector3(0, -4.5, 17); ich.modus = "fall"; ich.luft_t = 0; ich.spr = false; ich.visible = true; ich.velocity = (b - a).normalized() * TEMPO * .7 + Vector3(0, -6, 0); sp.kpos = ich.kopf(); sp.ton.hier("wusch", 0)
-func _fertig() -> void: phase = "spiel"; gaeste.clear(); flieger.visible = false; sp.ton.motor(0); if is_instance_valid(insel): insel.queue_free()
+func _fertig() -> void:
+	phase = "spiel"; for id: int in sp.ferne: if sp.ferne[id].has("ab") and not sp.ferne[id].has("aus"): sp._absprung(sp.ferne[id], id)
+	 gaeste.clear(); flieger.visible = false; sp.ton.motor(0); if is_instance_valid(insel): insel.queue_free()
 var blickw := 0.0
 func kamera(dt: float) -> bool: # wahr, wenn der Auftakt die Kamera führt
 	var k := sp.kam
@@ -101,5 +105,5 @@ func kamera(dt: float) -> bool: # wahr, wenn der Auftakt die Kamera führt
 		else: k.global_position = k.global_position.lerp(o + Vector3(26, 3 - minf(t - 4.7, 2) * 1.2, 24), minf(1, dt * 1.8)); k.look_at(o + Vector3(0, 1, 0))
 		k.fov = 58; return true
 	if phase == "flug" and not gesprungen: # frei umsehen rund um die Maschine
-		var ich := sp.ich; var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, clampf(ich.neig, -1.2, .35)); k.global_position = flieger.global_position + bs * Vector3(0, 7, 46); k.global_basis = bs; k.fov = 66; return true
+		var ich := sp.ich; flieger.global_position = a.lerp(b, clampf((t + Engine.get_physics_interpolation_fraction() / 60.0) / dauer, 0, 1)) + Vector3(0, sin(t * .7) * .5, 0); var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, clampf(ich.neig, -1.2, .35)); k.global_position = flieger.global_position + bs * Vector3(0, 7, 46); k.global_basis = bs; k.fov = 66; return true
 	return false

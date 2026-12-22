@@ -224,8 +224,11 @@ static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
 		if k.has(true) or l.length() > .2 or r.length() > .2 or Input.get_connected_joypads().size() == 1: return {k = k, l = l, r = r, aktiv = k.has(true) or l.length() > .25 or r.length() > .25}
 	return {}
 var tp_alt := false
-func _touchpad() -> bool: # im Browser liefert die Engine diese Taste nicht mit
-	if OS.has_feature("web"): return JavaScriptBridge.eval("(function(){for(var p of navigator.getGamepads())if(p)for(var i=17;i<p.buttons.length;i++)if(p.buttons[i].pressed)return true;return false})()", true) == true
+var tp_n := -1.0
+func _touchpad() -> bool: # im Browser liefert die Engine diese Taste nicht mit: eine kleine Abfrage zählt die Drücke
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("(function(){if(window.__tpn===undefined){window.__tpn=0;var v=false;setInterval(function(){var a=false,g=navigator.getGamepads?navigator.getGamepads():[];for(var i=0;i<g.length;i++)if(g[i])for(var k=17;k<g[i].buttons.length;k++)if(g[i].buttons[k].pressed)a=true;if(a&&!v)window.__tpn++;v=a},25)}return window.__tpn})()", true); var z := float(q) if q is float or q is int else 0.0; var neu := z > tp_n and tp_n >= 0; tp_n = z; if neu: tp_alt = false
+		return neu
 	for j in Input.get_connected_joypads(): if Input.is_joy_button_pressed(j, JOY_BUTTON_TOUCHPAD): return true
 	return false
 func _pad(dt: float) -> void:
@@ -352,7 +355,8 @@ func _process(dt: float) -> void:
 			if not G.touch and not G.pad: a.hoch_ = t.get(KEY_SPACE, false)
 		a.wunsch = w if not pausiert and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
 	self_modulate.a = G.E.hud_a if ende_.is_empty() and not pausiert else 1.0; karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); if sp.auftakt and sp.auftakt.phase == "insel": ks.set_shader_parameter("mitte", Vector2.ZERO); ks.set_shader_parameter("dreh", 0.0); ks.set_shader_parameter("weite", 350.0)
-	queue_redraw()
+	mal_t += dt; if mal_t > .0155: mal_t = 0; queue_redraw() # Anzeige höchstens 60-mal je Sekunde
+var mal_t := 0.0
 # ---------- Zeichnen
 func _karte_da() -> bool: return ende_.is_empty() and not (sp.auftakt and sp.auftakt.phase == "einstieg")
 func verlauf(r: Rect2, o: Color, u: Color) -> void: draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([o, o, u, u]))
@@ -501,16 +505,20 @@ func _admin(M: Vector2) -> void:
 	if G.adm.aim and G.adm.aimFovShow and a.lebt and not sp.baut and sp.edit.is_empty(): draw_arc(M, size.y * .5 * tan(deg_to_rad(minf(G.adm.aimFov, 150) * .5)) / tan(deg_to_rad(kam.fov * .5)), 0, TAU, 72, gr if sp.adm_ziel else Color(1, 1, 1, .5), 1.6 * S, true)
 	if G.adm.esp:
 		for q in sp.gegner():
-			var d := q.global_position.distance_to(a.global_position); if d > bis or kam.is_position_behind(q.global_position): continue
-			var f := kam.unproject_position(q.global_position) - position; var h := kam.unproject_position(q.global_position + Vector3(0, 1.95, 0)) - position; var ht := maxf(8, f.y - h.y); var br := ht * .48; var c := gr if sp.frei_sicht(q.global_position + Vector3(0, 1.3, 0)) else rot_
+			var qp := q.glatt(); var d := qp.distance_to(a.global_position); if d > bis or kam.is_position_behind(qp): continue
+			var f := kam.unproject_position(qp) - position; var h := kam.unproject_position(qp + Vector3(0, 1.95, 0)) - position; var ht := maxf(8, f.y - h.y); var br := ht * .48; var c := gr if sp.frei_sicht(q.global_position + Vector3(0, 1.3, 0)) else rot_
 			if G.adm.line: draw_line(Vector2(M.x, size.y), f, Color(c, .6), 1.4 * S, true)
 			if G.adm.box: draw_rect(Rect2(h.x - br * .5, h.y, br, ht), c, false, 1.8 * S)
 			if G.adm.hp: draw_rect(Rect2(h.x - br * .5 - 7 * S, h.y, 3 * S, ht), Color(0, 0, 0, .6)); draw_rect(Rect2(h.x - br * .5 - 7 * S, h.y + ht * (1 - q.hp / 100), 3 * S, ht * q.hp / 100), Color(.35, .86, .45)); draw_rect(Rect2(h.x - br * .5 - 12 * S, h.y + ht * (1 - q.sch / 100), 3 * S, ht * q.sch / 100), BLAU)
 			var tn := (q.anzeige if G.adm.name else "") + ("  %d m" % int(d) if G.adm.dist else ""); if tn != "": txt(h - Vector2(0, 6) * S, tn, 12, HELL, 1)
 			if G.adm.wpn: txt(Vector2(h.x, f.y + 15 * S), Waffen.W[q.waffe].name, 11, MATT, 1)
-		for id: int in sp.ferne:
-			var p: Vector3 = sp.ferne[id].p + Vector3(0, 1, 0); var d := p.distance_to(a.global_position); if d > bis or kam.is_position_behind(p): continue
-			var f := kam.unproject_position(p) - position; draw_rect(Rect2(f - Vector2(3, 6) * S, Vector2(6, 12) * S), rot_, false, 1.4 * S); if G.adm.dist: txt(f - Vector2(0, 9) * S, "%d m" % int(d), 10, MATT, 1)
+		for id: int in sp.ferne: # weit entfernte Gegner: gleiche Boxen, weich mitgeführt
+			var b: Dictionary = sp.ferne[id]; if b.has("ab") and not b.has("aus"): continue
+			var p := sp.fernort(id); var d := p.distance_to(a.global_position); if d > bis or kam.is_position_behind(p): continue
+			var f := kam.unproject_position(p) - position; var h := kam.unproject_position(p + Vector3(0, 1.95, 0)) - position; var ht := maxf(9 * S, f.y - h.y); h.y = f.y - ht; var br := ht * .48; var c := gr if id == sp.adm_nr else rot_
+			if G.adm.line: draw_line(Vector2(M.x, size.y), f, Color(c, .35), 1.0 * S, true)
+			if G.adm.box: draw_rect(Rect2(h.x - br * .5, h.y, br, ht), c, false, 1.4 * S)
+			if (G.adm.name or G.adm.dist) and (d < 320 or absf(f.x - M.x) < 90 * S and absf(f.y - M.y) < 90 * S): txt(h - Vector2(0, 5) * S, (b.name if G.adm.name else "") + ("  %d m" % int(d) if G.adm.dist else ""), 10, MATT, 1)
 	if G.adm.loot:
 		for dd: Dictionary in [sp.kisten, sp.beute]:
 			for k: int in dd:
@@ -519,7 +527,7 @@ func _admin(M: Vector2) -> void:
 	if G.adm.radar:
 		var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); var pk := []
 		for q in sp.gegner(): pk.append(q.global_position)
-		for id: int in sp.ferne: pk.append(sp.ferne[id].p)
+		for id: int in sp.ferne: pk.append(sp.fernort(id))
 		for p: Vector3 in pk: var q := Vector2(p.x - a.global_position.x, p.z - a.global_position.z).rotated(a.gier) / (260.0 if a.modus != "boden" else 105.0); if q.length() < .95: draw_circle(K + q * Rk, 3 * S, rot_)
 	txt(Vector2(M.x, 64 * S), "ADMIN", 11, Color(gr, .9), 1)
 func _kompass(o: Vector2, gier: float) -> void:

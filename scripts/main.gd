@@ -7,14 +7,33 @@ func _ready() -> void:
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
 	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms"); la.stand(.97, "Lobby"); await get_tree().process_frame; cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; bereit = true; la.weg()
+	_android_hz()
 	if G.args.has("test"): Pruef.new(self, str(G.args["test"]))
 	else: intro_an()
 func intro_an() -> void: lobby.visible = false; puppe.visible = false; intro = Intro.new(self); add_child(intro); intro.fertig.connect(func() -> void: intro.queue_free(); intro = null; lobby.visible = true; puppe.visible = true; lobby.modulate.a = 0; lobby.create_tween().tween_property(lobby, "modulate:a", 1.0, .5))
 var sonne: DirectionalLight3D; var opt: Optionen
 func optionen() -> void: if opt == null: opt = Optionen.new(self); cl.add_child(opt)
+var _hz := 0.0
+func hz() -> float: # Bildwiederholrate des Displays
+	if OS.has_feature("web"):
+		var q: Variant = JavaScriptBridge.eval("window.__hz||0", true); var x := float(q) if q is float or q is int else 0.0; if x > 20: _hz = 120.0 if x > 100 else (90.0 if x > 76 else 60.0)
+	elif _hz == 0: _hz = DisplayServer.screen_get_refresh_rate()
+	return _hz if _hz > 20 else 60.0
+func ziel_fps() -> float: return minf(G.E.fps, hz())
+func _android_hz() -> void: # dem System sagen, dass die Spielfläche 120 Bilder zeigen will
+	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"): return
+	var rt: Object = Engine.get_singleton("AndroidRuntime"); var akt: Object = rt.getActivity(); if akt == null: return
+	var f := func() -> void:
+		var offen: Array = [akt.getWindow().getDecorView()]
+		while offen.size():
+			var v: Object = offen.pop_back(); if v == null: continue
+			if v.has_java_method("getHolder"):
+				var sf: Object = v.getHolder().getSurface(); if sf and sf.has_java_method("setFrameRate"): sf.setFrameRate(float(maxf(60.0, G.E.fps)), 0)
+			elif v.has_java_method("getChildCount"): for i in int(v.getChildCount()): offen.append(v.getChildAt(i))
+	akt.runOnUiThread(rt.createRunnableFromGodotCallable(f))
 func grenze() -> float: return ([.62, .8, 1.0][G.qual] if G.mobil else 1.0) * G.E.aufl
 func schaerfe() -> void: # Einstellungen anwenden
-	get_viewport().scaling_3d_scale = clampf(grenze(), .35, 1.0); Engine.max_fps = int(G.E.fps); sonne.shadow_enabled = G.E.schatten; AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.0001, G.E.laut)))
+	get_viewport().scaling_3d_scale = clampf(grenze(), .35, 1.0); Engine.max_fps = int(G.E.fps) if G.E.fps < 119 else 0; sonne.shadow_enabled = G.E.schatten; var schnell: bool = G.mobil and ziel_fps() > 75; sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if schnell or G.qual == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sonne.directional_shadow_max_distance = 34.0 if schnell else [45.0, 80.0, 120.0][G.qual]; AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.0001, G.E.laut)))
 func meldung(s: String) -> void: letzte = s; if lobby and lobby.fensterart == "freunde": lobby._freunde()
 func _getrennt(s: String) -> void:
 	if s != "": meldung(s)
@@ -76,10 +95,10 @@ func _process(dt: float) -> void:
 		mess += dt; bilder_n += 1
 		if mess > 2.0:
 			var fps := bilder_n / mess; mess = 0; bilder_n = 0; var o := grenze(); var z := get_viewport().scaling_3d_scale
-			if fps < 32 and not (G.E.fps == 30 and fps > 27): get_viewport().scaling_3d_scale = maxf(minf(.45, o), z - .08)
-			elif fps > 52 and z < o: get_viewport().scaling_3d_scale = minf(o, z + .04)
+			var zi := ziel_fps(); if fps < zi * .84: get_viewport().scaling_3d_scale = maxf(minf(.45, o), z - (.10 if fps < zi * .6 else .05))
+			elif fps > zi * .95 and z < o: get_viewport().scaling_3d_scale = minf(o, z + .03)
 	if spiel: return
 	if intro: intro.takt(dt); return
 	_lobby_pad(dt); if spiel: return
-	lauf += dt; var g := gross_f; var seit := .0 if lobby.reiter == "spiel" else 1.0; versatz = lerpf(versatz, seit, minf(1, dt * 5)); weite = lerpf(weite, g, minf(1, dt * 5)); var m := puppe.position + Vector3(0, 1.12 + weite * 1.7, 0); var w := .35 + sin(lauf * .12) * .10 + weite * .5; var d := lerpf(3.4, 11.5, weite); kam.position = m + Vector3(sin(w) * d, .25 + weite * .3, cos(w) * d); kam.look_at(m + Vector3(0, .02, 0)); kam.h_offset = versatz * lerpf(.62, 3.0, weite); kam.fov = 48; puppe.neig = 0; puppe.anlegen = .25; puppe.position.y = welt.hoch(19.5, 4) + weite * 1.2; puppe.schritt(dt); welt.gras_um(kam.position)
+	lauf += dt; var g := gross_f; var seit := .0 if lobby.reiter == "spiel" else 1.0; versatz = lerpf(versatz, seit, minf(1, dt * 5)); weite = lerpf(weite, g, minf(1, dt * 5)); var m := puppe.position + Vector3(0, 1.12 + weite * 1.7, 0); var w := .35 + sin(lauf * .12) * .10 + weite * .5; var d := lerpf(3.4, 11.5, weite); kam.position = m + Vector3(sin(w) * d, .25 + weite * .3, cos(w) * d); kam.look_at(m + Vector3(0, .02, 0)); kam.fov = 48; kam.h_offset = versatz * lobby.frei_mitte() * d * tan(deg_to_rad(24.0)); puppe.neig = 0; puppe.anlegen = .25; puppe.position.y = welt.hoch(19.5, 4) + weite * 1.2; puppe.schritt(dt); welt.gras_um(kam.position)
 var versatz := 0.0; var weite := 0.0

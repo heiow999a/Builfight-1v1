@@ -54,7 +54,7 @@ func _voll(a: Akteur) -> void:
 func _br_start(ids: Array) -> void:
 	auftakt = Auftakt.new(self, saat); add_child(auftakt); var k := 0
 	for id: int in ids: var a: Akteur = akt[id]; a.global_position = auftakt.platz(k); a.netz_ziel = a.global_position; a.gier = 0.0; k += 1
-	for i in 100 - ids.size(): var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; var q := h + Vector3(rng.randf_range(-26, 26), 0, rng.randf_range(-26, 26)) if i % 4 else Vector3(rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20), 0, rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = botname(i), z = q}
+	for i in 100 - ids.size(): var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; var q := h + Vector3(rng.randf_range(-26, 26), 0, rng.randf_range(-26, 26)) if i % 4 else Vector3(rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20), 0, rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = botname(i), z = q, ab = clampf(auftakt.naehe(q) + rng.randf_range(-.05, .05), .05, .86)}
 	lebend = 100; zone = Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60)); zr = Welt.RAND * 1.5; von_z = zone; von_r = zr; _neue_zone(); wand_ring.visible = true; var nr := 1
 	for q: Array in welt.kisten: # jedes Haus hat feste Kistenplätze, etwa vier von fünf sind belegt
 		if rng.randf() < .82: _kiste(nr, q[0], q[1])
@@ -75,23 +75,27 @@ func _duell_runde() -> void:
 	for id: int in akt: var a: Akteur = akt[id]; var p := m + Vector3(-20 if i == 0 else 20, 0, 0); p.y = welt.hoch(p.x, p.z) + .2; a.global_position = p; a.netz_ziel = p; a.velocity = Vector3.ZERO; _voll(a); a.gier = -PI / 2 if i == 0 else PI / 2; a.neig = 0; a.sch = 100; i += 1
 	zr = 60; zone = Vector2(-150, 60); hud.hinweis("Runde %d" % runde, 2)
 # ---------- Beute
-func _lege(nr: int, p: Vector3, d: Array) -> void: # d: [Art, Anzahl oder Magazin, Stufe]
+func _lege(nr: int, p: Vector3, d: Array, von := Vector3.INF) -> void: # d: [Art, Anzahl oder Magazin, Stufe]
 	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.visibility_range_end = 60; var art: String = d[0]; var st: int = d[2] if d.size() > 2 else 0
 	if Waffen.ist_waffe(art): # Waffen schweben, der Ring zeigt die Seltenheit
 		mi.mesh = Soldat.waffennetz(art); mi.position.y = .62; mi.rotation = Vector3(0, rng.randf() * TAU, 0); mi.scale = Vector3.ONE * 1.25; var tw := mi.create_tween().set_loops(); tw.tween_property(mi, "rotation:y", mi.rotation.y + TAU, 5.0).from(mi.rotation.y); var ri := MeshInstance3D.new(); ri.mesh = _ring(st); ri.position.y = .03; ri.visibility_range_end = 60; n.add_child(ri)
 	else: mi.mesh = Welt.requisit({verband = "ammo_box", platte = "metal_jerrycan_green", holz = "palette", ziegel = "cement_bag", metall = "Barrel_01"}.get(art, "ammo_box")); mi.scale = Vector3.ONE * ({holz = .5, ziegel = .7, metall = .45}.get(art, 1.25) as float)
 	n.add_child(mi); n.position = p; add_child(n); beute[nr] = {p = p, art = art, n = d[1], st = st, node = n}
+	if von != Vector3.INF: # springt im Bogen heraus
+		n.position = von; var tb := n.create_tween(); tb.tween_method(func(f: float) -> void: n.position = von.lerp(p, f) + Vector3(0, sin(f * PI) * .7, 0), 0.0, 1.0, .5).set_ease(Tween.EASE_OUT)
 static var _ringe := {}
 static func _ring(st: int) -> Mesh: # leuchtender Fleck am Boden in der Farbe der Seltenheit
 	if _ringe.has(st): return _ringe[st]
 	var q := PlaneMesh.new(); q.size = Vector2(1.5, 1.5); var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, shadows_disabled;\nuniform vec4 f : source_color;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float a=smoothstep(1.,.1,r)*.55+smoothstep(.06,.0,abs(r-.72+.04*sin(TIME*3.)))*.8; ALBEDO=f.rgb; ALPHA=a*smoothstep(1.,.8,r); }"; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("f", Waffen.STUFE[st][1]); q.material = m; _ringe[st] = q; return q
-static var _gold: ShaderMaterial
-func _kiste(nr: int, p: Vector3, w: float) -> void: # Holzkiste mit goldenem Schimmer
-	if _gold == null: _gold = ShaderMaterial.new(); _gold.shader = load("res://shaders/gold.gdshader")
-	var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit("old_military_crate"); mi.position = p; mi.rotation.y = w; mi.visibility_range_end = 90; mi.material_overlay = _gold; add_child(mi); var g := MeshInstance3D.new(); g.mesh = _ring(4); g.scale = Vector3(1.5, 1, 1.5); g.position.y = .02; g.visibility_range_end = 45; mi.add_child(g)
-	var f := CPUParticles3D.new(); f.amount = 7; f.lifetime = 1.6; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.5, .25, .32); f.position.y = .35; f.direction = Vector3.UP; f.gravity = Vector3(0, .25, 0); f.initial_velocity_max = .35; f.scale_amount_min = .4; var fm := SphereMesh.new(); fm.radius = .014; fm.height = .028; fm.radial_segments = 5; fm.rings = 3; var fa := StandardMaterial3D.new(); fa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; fa.albedo_color = Color(1, .82, .35); fm.material = fa; f.mesh = fm; f.visibility_range_end = 30; mi.add_child(f); kisten[nr] = {p = p, node = mi, auf = false}
+func _kiste(nr: int, p: Vector3, w: float) -> void: var k := Truhe.new(); k.position = p; k.rotation.y = w; add_child(k); kisten[nr] = {p = p, node = k, auf = false, w = w}
+func _streuort(m: Vector3, w: float, l: float) -> Vector3: # freier Platz am Boden in dieser Richtung, nie hinter einer Wand
+	var raum := get_world_3d().direct_space_state; var o := m + Vector3(0, 1.05, 0); var ri := Vector3(sin(w), 0, cos(w)); var h := raum.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + ri * (l + .35), 1)); var d := l
+	if h: d = maxf(0, o.distance_to(h.position) - .4)
+	var z := o + ri * d; h = raum.intersect_ray(PhysicsRayQueryParameters3D.create(z, z - Vector3(0, 6, 0), 1)); return (h.position as Vector3) + Vector3(0, .05, 0) if h else Vector3(z.x, m.y + .06, z.z)
+func _ausruestung(m: Vector3, li: Array) -> void: # alles, was jemand bei sich hatte, im Kreis ablegen
+	for i in li.size(): var w := TAU * i / li.size() + .5; tat_alle(["leg", _streuort(m, w, .9 + .35 * (i % 2)), li[i], m + Vector3(0, .9, 0)])
 func naechstes() -> Array: # was in Reichweite liegt: ["b"/"k", Nr]
-	var b := 2.3; var a := []; var p := ich.global_position
+	var b := 2.6; var a := []; var p := ich.global_position
 	for k: int in beute: var d: float = p.distance_to(beute[k].p); if d < b: b = d; a = ["b", k]
 	for k: int in kisten: var d: float = p.distance_to(kisten[k].p); if not kisten[k].auf and d < b: b = d; a = ["k", k]
 	return a
@@ -143,12 +147,12 @@ func tat_alle(a: Array) -> void: netz_tat(Netz.ich(), a); Netz.alle(a)
 func netz_tat(von: int, a: Array) -> void:
 	match a[0]:
 		"weg": if beute.has(a[1]): beute[a[1]].node.queue_free(); beute.erase(a[1])
-		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2]) if Netz.ich() == von or true else null
+		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2], a[3] if a.size() > 3 else Vector3.INF)
 		"kiste":
 			if kisten.has(a[1]) and not kisten[a[1]].auf:
-				var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; (k.node as MeshInstance3D).material_overlay = null; for c in (k.node as Node).get_children(): c.queue_free()
+				var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Truhe).auf(); ton.da("laden", k.p, 4); rng.seed = a[2]
 				var w := Waffen.zufall(rng); var mt: String = Waffen.W[w].mun; var li: Array = [[w, Waffen.W[w].mag, Waffen.wuerfel(rng)], ["m:" + mt, Waffen.MUN[mt][1], 0], ["m:" + mt, Waffen.MUN[mt][1], 0], ["verband", 2, 0] if rng.randf() < .55 else ["platte", 1, 0]]; if rng.randf() < .5: li.append([["holz", "ziegel", "metall"][rng.randi() % 3], 40, 0])
-				for i in li.size(): var wi := i * TAU / li.size() + .4; _lege(int(a[1]) * 100000 + i + 50, k.p + Vector3(cos(wi) * 1.05, .06, sin(wi) * 1.05), li[i])
+				for i in li.size(): var wi: float = k.w + lerpf(-1.05, 1.05, i / maxf(1, li.size() - 1)); _lege(int(a[1]) * 100000 + i + 50, _streuort(k.p + Vector3(sin(k.w), 0, cos(k.w)) * .55, wi, .85 + .3 * (i % 2)), li[i], k.p + Vector3(0, .6, 0))
 				ton.da("kiste", k.p, 2)
 		"bau":
 			if not bau.setzen(a[1], a[2], a[3], 0, a[4] if a.size() > 4 else von): return
@@ -194,7 +198,7 @@ func _lage_senden() -> void:
 	var f := (1 if ich.ducken else 0) | (2 if ich.zielen else 0) | (["boden", "fall", "gleit", "flug"].find(ich.modus) << 2) | (Waffen.W.keys().find(ich.waffe) << 4) | (128 if ich.ladezeit > 0 else 0) | (256 if ich.heilzeit > 0 else 0); var p := ich.global_position; var v := ich.velocity; Netz.lage.rpc(PackedFloat32Array([p.x, p.y, p.z, v.x, v.y, v.z, ich.gier, ich.neig, f]))
 func _bots_senden() -> void: # Gastgeber: nahe Bots, dazu die Zahl der Lebenden
 	var d := PackedFloat32Array([lebend, t])
-	for id: int in akt: var a: Akteur = akt[id]; if a.bot: d.append_array(PackedFloat32Array([id, a.global_position.x, a.global_position.y, a.global_position.z, a.gier, a.neig, Waffen.W.keys().find(a.waffe) | (8 if a.lebt else 0) | (16 if a.ducken else 0), a.hp]))
+	for id: int in akt: var a: Akteur = akt[id]; if a.bot: d.append_array(PackedFloat32Array([id, a.global_position.x, a.global_position.y, a.global_position.z, a.gier, a.neig, Waffen.W.keys().find(a.waffe) | (8 if a.lebt else 0) | (16 if a.ducken else 0) | (["boden", "fall", "gleit"].find(a.modus) << 5), a.hp]))
 	Netz.bots.rpc(d)
 func netz_bots(d: PackedFloat32Array) -> void:
 	lebend = int(d[0]); var da := {}
@@ -202,7 +206,7 @@ func netz_bots(d: PackedFloat32Array) -> void:
 		var id := int(d[i]); da[id] = true
 		if not akt.has(id): _bot_neu(id, botname(-1 - id), 1000 - id); akt[id].global_position = Vector3(d[i + 1], d[i + 2], d[i + 3]); akt[id].netz_ziel = akt[id].global_position
 		var a: Akteur = akt[id]; var p := Vector3(d[i + 1], d[i + 2], d[i + 3]); a.netz_v = (p - a.netz_ziel) / .12 if a.stumm > .02 else a.netz_v; if a.netz_v.length() > 8: a.netz_v = a.netz_v.normalized() * 6
-		a.netz_ziel = p; a.gier = lerp_angle(a.gier, d[i + 4], .6); a.neig = d[i + 5]; var f := int(d[i + 6]); a.waffe = Waffen.W.keys()[f & 7]; a.lebt = f & 8; a.ducken = f & 16; a.hp = d[i + 7]; a.stumm = 0
+		a.netz_ziel = p; a.gier = lerp_angle(a.gier, d[i + 4], .6); a.neig = d[i + 5]; var f := int(d[i + 6]); a.waffe = Waffen.W.keys()[f & 7]; a.lebt = f & 8; a.ducken = f & 16; a.modus = ["boden", "fall", "gleit"][clampi((f >> 5) & 3, 0, 2)]; a.hp = d[i + 7]; a.stumm = 0
 	for id: int in akt.keys(): if akt[id].bot and not da.has(id): akt[id].queue_free(); akt.erase(id)
 func spieler_weg(id: int) -> void:
 	if akt.has(id): akt[id].queue_free(); akt.erase(id); if modus == "br": lebend -= 1
@@ -210,6 +214,10 @@ func spieler_weg(id: int) -> void:
 	hud.hinweis("Mitspieler hat verlassen", 3)
 # ---------- Schaden (nur Gastgeber)
 func _schaden(ziel: int, s: float, von: int) -> void:
+	if ferne.has(ziel) and G.a_ok(): # Admin trifft über die ganze Karte
+		var b: Dictionary = ferne[ziel]; b.hp -= s
+		if b.hp <= 0: ferne.erase(ziel); lebend -= 1; ich.abschuesse += 1; hud.meldung("%s  >  %s" % [ich.anzeige, b.name]); hud.hinweis("Ausgeschaltet: " + b.name, 2); _pruefe_ende()
+		return
 	if not akt.has(ziel): return
 	if ziel == ich.id and G.a("god"): return
 	var a: Akteur = akt[ziel]; if not a.lebt or pause > 0 and modus == "duell": return
@@ -226,7 +234,13 @@ func _tot(ziel: int, von: int, n: String) -> void:
 	hud.meldung("%s  >  %s" % [vn, n]); if von == Netz.ich() and ziel != von: hud.hinweis("Ausgeschaltet: " + n, 2)
 	if modus == "br":
 		lebend -= 1
-		if Netz.meister(): var w := a.waffe if Waffen.ist_waffe(a.waffe) else "pistole"; var mt: String = Waffen.W[w].mun; tat_alle(["leg", a.global_position + Vector3(.5, .1, 0), [w, Waffen.W[w].mag, a.stufe]]); tat_alle(["leg", a.global_position + Vector3(-.4, .1, .3), ["m:" + mt, Waffen.MUN[mt][1], 0]]); tat_alle(["leg", a.global_position + Vector3(0, .1, -.5), ["verband", 2, 0] if rng.randf() < .5 else (["platte", 1, 0] if rng.randf() < .5 else ["holz", 60, 0])])
+		if a.bot and Netz.meister(): _ausruestung(a.global_position, _bot_beute(a))
+		elif a == ich:
+			var li := []
+			for x: Dictionary in a.slots: if x.size(): li.append([x.art, x.get("mag", x.get("n", 1)), x.get("st", 0)])
+			for m: String in a.vorrat: if a.vorrat[m] > 0: li.append(["m:" + m, a.vorrat[m], 0])
+			for m: String in a.mat: if a.mat[m] > 0: li.append([m, a.mat[m], 0])
+			_ausruestung(a.global_position, li)
 	if modus == "br" and a == ich and not fertig: _abrechnen(false); hud.raus_platz(lebend + 1, lohn)
 	if modus == "bau" and a == ich: get_tree().create_timer(2.5).timeout.connect(_beleben)
 	if Netz.meister(): _pruefe_ende()
@@ -290,7 +304,7 @@ func schiessen() -> void:
 	ruck = 1.0; var st: float = W.streu * (.35 if ich.zielen else 1.0) + ich.streu * .02 + Vector2(ich.velocity.x, ich.velocity.z).length() * .0028; ich.streu = minf(1.6, ich.streu + .28)
 	if G.a("noSpr"): st = 0.0 if W.n == 1 else .012; ich.streu = 0
 	var wz := _wandziel(W)
-	if wz: schuss_zeigen(ich.id, wz.kopf(), w); hud.trefferzeichen(true, W.sch * W.kopf * W.n * sf); ton.hier("treffer", -8); Netz.chef(["schaden", wz.id, W.sch * W.kopf * W.n * sf]); return
+	if wz.size(): schuss_zeigen(ich.id, wz[1], w); hud.trefferzeichen(true, W.sch * W.kopf * W.n * sf); ton.hier("treffer", -8); Netz.chef(["schaden", wz[0], W.sch * W.kopf * W.n * sf]); return
 	var ko := kam.global_position; var kd := -kam.global_basis.z; var o := ich.kopf(); var summe := {}; var enden: Array = []
 	for i in W.n:
 		var d := (kd + kam.global_basis.x * randfn(0, st * .5) + kam.global_basis.y * randfn(0, st * .5)).normalized(); var s := strahl(ko + d * maxf(0, (o - ko).dot(d)), d, W.weit, ich); var ziel: Vector3 = s.position if s else ko + d * W.weit
@@ -335,7 +349,7 @@ func _sieg_start() -> void: # Zeitlupe, Kamerafahrt, Tanz, Konfetti
 		var c := CPUParticles3D.new(); c.amount = [26, 44, 60][G.qual]; c.lifetime = 4.5; c.preprocess = .0; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.emission_box_extents = Vector3(5, .4, 5); c.direction = Vector3.DOWN; c.spread = 40; c.gravity = Vector3(0, -1.1, 0); c.initial_velocity_min = .4; c.initial_velocity_max = 1.4; c.angular_velocity_max = 300; c.angle_max = 360; c.damping_max = .6; var q := QuadMesh.new(); q.size = Vector2(.07, .11); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED; m.albedo_color = [Color(1, .78, .2), Color(.95, .3, .22), Color(.3, .75, 1), Color(.95, .95, .95), Color(.5, .9, .4)][i]; q.material = m; c.mesh = q; add_child(c); c.global_position = ich.global_position + Vector3(0, 6.5, 0)
 func _siegkamera(dt: float) -> void:
 	if sieg_t < 0: return
-	sieg_t += dt / maxf(Engine.time_scale, .05); var w := sieg_t * .32 + 2.6; var r := lerpf(5.2, 3.5, smoothstep(0, 3.5, sieg_t)); var m := ich.global_position + Vector3(0, 1.15, 0); var ri := Basis(Vector3.UP, ich.gier) * Vector3(sin(w) * r, .55, cos(w) * r); var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(m, m + ri, 1)); kam.global_position = (h.position as Vector3).lerp(m, .12) if h else m + ri; kam.look_at(m + Vector3(0, .25, 0)); kam.h_offset = lerpf(0, .75, smoothstep(.8, 2.0, sieg_t)); kam.fov = 52; ich.sol.visible = true
+	sieg_t += dt / maxf(Engine.time_scale, .05); var w := sieg_t * .32 + 2.6; var r := lerpf(5.2, 3.5, smoothstep(0, 3.5, sieg_t)); var m := ich.glatt() + Vector3(0, 1.15, 0); var ri := Basis(Vector3.UP, ich.gier) * Vector3(sin(w) * r, .55, cos(w) * r); var h := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(m, m + ri, 1)); kam.global_position = (h.position as Vector3).lerp(m, .12) if h else m + ri; kam.look_at(m + Vector3(0, .25, 0)); kam.h_offset = lerpf(0, .75, smoothstep(.8, 2.0, sieg_t)); kam.fov = 52; ich.sol.visible = true
 func tanzen(n: String) -> void: # "" beendet
 	if n == ich.sol.tanz or n != "" and (not ich.lebt or ich.modus != "boden"): return
 	ich.sol.tanze(n); ton.tanz(n); Netz.alle(["tanz", n])
@@ -556,31 +570,50 @@ func _sturm(dt: float) -> void:
 		Netz.alle(["zone", von_z, von_r, ziel_z, ziel_r, phase, pt, zieht])
 	wand_ring.position = Vector3(zone.x, 60, zone.y); wand_ring.scale = Vector3(maxf(zr, .1), 240, maxf(zr, .1))
 # ---------- Admin
-var trig_t := 0.0; var adm_ziel: Akteur
+var trig_t := 0.0; var adm_ziel := false
 func gegner() -> Array[Akteur]:
 	var l: Array[Akteur] = []
 	for id: int in akt: if akt[id] != ich and akt[id].lebt and akt[id].team != ich.team: l.append(akt[id])
 	return l
 func frei_sicht(p: Vector3) -> bool: var o := ich.kopf(); return strahl(o, (p - o).normalized(), o.distance_to(p) - .4, ich, 1).is_empty()
 func _winkel(p: Vector3) -> float: return rad_to_deg((-kam.global_basis.z).angle_to(p - kam.global_position))
-func _wandziel(W: Dictionary) -> Akteur: # Treffer durch Wände, nur mit Aimbot oder Wallhack
-	if not G.a("wallHit") or not (G.a("aim") or G.a("esp")): return null
-	var alle_: bool = G.a("aim") and G.az("wallAll") > .5; var b: Akteur = null; var bw := 1e9; var _w := W
-	for q in gegner():
-		var w := _winkel(q.kopf()); if not alle_ and w > maxf(12, G.az("aimFov") * .5): continue
-		var s := q.global_position.distance_to(ich.global_position) if alle_ else w; if s < bw: bw = s; b = q
+func _ziele() -> Array: # alle Gegner der Karte: [Nr, Zielpunkt, Akteur oder null]
+	var l := []; for q in gegner(): l.append([q.id, _knochen(q), q])
+	for id: int in ferne: var b: Dictionary = ferne[id]; if not (b.has("ab") and not b.has("aus")): l.append([id, fernort(id) + Vector3(0, [1.62, 1.35, 1.0][int(G.adm.aimBone)], 0), null])
+	return l
+func fernort(id: int) -> Vector3: # weiche Lage weit entfernter Bots
+	var b: Dictionary = ferne[id]; if b.has("erde") and b.has("aus") and t < b.erde: return _luftort(b)
+	var p: Vector3 = b.p + b.get("v", Vector3.ZERO) * bot_t; p.y = welt.hoch(p.x, p.z); return p
+func _wandziel(_W: Dictionary) -> Array: # Treffer durch Wände, nur mit Aimbot oder Wallhack
+	if not G.a("wallHit") or not (G.a("aim") or G.a("esp")): return []
+	var alle_: bool = G.a("aim") and G.az("wallAll") > .5; var b := []; var bw := 1e9
+	for z: Array in _ziele():
+		if G.a("aim") and z[0] == adm_nr: return z
+		var w := _winkel(z[1]); if not alle_ and w > maxf(6, G.az("aimFov") * .5): continue
+		var s := (z[1] as Vector3).distance_to(ich.global_position) if alle_ else w; if s < bw: bw = s; b = z
 	return b
+var adm_nr := 0
+func _aim(dt: float) -> void: # je Bild vor der Kamera, damit das Ziel ohne Ruckeln verfolgt wird
+	adm_ziel = false
+	if not G.a("aim") or not ich.lebt or baut or edit.size() or not Waffen.ist_waffe(ich.waffe) or ich.modus != "boden": adm_nr = 0; return
+	if not (G.adm.aimKey < .5 or ich.zielen or G.adm.aimKey > 1.5 and feuer): adm_nr = 0; return
+	var bw: float = G.adm.aimFov * .5; var best := []; var alle_: bool = G.adm.wallHit and G.adm.wallAll > .5; var nah := 1e9
+	for z: Array in _ziele():
+		var w := _winkel(z[1]); var halten: bool = z[0] == adm_nr # am gewählten Gegner dranbleiben
+		if G.adm.aimVis and not frei_sicht(z[1]): continue
+		if halten and w < maxf(G.adm.aimFov, 25): best = z; break
+		if w > G.adm.aimFov * .5: continue
+		var wert := w + (z[1] as Vector3).distance_to(ich.global_position) * .02 if not alle_ else (z[1] as Vector3).distance_to(ich.global_position) * .1
+		if wert < nah: nah = wert; best = z
+	var _b := bw; if best.is_empty(): adm_nr = 0; return
+	adm_nr = best[0]; adm_ziel = true; var p: Vector3 = best[1]; if best[2]: p += (best[2] as Akteur).glatt() - (best[2] as Akteur).global_position
+	var d := p - kam.global_position; var f: float = 1.0 if G.adm.aimStr >= 95 else 1 - pow(1 - clampf(G.adm.aimStr / 160.0, 0, .95), dt * 60); ich.gier = lerp_angle(ich.gier, atan2(-d.x, -d.z), f); ich.neig = clampf(lerpf(ich.neig, atan2(d.y, Vector2(d.x, d.z).length()), f), -1.35, 1.3)
 func _adm_takt(dt: float) -> void:
-	var ok := G.a_ok(); ich.tempo_f = G.az("speed") / 100.0; ich.sprung_f = G.az("jump") / 100.0; ich.flug = ok and G.adm.fly and ich.modus == "boden"; ich.geist = ok and G.adm.noclip; Engine.time_scale = G.az("time") / 100.0 if not G.args.has("test") else Engine.time_scale; adm_ziel = null
+	var ok := G.a_ok(); ich.tempo_f = G.az("speed") / 100.0; ich.sprung_f = G.az("jump") / 100.0; ich.flug = ok and G.adm.fly and ich.modus == "boden"; ich.geist = ok and G.adm.noclip; Engine.time_scale = G.az("time") / 100.0 if not G.args.has("test") else Engine.time_scale
 	if not ok: return
 	if G.adm.infMats: for m: String in ich.mat: ich.mat[m] = 999
 	if G.adm.infAmmo: for mn: String in ich.vorrat: ich.vorrat[mn] = 999
 	if not ich.lebt or baut or edit.size() or ich.waffe == "hacke" or ich.modus != "boden": return
-	if G.adm.aim and not G.adm.wallHit and (G.adm.aimKey < .5 or ich.zielen or G.adm.aimKey > 1.5 and feuer):
-		var bw: float = G.adm.aimFov * .5
-		for q in gegner():
-			var p := _knochen(q); var w := _winkel(p); if w < bw and (not G.adm.aimVis or frei_sicht(p)): bw = w; adm_ziel = q
-		if adm_ziel: var d := _knochen(adm_ziel) - kam.global_position; var f: float = 1.0 if G.adm.aimStr >= 99 else 1 - pow(1 - G.adm.aimStr / 250.0, dt * 60); ich.gier = lerp_angle(ich.gier, atan2(-d.x, -d.z), f); ich.neig = lerpf(ich.neig, atan2(d.y, Vector2(d.x, d.z).length()), f)
 	if G.adm.trig:
 		var s := strahl(kam.global_position - kam.global_basis.z * nahe, -kam.global_basis.z, Waffen.W[ich.waffe].weit, ich)
 		if s and s.collider is Akteur and (s.collider as Akteur).team != ich.team:
@@ -615,31 +648,53 @@ func adm_sieg() -> void:
 func adm_ort(x: float, z: float) -> void: var s := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, 200, z), Vector3(x, -20, z), 1)); ich.global_position = (s.position if s else Vector3(x, welt.hoch(x, z), z)) + Vector3(0, .1, 0); ich.velocity = Vector3.ZERO; ich.modus = "boden"; ich.sol.schirm_auf(false)
 func adm_zu_gegner() -> void:
 	var l := []; for q in gegner(): l.append(q.global_position)
-	for id: int in ferne: l.append(ferne[id].p)
+	for id: int in ferne: l.append(fernort(id))
 	if l.is_empty(): hud.hinweis("Kein Gegner da", 1.5); return
 	var p: Vector3 = l[randi() % l.size()]; adm_ort(p.x + 7, p.z + 5)
 func im_sturm(p: Vector3) -> bool: return modus != "bau" and Vector2(p.x, p.z).distance_to(zone) > zr
 # ---------- Bots
-func _bot_neu(id: int, n: String, team: int) -> Akteur:
-	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, ["s%02d" % ks if ks > 0 and ks <= 20 else "", "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.waffe = ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0}; add_child(a); akt[id] = a; return a
+func _bot_neu(id: int, n: String, team: int, bew := true) -> Akteur:
+	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, ["s%02d" % ks if ks > 0 and ks <= 20 else "", "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; return a
+func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munition, Heilung, Material
+	var li := []; var w: String = a.get_meta("w"); var id := absi(a.id)
+	if a.waffe != "hacke":
+		li.append([w, Waffen.W[w].mag, a.stufe]); li.append(["m:" + Waffen.W[w].mun, Waffen.MUN[Waffen.W[w].mun][1] * 2, 0]); var z: String = ["flinte", "smg", "gewehr", "flinte", "pistole", "smg"][id % 6]; if z == w: z = "gewehr" if w != "gewehr" else "flinte"
+		li.append([z, Waffen.W[z].mag, [0, 1, 0, 2, 0, 1, 3][id % 7]]); li.append(["m:" + Waffen.W[z].mun, Waffen.MUN[Waffen.W[z].mun][1], 0]); li.append(["verband", 1 + id % 3, 0]); if id % 2: li.append(["platte", 1 + id % 2, 0])
+	li.append(["holz", 40 + id * 7 % 90, 0]); if id % 3 == 0: li.append(["ziegel", 30 + id % 40, 0])
+	return li
+func _absprung(b: Dictionary, id: int) -> void: # dieser Bot verlässt jetzt das Flugzeug
+	b.aus = t; b.von = auftakt.flieger.global_position + Vector3(rng.randf_range(-3, 3), -5, rng.randf_range(-3, 3)); var d: Vector3 = b.p - b.von; var w := Vector2(d.x, d.z); if w.length() > 190: w = w.normalized() * 190; b.p = _frei(Vector3(b.von.x + w.x, 0, b.von.z + w.y))
+	b.z = b.p; b.erde = t + 15.0; b.scharf = b.erde + rng.randf_range(5, 14); var _i := id
+func _luftort(b: Dictionary) -> Vector3: # gerechnete Lage beim Fallen und Gleiten
+	var f := clampf((t - b.aus) / (b.erde - b.aus), 0, 1); var q: Vector3 = (b.von as Vector3).lerp(b.p, smoothstep(0.0, 1.0, f)); q.y = lerpf(b.von.y, b.p.y + 58, minf(1, f / .30)) if f < .30 else lerpf(b.p.y + 58, b.p.y, (f - .30) / .70); return q
 func _bots(dt: float) -> void:
+	if auftakt and auftakt.phase == "flug":
+		for id: int in ferne: var b: Dictionary = ferne[id]; if b.has("ab") and not b.has("aus") and auftakt.fortschritt() >= b.ab: _absprung(b, id)
 	bot_t += dt; var mensch: Array[Vector3] = []; for id: int in akt: if not akt[id].bot: mensch.append(akt[id].global_position)
 	if modus == "br" and bot_t > .5:
 		bot_t = 0; var nah := 0; for id: int in akt: if akt[id].bot: nah += 1
 		for id: int in akt.keys():
 			var a: Akteur = akt[id]; if not a.bot: continue
-			var d := 1e9; for m in mensch: d = minf(d, m.distance_to(a.global_position))
+			var d := 1e9; for m in mensch: d = minf(d, m.distance_to(a.global_position) * (1.0 if a.modus == "boden" else .4))
 			if not a.lebt:
 				a.ki.zt = maxf(0, a.ki.zt) + .5
 				if a.ki.zt > 6: a.queue_free(); akt.erase(id)
-			elif d > 135: ferne[id] = {p = a.global_position, hp = a.hp, name = a.anzeige, z = a.ki.ziel}; a.queue_free(); akt.erase(id); nah -= 1
+			elif d > 135:
+				ferne[id] = {p = a.global_position, hp = a.hp, sch = a.sch, name = a.anzeige, z = a.ki.ziel, scharf = 0.0 if a.waffe != "hacke" else t + 6.0}
+				if a.modus != "boden": ferne[id].merge({p = a.ki.land, von = a.global_position, aus = t, erde = t + 9.0, z = a.ki.land}, true)
+				a.queue_free(); akt.erase(id); nah -= 1
 		var grenze: int = [9, 13, 18][G.qual]
 		for id: int in ferne.keys():
-			var b: Dictionary = ferne[id]; var d := 1e9; for m in mensch: d = minf(d, Vector2(m.x - b.p.x, m.z - b.p.z).length())
-			if d < 110 and nah < grenze and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id); a.global_position = _frei(b.p); a.hp = b.hp; a.ki.ziel = b.z; ferne.erase(id); nah += 1
+			var b: Dictionary = ferne[id]; var d := 1e9; if b.has("ab") and not b.has("aus"): continue # sitzt noch im Flugzeug
+			if b.has("erde") and t < b.erde - .5: # in der Luft
+				var lp := _luftort(b); for m in mensch: d = minf(d, m.distance_to(lp))
+				if d < 230 and nah < grenze: var a := _bot_neu(id, b.name, 1000 - id, false); a.global_position = lp; a.hp = b.hp; a.modus = "fall" if lp.y > b.p.y + 57 else "gleit"; a.velocity = Vector3(0, -20, 0); a.ki.land = b.p; a.ki.ziel = b.z; a.gier = rng.randf() * TAU; a.neig = -.6; ferne.erase(id); nah += 1
+				continue
+			for m in mensch: d = minf(d, Vector2(m.x - b.p.x, m.z - b.p.z).length())
+			if d < 110 and nah < grenze and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id, t >= b.get("scharf", 0.0)); a.global_position = _frei(b.p); a.hp = b.hp; a.sch = b.get("sch", 0.0); a.ki.ziel = b.z; ferne.erase(id); nah += 1
 			else: # ferne Bots laufen gerechnet zur Zone
 				var z2: Vector3 = b.z; if Vector2(b.p.x - z2.x, b.p.z - z2.z).length() < 5 or Vector2(z2.x, z2.z).distance_to(ziel_z) > ziel_r: var w := rng.randf() * TAU; var r := sqrt(rng.randf()) * ziel_r * .85; b.z = Vector3(ziel_z.x + cos(w) * r, 0, ziel_z.y + sin(w) * r)
-				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.p.y = welt.hoch(b.p.x, b.p.z)
+				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.v = v * 2.0; b.p.y = welt.hoch(b.p.x, b.p.z)
 		# Kämpfe außer Sicht: Teilnehmerzahl folgt dem Sturm
 		var soll := 100.0 * pow(clampf(1 - kampf_t / 430.0, 0, 1), 1.25); if kampf_t > 12 and lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8: var ks := ferne.keys(); var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]; if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
 	if modus == "bau":
@@ -652,7 +707,18 @@ func tat_meld(a: String, b: String) -> void: if rng.randf() < .35: hud.meldung("
 func _frei(p: Vector3) -> Vector3:
 	var q := Vector3(p.x, 0, p.z); for i in 8: if welt.bei_haus(q.x, q.z, .8): q += Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
 	q.y = welt.hoch(q.x, q.z) + .15; return q
+func _bot_luft(a: Akteur, dt: float) -> void: # steuert auf seinen Landeplatz zu
+	var d: Vector3 = a.ki.get("land", a.global_position) - a.global_position; var w := Vector2(d.x, d.z).length(); if w > 3: a.gier = lerp_angle(a.gier, atan2(-d.x, -d.z), minf(1, dt * 2.2))
+	a.neig = lerpf(a.neig, -1.0 if w < 25 and a.global_position.y - a.ki.get("land", Vector3.ZERO).y > 90 else -.5, dt * 2); a.wunsch = Vector2(0, -clampf(w / 12.0, 0, 1)); a.spr = false; a.laufen(dt, welt.hoch(a.global_position.x, a.global_position.z))
+	if a.modus == "boden": a.ki.ziel = _naechste_kiste(a.global_position)
+func _naechste_kiste(p: Vector3) -> Vector3:
+	var b := 60.0; var z := p + Vector3(8, 0, 8)
+	for k: int in kisten: var d: float = p.distance_to(kisten[k].p); if d < b: b = d; z = kisten[k].p
+	return z
 func _bot(a: Akteur, dt: float) -> void:
+	if a.modus != "boden": _bot_luft(a, dt); return
+	if a.waffe == "hacke": # hat noch keine Waffe gefunden
+		a.ki.suche -= dt; if a.ki.suche <= 0: a.waffe = a.get_meta("w"); a.magazin[a.waffe] = Waffen.W[a.waffe].mag; if a.global_position.distance_to(ich.global_position) < 40: ton.da("nimm", a.global_position)
 	if G.a("freeze"): a.wunsch = Vector2.ZERO; a.spr = false; a.laufen(dt, welt.hoch(a.global_position.x, a.global_position.z)); return
 	var k: Dictionary = a.ki; a.takt -= dt; k.sicht -= dt; k.bt -= dt; k.wt -= dt; var p := a.global_position
 	if a.ladezeit > 0: a.ladezeit -= dt; if a.ladezeit <= 0: a.magazin[a.waffe] = Waffen.W[a.waffe].mag
@@ -665,7 +731,7 @@ func _bot(a: Akteur, dt: float) -> void:
 			if strahl(a.kopf(), (o.kopf() - a.kopf()).normalized(), a.kopf().distance_to(o.kopf()) - .5, a, 1).is_empty(): b = d; k.feind = id
 		if k.feind != 0 and k.feind != alt: k.reak = rng.randf_range(.45, 1.0) * [1.6, 1.0, .65, .4, .2][int(G.az("stufe"))]
 	a.wunsch = Vector2.ZERO; a.spr = false; a.sprint = false
-	if k.feind != 0 and akt.has(k.feind) and akt[k.feind].lebt:
+	if k.feind != 0 and akt.has(k.feind) and akt[k.feind].lebt and (a.waffe != "hacke" or p.distance_to(akt[k.feind].global_position) < 7):
 		var o: Akteur = akt[k.feind]; var d := o.global_position + Vector3(0, 1.15, 0) - a.kopf(); var e := d.length(); a.gier = lerp_angle(a.gier, atan2(-d.x, -d.z), minf(1, dt * 7)); a.neig = lerpf(a.neig, asin(clampf(d.y / e, -1, 1)), minf(1, dt * 7)); a.zielen = e > 14; k.reak -= dt; k.zt -= dt
 		if k.zt <= 0: k.zt = rng.randf_range(.7, 1.9); k.seite = [-1.0, 1.0, 0.0][rng.randi() % 3]; a.ducken = rng.randf() < .22 and e > 12
 		a.wunsch = Vector2(k.seite, -1.0 if e > (22 if a.waffe != "flinte" else 7) else (.6 if e < 5 else 0.0)).limit_length(1)
@@ -684,6 +750,9 @@ func _bot(a: Akteur, dt: float) -> void:
 	if k.klemm > .45: k.klemm = 0; k.umweg = rng.randf_range(.8, 1.9) * (1 if rng.randf() < .5 else -1); a.spr = true; k.seite = -k.seite; get_tree().create_timer(1.6).timeout.connect(func() -> void: k.umweg = 0.0)
 	a.laufen(dt, welt.hoch(p.x, p.z))
 func _bot_schuss(a: Akteur, o: Akteur, e: float) -> void:
+	if a.waffe == "hacke":
+		if e < 2.4: a.takt = .7; a.sol.schlag = 1.0; _schaden(o.id, 15, a.id); ton.da("hacke", o.global_position)
+		return
 	var W: Dictionary = Waffen.W[a.waffe]; if a.magazin.get(a.waffe, 0) <= 0: a.ladezeit = W.laden; return
 	a.magazin[a.waffe] -= 1; a.ki.sal += 1; a.takt = maxf(W.takt * 1.35, .15); if a.waffe != "flinte" and a.ki.sal % 5 == 0: a.takt = rng.randf_range(.5, 1.1)
 	var st := .022 + .014 * o.velocity.length() / 5.0 + (.012 if o.bot else .016); st *= [1.8, 1.0, .7, .5, .3][int(G.az("stufe"))]; var summe := 0.0; var ende := Vector3.ZERO; var m := a.kopf(); var teil := ""
@@ -733,6 +802,7 @@ func _physics_process(dt: float) -> void:
 				var s := 0; for id: int in siege: if siege[id] >= 3: s = id
 				if s != 0: tat_alle(["ende", s])
 				else: runde += 1; tat_alle(["runde", runde, siege])
+	for id: int in akt: (akt[id] as Akteur).merk()
 	_sturm(dt); send_t += dt
 	if Netz.sendbar() and send_t > .066: send_t = 0; _lage_senden(); if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
 func _process(dt: float) -> void:
@@ -742,14 +812,22 @@ func _process(dt: float) -> void:
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
 		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
-	_chams(); kamera(dt); if edit.size(): _edit_takt()
+	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
 	welt.gras_um(kam.global_position)
+var wind_p: CPUParticles3D
+func _luftwirkung() -> void: # Luftschlieren und Rauschen beim Fallen und Gleiten
+	if auftakt == null: return
+	var fall := ich.modus == "fall" and ich.lebt; var v := ich.velocity.length()
+	if wind_p == null:
+		if not fall: return
+		wind_p = CPUParticles3D.new(); wind_p.amount = 46; wind_p.lifetime = .55; wind_p.local_coords = false; wind_p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; wind_p.emission_box_extents = Vector3(8, 5, 8); wind_p.gravity = Vector3.ZERO; wind_p.direction = Vector3.UP; wind_p.spread = 0; wind_p.initial_velocity_min = 4; wind_p.initial_velocity_max = 9; wind_p.scale_amount_min = .5; wind_p.scale_amount_max = 1.3; var b := BoxMesh.new(); b.size = Vector3(.014, 1.5, .014); var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(1, 1, 1, .22); b.material = m; wind_p.mesh = b; add_child(wind_p)
+	wind_p.emitting = fall; wind_p.global_position = ich.global_position + ich.velocity * .22; ton.wind(clampf(v / 46.0, 0, 1) * (1.0 if fall else .5) if ich.modus in ["fall", "gleit"] else 0.0)
 func kamera(dt: float) -> void:
 	if sieg_t >= 0 or auftakt and auftakt.kamera(dt): _siegkamera(dt); return
 	var a := ich; if not ich.lebt: if zuschau == null or not is_instance_valid(zuschau) or not zuschau.lebt: for id: int in akt: if akt[id].team == ich.team and akt[id].lebt: zuschau = akt[id]
 	if not ich.lebt and zuschau and is_instance_valid(zuschau): a = zuschau
-	var luft := a.modus != "boden"; var z := ich.zielen and not baut and ich.waffe != "hacke" and not luft; var pra := z and ich.waffe == "praezision"; var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, ich.neig); var pi := a.kopf() + Vector3(0, .06, 0); kpos = Vector3(pi.x, lerpf(kpos.y, pi.y, minf(1, dt * 16)), pi.z) if absf(kpos.y - pi.y) < 3 else pi
+	var luft := a.modus != "boden"; var z := ich.zielen and not baut and ich.waffe != "hacke" and not luft; var pra := z and ich.waffe == "praezision"; var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, ich.neig); var pi := a.glatt() + Vector3(0, 1.68 if not a.ducken else 1.28, 0); kpos = Vector3(pi.x, lerpf(kpos.y, pi.y, minf(1, dt * 16)), pi.z) if absf(kpos.y - pi.y) < 3 else pi
 	var ab := Vector3(.60, .10, 2.25); if z: ab = Vector3(.74, .20, 1.55)
 	if baut: ab = Vector3(.72, .42, 3.1)
 	if luft: ab = Vector3(0, 1.7, 7.4)
