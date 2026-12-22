@@ -5,7 +5,7 @@ def schreib(o, name):
     n = len(me.loop_triangles); tv = np.zeros(n*3, 'i4'); me.loop_triangles.foreach_get('vertices', tv); tl = np.zeros(n*3, 'i4'); me.loop_triangles.foreach_get('loops', tl)
     np.savez_compressed(f'{O}/{name}.npz', d=np.c_[co[tv], no[tv], uv[tl]].astype('f4').reshape(n, 3, 8)); print('FERTIG', name, n, flush=True)
 for f in sorted(glob.glob(f'{D}/*.npz')):
-    n = os.path.basename(f)[:-4]; tris = 6800 if n[0] == 's' and n[1].isdigit() else 1100 if n[0] == 'h' else 2600 if n[0] == 'g' else 3200
+    n = os.path.basename(f)[:-4]; tris = 6800 if n[0] == 's' and n[1].isdigit() else 1100 if n[0] == 'h' else 2600 if n[0] == 'g' else 8000 if n == 'flieger' else 3200
     bpy.ops.wm.read_factory_settings(use_empty=True); z = np.load(f); v = z['v'].astype('f4')/6500; t = np.cumsum(z['t'], axis=0); me = bpy.data.meshes.new(n); me.from_pydata(v.tolist(), [], t.tolist()); me.update(); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); seen = set(); isl = []
     for a in bm.verts:
