@@ -7,7 +7,7 @@ func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible
 var seit := 0
 func auf() -> void:
 	visible = true; seit = Time.get_ticks_msec(); # der öffnende Tipp darf sie nicht gleich wieder schließen
-	 zeiger = Vector2.ZERO; alt = []; hud.sp.feuer = false; hud.sp.bau_halt.clear(); hud.stick_an = false; hud.schau = {}; queue_redraw(); if hud.sp.ich: var p := hud.sp.ich.global_position; if p.z < 900: zeiger = Vector2(p.x, p.z)
+	zeiger = Vector2.ZERO; alt = []; hud.sp.feuer = false; hud.sp.bau_halt.clear(); hud.stick_an = false; hud.schau = {}; queue_redraw(); if hud.sp.ich: var p := hud.sp.ich.global_position; if p.z < 900: zeiger = Vector2(p.x, p.z)
 func zu() -> void: visible = false
 func feld() -> Rect2: var g := minf(size.y * .94, size.x * .6); return Rect2((size - Vector2(g, g)) * .5, Vector2(g, g))
 const W := 340.0 # halbe Kartenbreite in Metern
