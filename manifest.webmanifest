@@ -1,7 +1,7 @@
 {
-  "name": "Buildfight 1v1",
-  "short_name": "Buildfight",
-  "description": "Bau-Shooter: 1v1, Battle Royale mit 100 Spielern, Duo online mit Freunden.",
+  "name": "Sturmfront",
+  "short_name": "Sturmfront",
+  "description": "Taktisches Battle Royale mit Fallschirmabsprung, Bauen und Deckung.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
