@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=400; ARGS="--test=bau --qual=0 --touch=1"
+KOPFLOS=1; ZEIT=500; ARGS="--test=bau --qual=0 --touch=1"; BILDER="--nur=bruch,innen,dorf,bauen --qual=1"

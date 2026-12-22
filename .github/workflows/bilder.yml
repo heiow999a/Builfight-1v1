@@ -29,6 +29,7 @@ jobs:
           eval "$(grep -v '^#' pruef.txt)"
           X='xvfb-run -a -s "-screen 0 1280x720x24"'; [ -n "$KOPFLOS" ] && X='' && ARGS="$ARGS"; H=${KOPFLOS:+--headless}
           eval timeout ${ZEIT:-600} $X /tmp/gd/godot $H --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out $ARGS > /tmp/out/lauf.txt 2>&1; echo "Ende $?" >> /tmp/out/lauf.txt
+          [ -n "$BILDER" ] && timeout ${ZEIT:-600} xvfb-run -a -s '-screen 0 1280x720x24' /tmp/gd/godot --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=bilder $BILDER > /tmp/out/lauf2.txt 2>&1
           cd /tmp/out && for f in *.png; do [ -f "$f" ] && convert "$f" -quality 90 "${f%.png}.jpg" && rm "$f"; done
           git init -q -b godot-bilder . && git config user.name build && git config user.email build@users.noreply.github.com
           git add -A && git commit -qm "Bilder" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-bilder

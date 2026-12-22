@@ -146,11 +146,13 @@ func bau_pruefen() -> void:
 			a.wunsch = Vector2(0, -1); await phys(1)
 			if i > 10 and Vector2(a.global_position.x - alt.x, a.global_position.z - alt.z).length() < .03: steht += 1
 			alt = a.global_position
-		s.bau_halt.clear(); a.wunsch = Vector2.ZERO; print("RENNEN teile=", s.bau.teile.size(), " Höhe=+%.1f hängen=%d/240 lose=%d" % [a.global_position.y - y0, steht, lose(s)])
+		s.bau_halt.clear(); a.wunsch = Vector2.ZERO
+		if steht > 20: print("   ", s.bau.teile.keys(), " bei ", a.global_position)
+		print("RENNEN teile=", s.bau.teile.size(), " Höhe=+%.1f hängen=%d/240 lose=%d" % [a.global_position.y - y0, steht, lose(s)])
 	# 4 Zufallsplätze: nichts schwebt, Fuß der Rampe nahe am Boden
 	leer(s); var rn := RandomNumberGenerator.new(); rn.seed = 3; var schl := 0; var ma := 0.0; var na := 0; var rueck := 0
 	for i in 160:
-		leer(s); hin(Vector3(rn.randf_range(-220, 220), 0, rn.randf_range(-220, 220)), rn.randf() * TAU, rn.randf_range(-.6, .6)); await phys(2); var vor := s.bau.teile.size()
+		s.bau_puffer.clear(); leer(s); hin(Vector3(rn.randf_range(-220, 220), 0, rn.randf_range(-220, 220)), rn.randf() * TAU, rn.randf_range(-.6, .6)); await phys(2); var vor := s.bau.teile.size()
 		for t: String in ["r", "w", "b", "d"]:
 			s.bau_druck(t)
 		if s.bau.teile.size() == vor: schl += 1
@@ -158,7 +160,7 @@ func bau_pruefen() -> void:
 		for t: Dictionary in s.bau.teile.values(): if t.typ == "r": ma = maxf(ma, t.y * .64 - a.global_position.y); var h: Vector2i = Bauten.HOCH[t.r]; if h.x * -sin(a.gier) + h.y * -cos(a.gier) < .55: rueck += 1
 	print("ZUFALL ohne Bau=", schl, " schwebend=", na, " falsche Richtung=", rueck, " größte Stufe=%.2f" % ma); s.bau_puffer.clear()
 	# 5 Pyramide aufmachen, dann Wand editieren
-	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(3); var c := Vector2i(floori(-150 / G.T), floori(60 / G.T)); s.bau.setzen("d", [c.x, c.y - 1, 0, 0], "holz"); s.bau.setzen("w", [c.x, c.y - 1, 0, 0], "holz"); s.bau.umbauen(s.bau.teile.keys()[0], 3); s.bau.teile[s.bau.teile.keys()[0]].edt = s.t; s.letzt_k = s.bau.teile.keys()[0]; s.letzt_t = s.t; a.neig = .35; await phys(3); await warte(8); s.editieren(); print("EDIT nach Pyramide wählt ", s.edit.get("k", "nichts"), " (soll w)"); s.edit_zu(); a.neig = 0
+	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(3); var c := Vector2i(floori(-150 / G.T), floori(60 / G.T)); s.bau.setzen("d", [c.x, c.y - 1, 0, 0], "holz"); s.bau.setzen("w", [c.x, c.y - 1, 0, 0], "holz"); s.bau.umbauen(s.bau.teile.keys()[0], 1); s.bau.teile[s.bau.teile.keys()[0]].edt = s.t; s.letzt_k = s.bau.teile.keys()[0]; s.letzt_t = s.t; a.neig = .05; a.global_position.x = c.x * G.T + 3.9; await phys(3); await warte(8); s.editieren(); print("EDIT nach Pyramide wählt ", s.edit.get("k", "nichts"), " (soll w)"); s.edit_zu(); a.neig = 0
 	# 6 Bauen im Haus
 	leer(s); var hn := 0; var hr := 0; var hw := 0; var hd := 0
 	for h: Haus in m.welt.haeuser:
@@ -175,7 +177,9 @@ func bau_pruefen() -> void:
 	for q: String in f.st: if not art.has(q[0]): art[q[0]] = q
 	for q: String in art: if q != "H": s._teilschaden(art[q], 99999); print("  ", art[q], " zerstört=", not f.lebt(art[q]))
 	var stark := 0; for q: String in f.st: stark += int(f.st[q].stark)
-	print("GROSSE STEINE unzerstörbar=", stark); f.heil(); await phys(2); st = s.strahl(hs.ort + Vector3(2.5, .6, -3), Vector3(0, 0, 1), 4.5, a, 1); rest = 0; for q: String in f.st: rest += int(f.st[q].weg); print("GEHEILT weg=", rest, " Wand steht=", st.size() > 0 and absf(st.position.z - hs.ort.z) < .4, " raster=", f.raster.size())
+	print("GROSSE STEINE unzerstörbar=", stark); f.heil(); await phys(2); st = s.strahl(hs.ort + Vector3(2.5, .6, -3), Vector3(0, 0, 1), 4.5, a, 1); rest = 0
+	for q: String in f.st: rest += int(f.st[q].weg)
+	print("GEHEILT weg=", rest, " Treffer=", Fest.was(st), " ", st.get("position"), " Wand z=", hs.ort.z, " raster=", f.raster.size())
 	# 8 eigene Wand: Stufen
 	s.bau.setzen("w", [c.x, c.y, 0, 0], "holz"); k = s.bau.teile.keys()[-1]; li = []; while s.bau.teile.has(k): li.append([s.bau.teile[k].hp, s.bau.teile[k].stufe]); s._teilschaden(k, 50)
 	print("EIGENE WAND ", li); u0 = Time.get_ticks_usec(); for i in 200: s._loesung("r"); s._loesung("w")

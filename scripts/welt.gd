@@ -113,7 +113,7 @@ func bauen(fortschritt: Callable) -> void:
 		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
 	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke()
 	await fortschritt.call(.72, "Wald"); _wald()
-	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _kraut_vorbereiten(); await fortschritt.call(.95, "Licht")
+	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _kraut_vorbereiten(); Fest.riss(.5); await fortschritt.call(.95, "Licht")
 func _strassenrand() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 11
 	# Leitwände, Paletten, Fässer entlang der Werkstraße
