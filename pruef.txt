@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=5; ARGS="--test=nix"; BILDER="--nur=strasse,innen,treppe,dorf2,flug,edit --qual=1"; BILDTEST=bilder
+ZEIT=800; ARGS="--test=luft --qual=0"; BILDER="--nur=strasse,innen,treppe,dorf2,flug --qual=1"; BILDTEST=bilder

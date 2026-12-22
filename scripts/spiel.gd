@@ -60,8 +60,14 @@ func _br_start(ids: Array) -> void:
 		if rng.randf() < .82: _kiste(nr, q[0], q[1])
 		nr += 1
 	for q: Vector3 in welt.beute:
-		if rng.randf() < .55: _lege(nr, q + Vector3(0, .1, 0), _kleinkram())
+		var uz := rng.randf()
+		if uz < .42: _munkiste(nr, q + Vector3(0, .02, 0))
+		elif uz < .92: _lege(nr, q + Vector3(0, .1, 0), _kleinkram())
+		if rng.randf() < .7: var wz := rng.randf() * TAU; _lege(nr + 5000, q + Vector3(cos(wz) * .9, .1, sin(wz) * .9), _munpack())
 		nr += 1
+func _munpack() -> Array: var m: String = Waffen.MUN.keys()[rng.randi() % 4]; return ["m:" + m, Waffen.MUN[m][1], 0]
+func _munkiste(nr: int, p: Vector3) -> void: # kleine Munitionskiste
+	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit("ammo_box"); mi.scale = Vector3.ONE * 2.0; mi.visibility_range_end = 60; n.add_child(mi); var ri := MeshInstance3D.new(); ri.mesh = _ring(1); ri.scale = Vector3(.8, 1, .8); ri.position.y = .02; ri.visibility_range_end = 40; n.add_child(ri); n.position = p; n.rotation.y = rng.randf() * TAU; add_child(n); kisten[nr] = {p = p, node = n, auf = false, w = 0.0, klein = true}
 func _kleinkram() -> Array: # liegt offen herum: Munition, Verbände, Material
 	var u := rng.randf()
 	if u < .60: var m: String = Waffen.MUN.keys()[rng.randi() % 4]; return ["m:" + m, Waffen.MUN[m][1], 0]
@@ -80,7 +86,7 @@ func _lege(nr: int, p: Vector3, d: Array, von := Vector3.INF) -> void: # d: [Art
 	if Waffen.ist_waffe(art): # Waffen schweben, der Ring zeigt die Seltenheit
 		mi.mesh = Soldat.waffennetz(art); mi.position.y = .62; mi.rotation = Vector3(0, rng.randf() * TAU, 0); mi.scale = Vector3.ONE * 1.25; var tw := mi.create_tween().set_loops(); tw.tween_property(mi, "rotation:y", mi.rotation.y + TAU, 5.0).from(mi.rotation.y); var ri := MeshInstance3D.new(); ri.mesh = _ring(st); ri.position.y = .03; ri.visibility_range_end = 60; n.add_child(ri)
 	else: mi.mesh = Welt.requisit({verband = "ammo_box", platte = "metal_jerrycan_green", holz = "palette", ziegel = "cement_bag", metall = "Barrel_01"}.get(art, "ammo_box")); mi.scale = Vector3.ONE * ({holz = .5, ziegel = .7, metall = .45}.get(art, 1.25) as float)
-	n.add_child(mi); n.position = p; add_child(n); beute[nr] = {p = p, art = art, n = d[1], st = st, node = n}
+	n.add_child(mi); n.position = p; add_child(n); beute[nr] = {p = p, art = art, n = d[1], st = st, node = n, ab = t + .7 if von != Vector3.INF else 0.0}
 	if von != Vector3.INF: # springt im Bogen heraus
 		n.position = von; var tb := n.create_tween(); tb.tween_method(func(f: float) -> void: n.position = von.lerp(p, f) + Vector3(0, sin(f * PI) * .7, 0), 0.0, 1.0, .5).set_ease(Tween.EASE_OUT)
 static var _ringe := {}
@@ -92,33 +98,73 @@ func _streuort(m: Vector3, w: float, l: float) -> Vector3: # freier Platz am Bod
 	var raum := get_world_3d().direct_space_state; var o := m + Vector3(0, 1.05, 0); var ri := Vector3(sin(w), 0, cos(w)); var h := raum.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + ri * (l + .35), 1)); var d := l
 	if h: d = maxf(0, o.distance_to(h.position) - .4)
 	var z := o + ri * d; h = raum.intersect_ray(PhysicsRayQueryParameters3D.create(z, z - Vector3(0, 6, 0), 1)); return (h.position as Vector3) + Vector3(0, .05, 0) if h else Vector3(z.x, m.y + .06, z.z)
-func _ausruestung(m: Vector3, li: Array) -> void: # alles, was jemand bei sich hatte, im Kreis ablegen
+var taschen := {} # Nr -> {p, node, li}
+static var _tnetz: Mesh
+static func _taschennetz() -> Mesh: # Rucksack am Boden
+	if _tnetz: return _tnetz
+	var b := Bauer.new(); b.ton = Color(1, 1, 1); b.box("olivlack", Vector3(0, .17, 0), Vector3(.46, .32, .34), Basis(Vector3.UP, .1)); b.box("olivlack", Vector3(0, .35, .0), Vector3(.42, .08, .32), Basis(Vector3.RIGHT, .12)); b.box("olivlack", Vector3(0, .13, .20), Vector3(.30, .20, .10)); for x: float in [-.13, .13]: b.box("dunkel", Vector3(x, .24, .185), Vector3(.035, .32, .02)); b.box("gold", Vector3(x, .26, .20), Vector3(.05, .04, .02))
+	for x: float in [-.26, .26]: b.box("olivlack", Vector3(x, .13, 0), Vector3(.08, .20, .24))
+	b.rohr("dunkel", Vector3(-.17, .42, .02), Vector3(.17, .42, .02), .06, .06, 8, true); _tnetz = b.netz(); return _tnetz
+func _tasche(nr: int, p: Vector3, li: Array) -> void:
+	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = _taschennetz(); mi.scale = Vector3.ONE * 1.35; mi.visibility_range_end = 90; n.add_child(mi); var st := 0; for x: Array in li: if Waffen.ist_waffe(x[0]): st = maxi(st, x[2])
+	var ri := MeshInstance3D.new(); ri.mesh = _ring(st); ri.scale = Vector3(1.4, 1, 1.4); ri.position.y = .03; ri.visibility_range_end = 60; n.add_child(ri); n.position = p; add_child(n); taschen[nr] = {p = p, node = n, li = li}
+func tasche_nehmen(i: int) -> void: # einen Gegenstand aus der Tasche vor mir
+	var nr := nahe_tasche(); if nr == 0 or not ich.lebt: return
+	var li: Array = taschen[nr].li; if i < 0 or i >= li.size(): return
+	if _einstecken(li[i]): ton.hier("nimm"); tat_alle(["tnimm", nr, i, li[i][0]])
+func nahe_tasche() -> int:
+	var b := 2.6; var nr := 0
+	for n: int in taschen: var d: float = ich.global_position.distance_to(taschen[n].p); if d < b: b = d; nr = n
+	return nr
+func _selbst_sammeln() -> void: # Munition und Material wandern von allein ins Gepäck
+	if not ich.lebt or ich.modus != "boden" or auftakt and auftakt.phase == "insel": return
+	for n: int in beute.keys(): var b: Dictionary = beute[n]; if (b.art.begins_with("m:") or b.art in Bauten.ARTEN) and ich.global_position.distance_to(b.p) < 1.9 and t > b.get("ab", 0.0): _einstecken([b.art, b.n, 0]); tat_alle(["weg", n]); ton.hier("nimm", -10)
+	var nr := nahe_tasche()
+	if nr and ich.global_position.distance_to(taschen[nr].p) < 2.0:
+		var li: Array = taschen[nr].li
+		for i in range(li.size() - 1, -1, -1): var x: Array = li[i]; if x[0].begins_with("m:") or x[0] in Bauten.ARTEN: _einstecken(x); tat_alle(["tnimm", nr, i, x[0]]); ton.hier("nimm", -10); if not taschen.has(nr): break
+func _ausruestung(m: Vector3, li: Array) -> void:
+	if li.size(): tat_alle(["tasche", randi() % 100000000 + 1, _streuort(m, randf() * TAU, .3), li])
+func _ausruestung_lose(m: Vector3, li: Array) -> void: # alles, was jemand bei sich hatte, im Kreis ablegen
 	for i in li.size(): var w := TAU * i / li.size() + .5; tat_alle(["leg", _streuort(m, w, .9 + .35 * (i % 2)), li[i], m + Vector3(0, .9, 0)])
 func naechstes() -> Array: # was in Reichweite liegt: ["b"/"k", Nr]
 	var b := 2.6; var a := []; var p := ich.global_position
 	for k: int in beute: var d: float = p.distance_to(beute[k].p); if d < b: b = d; a = ["b", k]
 	for k: int in kisten: var d: float = p.distance_to(kisten[k].p); if not kisten[k].auf and d < b: b = d; a = ["k", k]
+	for k: int in taschen: var d: float = p.distance_to(taschen[k].p); if d < b: b = d; a = ["t", k]
 	return a
-func nehmen() -> void:
-	var n := naechstes(); if n.is_empty() or not ich.lebt or ich.modus != "boden" or auftakt and auftakt.phase == "insel": return
-	if n[0] == "k": tat_alle(["kiste", n[1], randi() % 100000]); return
-	var d: Dictionary = beute[n[1]]; var art: String = d.art
+func _einstecken(d: Array) -> bool: # [Art, Menge oder Magazin, Stufe]
+	var art: String = d[0]; var n: int = d[1]
 	if Waffen.ist_waffe(art):
 		var s := 0
 		for i in 5: if ich.slots[i].is_empty(): s = i + 1; break
-		if s == 0: # voll: gegen den aktiven Platz tauschen
-			s = maxi(1, ich.platz); _ablegen(s)
-		ich.slots[s - 1] = {art = art, st = d.st, mag = d.n}; waehlen(s, true)
-	elif art.begins_with("m:"): ich.vorrat[art.substr(2)] += d.n; hud.plus("+%d %s" % [d.n, Waffen.MUN[art.substr(2)][0]])
+		if s == 0: s = maxi(1, ich.platz); _ablegen(s) # voll: gegen den aktiven Platz tauschen
+		ich.slots[s - 1] = {art = art, st = d[2], mag = n}; if ich.platz == 0 or ich.platz == s or not Waffen.ist_waffe(ich.waffe): waehlen(s, true)
+	elif art.begins_with("m:"): ich.vorrat[art.substr(2)] += n; hud.plus("+%d %s" % [n, Waffen.MUN[art.substr(2)][0]])
 	elif Waffen.DINGE.has(art):
 		var s := 0; for i in 5: if ich.slots[i].get("art", "") == art and ich.slots[i].n < Waffen.W[art].ding: s = i + 1; break
-		if s: ich.slots[s - 1].n += d.n
+		if s: ich.slots[s - 1].n += n
 		else:
 			for i in 5: if ich.slots[i].is_empty(): s = i + 1; break
-			if s == 0: hud.hinweis("Alle 5 Plätze sind voll", 1.2); return
-			ich.slots[s - 1] = {art = art, n = d.n}
-	else: ich.mat[art] = mini(999, ich.mat[art] + d.n); hud.plus("+%d %s" % [d.n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
-	ton.hier("nimm"); tat_alle(["weg", n[1]])
+			if s == 0: hud.hinweis("Alle 5 Plätze sind voll", 1.2); return false
+			ich.slots[s - 1] = {art = art, n = n}
+	else: ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
+	return true
+func tauschen(a: int, b: int) -> void: # Plätze umsortieren
+	if a < 1 or b < 1 or a == b: return
+	var x: Dictionary = ich.slots[a - 1]; ich.slots[a - 1] = ich.slots[b - 1]; ich.slots[b - 1] = x; 
+	if ich.platz == a: ich.platz = b
+	elif ich.platz == b: ich.platz = a
+	ton.hier("laden", -12)
+func wegwerfen_platz(s: int) -> void:
+	if s < 1 or not ich.lebt or ich.slots[s - 1].is_empty(): return
+	_ablegen(s); if ich.platz == s: waehlen(0)
+	ton.hier("nimm", -8)
+func nehmen() -> void:
+	var n := naechstes(); if n.is_empty() or not ich.lebt or ich.modus != "boden" or auftakt and auftakt.phase == "insel": return
+	if n[0] == "k": tat_alle(["kiste", n[1], randi() % 100000]); return
+	if n[0] == "t": tasche_nehmen(0); return
+	var d: Dictionary = beute[n[1]]; if _einstecken([d.art, d.n, d.st]): ton.hier("nimm"); tat_alle(["weg", n[1]])
 func _ablegen(s: int) -> void:
 	var x: Dictionary = ich.slots[s - 1]; if x.is_empty(): return
 	tat_alle(["leg", ich.global_position + ich.blick() * Vector3(1, 0, 1) * 1.1 + Vector3(0, .1, 0), [x.art, x.get("mag", x.get("n", 1)), x.get("st", 0)]]); ich.slots[s - 1] = {}
@@ -147,14 +193,23 @@ func tat_alle(a: Array) -> void: netz_tat(Netz.ich(), a); Netz.alle(a)
 func netz_tat(von: int, a: Array) -> void:
 	match a[0]:
 		"weg": if beute.has(a[1]): beute[a[1]].node.queue_free(); beute.erase(a[1])
+		"tasche": _tasche(a[1], a[2], a[3])
+		"tnimm":
+			if taschen.has(a[1]):
+				var tl: Array = taschen[a[1]].li; var ti: int = a[2] if a[2] < tl.size() and tl[a[2]][0] == a[3] else -1
+				if ti >= 0: tl.remove_at(ti)
+				if tl.is_empty(): taschen[a[1]].node.queue_free(); taschen.erase(a[1])
 		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2], a[3] if a.size() > 3 else Vector3.INF)
 		"kiste":
-			if kisten.has(a[1]) and not kisten[a[1]].auf:
+			if kisten.has(a[1]) and not kisten[a[1]].auf and kisten[a[1]].get("klein", false): # Munitionskiste: drei Packungen
+				var kk: Dictionary = kisten[a[1]]; kk.auf = true; rng.seed = a[2]; (kk.node as Node3D).get_child(1).queue_free(); ton.da("laden", kk.p, 2)
+				for i in 3: _lege(int(a[1]) * 100000 + i + 50, _streuort(kk.p, i * TAU / 3 + a[2] % 6, .75), _munpack(), kk.p + Vector3(0, .3, 0))
+			elif kisten.has(a[1]) and not kisten[a[1]].auf:
 				var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Truhe).auf(); ton.da("laden", k.p, 4); rng.seed = a[2]
-				var w := Waffen.zufall(rng); var mt: String = Waffen.W[w].mun; var li: Array = [[w, Waffen.W[w].mag, Waffen.wuerfel(rng)], ["m:" + mt, Waffen.MUN[mt][1], 0], ["m:" + mt, Waffen.MUN[mt][1], 0], ["verband", 2, 0] if rng.randf() < .55 else ["platte", 1, 0]]; if rng.randf() < .5: li.append([["holz", "ziegel", "metall"][rng.randi() % 3], 40, 0])
+				var w := Waffen.zufall(rng); var mt: String = Waffen.W[w].mun; var li: Array = [[w, Waffen.W[w].mag, Waffen.wuerfel(rng)], ["m:" + mt, Waffen.MUN[mt][1] * 2, 0], ["m:" + mt, Waffen.MUN[mt][1], 0], _munpack(), ["verband", 2, 0] if rng.randf() < .55 else ["platte", 1, 0]]; if rng.randf() < .5: li.append([["holz", "ziegel", "metall"][rng.randi() % 3], 40, 0])
 				for i in li.size(): var wi: float = k.w + lerpf(-1.05, 1.05, i / maxf(1, li.size() - 1)); _lege(int(a[1]) * 100000 + i + 50, _streuort(k.p + Vector3(sin(k.w), 0, cos(k.w)) * .55, wi, .85 + .3 * (i % 2)), li[i], k.p + Vector3(0, .6, 0))
 				ton.da("kiste", k.p, 2)
-		"geleert": if kisten.has(a[1]) and not kisten[a[1]].auf: kisten[a[1]].auf = true; (kisten[a[1]].node as Truhe).auf()
+		"geleert": if kisten.has(a[1]) and not kisten[a[1]].auf and not kisten[a[1]].get("klein", false): kisten[a[1]].auf = true; (kisten[a[1]].node as Truhe).auf()
 		"bau":
 			if not bau.setzen(a[1], a[2], a[3], 0, a[4] if a.size() > 4 else von): return
 			if Netz.meister(): _baeume_weg(a[1], a[2])
@@ -267,7 +322,7 @@ func _teilschaden(k: String, s: float, von := Vector3.ZERO) -> void: # nur Gastg
 	if hp > 0: tat_alle(["teilhp", k, hp, von])
 	else: tat_alle(["teilweg", bau.folgen([k])])
 func _beute_faellt(b: Dictionary) -> void: # Ausrüstung auf einem zerstörten Boden fällt eine Etage tiefer
-	for l: Dictionary in [beute, kisten]:
+	for l: Dictionary in [beute, kisten, taschen]:
 		for n: int in l:
 			var q: Vector3 = l[n].p; if q.x < b.i * G.T or q.x > (b.i + 1) * G.T or q.z < b.j * G.T or q.z > (b.j + 1) * G.T or q.y < b.y * .64 - .2 or q.y > b.y * .64 + 1.5: continue
 			q.y -= G.H if b.y > 0 else 0.0; l[n].p = q; var tw := create_tween(); tw.tween_property(l[n].node, "position:y", (l[n].node as Node3D).position.y - (G.H if b.y > 0 else 0.0), .7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -660,7 +715,7 @@ func im_sturm(p: Vector3) -> bool: return modus != "bau" and Vector2(p.x, p.z).d
 func _bot_neu(id: int, n: String, team: int, bew := true) -> Akteur:
 	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, ["s%02d" % ks if ks > 0 and ks <= 20 else "", "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; return a
 func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munition, Heilung, Material
-	var li := []; var w: String = a.get_meta("w"); var id := absi(a.id)
+	var li := []; var w: String = a.get_meta("w"); var id := absi(a.id); if modus != "br": return li
 	if a.waffe != "hacke":
 		li.append([w, Waffen.W[w].mag, a.stufe]); li.append(["m:" + Waffen.W[w].mun, Waffen.MUN[Waffen.W[w].mun][1] * 2, 0]); var z: String = ["flinte", "smg", "gewehr", "flinte", "pistole", "smg"][id % 6]; if z == w: z = "gewehr" if w != "gewehr" else "flinte"
 		li.append([z, Waffen.W[z].mag, [0, 1, 0, 2, 0, 1, 3][id % 7]]); li.append(["m:" + Waffen.W[z].mun, Waffen.MUN[Waffen.W[z].mun][1], 0]); li.append(["verband", 1 + id % 3, 0]); if id % 2: li.append(["platte", 1 + id % 2, 0])
@@ -699,7 +754,7 @@ func _bots(dt: float) -> void:
 			else: # ferne Bots laufen gerechnet zur Zone
 				if b.get("scharf", 0.0) > 0 and t > b.scharf and not b.has("leer"): # hat inzwischen eine Kiste geöffnet
 					b.leer = true; var bk := 0; var bd := 70.0
-					for n: int in kisten: if not kisten[n].auf: var dk: float = kisten[n].p.distance_to(b.p); if dk < bd: bd = dk; bk = n
+					for n: int in kisten: if not kisten[n].auf and not kisten[n].get("klein", false): var dk: float = kisten[n].p.distance_to(b.p); if dk < bd: bd = dk; bk = n
 					if bk: tat_alle(["geleert", bk])
 				var z2: Vector3 = b.z; if Vector2(b.p.x - z2.x, b.p.z - z2.z).length() < 5 or Vector2(z2.x, z2.z).distance_to(ziel_z) > ziel_r: var w := rng.randf() * TAU; var r := sqrt(rng.randf()) * ziel_r * .85; b.z = Vector3(ziel_z.x + cos(w) * r, 0, ziel_z.y + sin(w) * r)
 				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.v = v * 2.0; b.p.y = welt.hoch(b.p.x, b.p.z)
@@ -734,7 +789,7 @@ func _loot(a: Akteur, dt: float) -> bool: # wahr, solange der Bot auf Beutezug i
 		if k.get("kt", 0.0) > 24: k.aus = k.get("aus", {}); k.aus[nr] = 1
 		k.kt = 0.0; k.weg = []; nr = 0; var bd := 90.0
 		for n: int in kisten:
-			var q: Dictionary = kisten[n]; if q.auf or q.p.y - welt.hoch(q.p.x, q.p.z) > 2.0 or k.get("aus", {}).has(n): continue
+			var q: Dictionary = kisten[n]; if q.auf or q.get("klein", false) or q.p.y - welt.hoch(q.p.x, q.p.z) > 2.0 or k.get("aus", {}).has(n): continue
 			var d: float = p.distance_to(q.p) * (.8 + .4 * fposmod(absi(a.id) * .37 + n * .61, 1.0)); if d < bd: bd = d; nr = n # nicht alle zur selben
 		k.kiste = nr; if nr == 0: return false
 		var h := welt.haus_an(kisten[nr].p + Vector3(0, .5, 0)); var vorn: Vector3 = kisten[nr].p + Vector3(sin(kisten[nr].w), 0, cos(kisten[nr].w)) * 1.25; var raus := welt.haus_an(p + Vector3(0, .5, 0))
@@ -851,11 +906,12 @@ func _process(dt: float) -> void:
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
 		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
+	sam_t += dt; if sam_t > .12: sam_t = 0; _selbst_sammeln()
 	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt and (dt > .012 or ld_takt % 2 == 0): _geist()
 	if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
 	welt.gras_um(kam.global_position)
-var wind_p: CPUParticles3D
+var wind_p: CPUParticles3D; var sam_t := 0.0
 func _luftwirkung() -> void: # Luftschlieren und Rauschen beim Fallen und Gleiten
 	if auftakt == null: return
 	var fall := ich.modus == "fall" and ich.lebt; var v := ich.velocity.length()

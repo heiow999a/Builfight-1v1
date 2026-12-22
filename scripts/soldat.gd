@@ -108,7 +108,7 @@ func _ziehen(tr: Transform3D) -> Transform3D:
 	return m
 func _tragen(_sichtbar: bool) -> void: ruecken.visible = false # nur die Waffe in der Hand ist zu sehen
 func hell(l: float) -> void: # Raumlicht auf die Figur
-	licht = lerpf(licht, l, .12); var k := lerpf(.42, 1.0, licht); _mat.albedo_color = Color(farbe.r * k, farbe.g * k, farbe.b * k); _mat2.albedo_color = _mat.albedo_color
+	licht = lerpf(licht, l, .12); var k := lerpf(.42, 1.0, licht); _mat.albedo_color = Color(farbe.r * k * .84, farbe.g * k * .82, farbe.b * k * .78); _mat2.albedo_color = _mat.albedo_color
 	if _haut: _haut.set_shader_parameter("licht", k)
 func fk() -> void:
 	for i in PAR.size():

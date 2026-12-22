@@ -16,7 +16,7 @@ static func std(t: String, scale: Vector2, tint := Color.WHITE, metal := 0.0, ns
 	m.set_shader_parameter("c", tex(t + "_c")); m.set_shader_parameter("n", tex(t + "_n")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("tint", tint); m.set_shader_parameter("metal", metal); m.set_shader_parameter("nstr", nstr); m.set_shader_parameter("sat", sat * MATT); return m
 static func mixm(a: String, b: String, sa: Vector2, sb: Vector2, ta: Color, tb: Color, grenze: float, kante := .018, relief := 1.0, satt := 1.0, sattb := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = shader("mix")
-	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt], ["sattb", sattb]]: m.set_shader_parameter(k[0], k[1])
+	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt * MATT], ["sattb", sattb * MATT]]: m.set_shader_parameter(k[0], k[1])
 	return m
 static func hol(n: String) -> Material:
 	if M.has(n): return M[n]
