@@ -95,7 +95,7 @@ func lauf() -> void:
 	G.args["auto"] = "1"; m.beginnen("bau", 5); s = m.spiel; await p.phys(4); await p.warte(3); for n: int in s.fahrz: s.fahrz[n].queue_free()
 	s.fahrz.clear(); s.set_process(false); s.set_physics_process(false); m.set_process(false); m.hud.visible = false; s.ich.visible = false; s.ich.global_position = Vector3(-150, 80, 120); m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".85")); Engine.max_fps = 0
 	Y = 0; Y = roundi(m.welt.hoch(ort(.5, .5, 0).x, ort(.5, .5, 0).z) / Bauten.S); print("GRUND Y=", Y, " ", range(-2, 12).map(func(u: int) -> float: return snappedf(boden(u, .5), .01)))
-	opfer = Soldat.new(Color.WHITE, "", ""); bot = Soldat.new(Color.WHITE, str(G.args.get("skin", "s11")), ""); m.add_child(opfer); m.add_child(bot); opfer.nimm("gewehr"); bot.nimm("flinte"); opfer.global_position = ort(.36, .27, boden(.36, .27) + .02)
+	opfer = Soldat.new(Color.WHITE, "s01", ""); bot = Soldat.new(Color.WHITE, str(G.args.get("skin", "s11")), ""); m.add_child(opfer); m.add_child(bot); opfer.nimm("gewehr"); bot.nimm("flinte"); opfer.global_position = ort(.36, .27, boden(.36, .27) + .02)
 	mark = Label3D.new(); mark.text = "KOPFTREFFER"; mark.font_size = 72; mark.pixel_size = .0052; mark.outline_size = 16; mark.modulate = Color(1, .82, .2); mark.billboard = BaseMaterial3D.BILLBOARD_ENABLED; mark.no_depth_test = true; mark.visible = false; m.add_child(mark)
 	for n: String in s.ton.st: if s.ton.st[n] is AudioStreamWAV: (s.ton.st[n] as AudioStreamWAV).save_to_wav("%s/ton_%s.wav" % [aus_(), n])
 	var nur: Array = []; for x: String in str(G.args.get("zeiten", "")).split(",", false): nur.append(float(x))
