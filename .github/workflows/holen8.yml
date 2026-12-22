@@ -1,0 +1,18 @@
+name: Holen8
+on:
+  push:
+    branches: [godot-8-holen]
+permissions:
+  contents: write
+jobs:
+  h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 tools/holen8.py /tmp/o > /tmp/log.txt 2>&1 || true
+          cd /tmp/o && cp /tmp/log.txt . && git init -q -b godot-8-roh . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "CC0 Poly Haven" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-8-roh
