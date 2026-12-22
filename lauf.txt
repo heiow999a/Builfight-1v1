@@ -1,0 +1,112 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+  LADEZEIT Gelände 629 ms
+  LADEZEIT Geländenetz 535 ms
+  BAUARTEN 57 für 150 Häuser
+  LADEZEIT Häuser 5435 ms
+  LADEZEIT Straßen, Städte, Flüsse 196 ms
+  LADEZEIT Wald 638 ms
+  LADEZEIT Requisiten 122 ms
+  LADEZEIT Gras 34 ms
+Welt fertig nach 7594 ms
+   steht t=4 jagd akt=0 dist=19.4 dy=-0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=16 p=(17.7, 0.0, 56.8) kl={  }
+   steht t=8 box akt=0 dist=5.8 dy=-0.0 q=0 n=(0, 1) z=2.55 Teile=21 p=(7.4, 0.0, 45.8) kl={  }
+PROFI steht #0: ERLEDIGT nach 8.9 s, erste Box 5.7 s, Edits 22, Boxen 1, Schüsse 1, Ansätze 1, nah 3.8, Teile 21
+   steht t=4 box akt=1 dist=6.5 dy=-0.0 q=3 n=(-1, 0) z=1.15 Teile=5 p=(2.2, 0.0, 37.2) kl={  }
+PROFI steht #1: ERLEDIGT nach 4.8 s, erste Box 3.1 s, Edits 6, Boxen 1, Schüsse 1, Ansätze 1, nah 6.1, Teile 6
+   steht auf Kante t=4 jagd akt=0 dist=27.7 dy=-0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=16 p=(26.1, 0.0, 63.6) kl={  }
+   steht auf Kante t=8 box akt=2 dist=4.6 dy=-0.0 q=2 n=(0, 1) z=1.91666666666666 Teile=21 p=(6.2, 0.0, 43.4) kl={  }
+PROFI steht auf Kante #0: ERLEDIGT nach 8.6 s, erste Box 6.4 s, Edits 25, Boxen 1, Schüsse 1, Ansätze 1, nah 4.6, Teile 21
+   steht auf Kante t=4 box akt=3 dist=7.8 dy=-0.0 q=0 n=(-1, 0) z=2.08333333333333 Teile=6 p=(2.9, 0.0, 36.7) kl={  }
+PROFI steht auf Kante #1: ERLEDIGT nach 5.3 s, erste Box 2.2 s, Edits 10, Boxen 1, Schüsse 3, Ansätze 1, nah 7.8, Teile 6
+   läuft im Kreis t=4 jagd akt=0 dist=22.7 dy=-0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=20 p=(19.6, 0.0, 61.9) kl={  }
+   läuft im Kreis t=8 box akt=0 dist=9.2 dy=0.0 q=0 n=(0, 1) z=0.38333333333333 Teile=29 p=(3.0, 0.0, 47.7) kl={  }
+PROFI läuft im Kreis #0: ERLEDIGT nach 9.7 s, erste Box 7.9 s, Edits 30, Boxen 1, Schüsse 1, Ansätze 1, nah 4.1, Teile 29
+   läuft im Kreis t=4 box akt=2 dist=7.9 dy=-0.0 q=3 n=(-1, 0) z=2.45 Teile=6 p=(-2.3, 0.0, 31.8) kl={  }
+PROFI läuft im Kreis #1: ERLEDIGT nach 6.5 s, erste Box 1.8 s, Edits 13, Boxen 1, Schüsse 3, Ansätze 1, nah 3.2, Teile 6
+   rennt weg t=4 jagd akt=0 dist=46.7 dy=-0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=16 p=(4.2, 0.0, 74.4) kl={  }
+   rennt weg t=8 jagd akt=0 dist=20.9 dy=-0.1 q=0 n=(0, 0) z=7.99999999999998 Teile=16 p=(-14.5, 0.1, 46.6) kl={  }
+   rennt weg t=12 box akt=3 dist=7.6 dy=-0.0 q=1 n=(0, 1) z=2.21666666666666 Teile=22 p=(-26.3, 0.0, 27.8) kl={  }
+PROFI rennt weg #0: ERLEDIGT nach 12.8 s, erste Box 10.1 s, Edits 23, Boxen 1, Schüsse 3, Ansätze 1, nah 7.6, Teile 22
+   rennt weg t=4 jagd akt=0 dist=24.9 dy=0.1 q=2 n=(0, 0) z=3.99999999999999 Teile=24 p=(-22.3, 0.0, 64.5) kl={  }
+   rennt weg t=8 jagd akt=0 dist=21.9 dy=0.0 q=0 n=(0, 0) z=7.99999999999998 Teile=28 p=(-3.8, 0.0, 44.1) kl={  }
+   rennt weg t=12 box akt=0 dist=8.5 dy=-0.0 q=0 n=(-1, 0) z=1.4 Teile=36 p=(11.9, 0.0, 13.4) kl={  }
+   rennt weg t=16 box akt=2 dist=7.2 dy=-0.0 q=2 n=(-1, 0) z=5.39999999999999 Teile=36 p=(13.2, 0.0, 11.1) kl={  }
+PROFI rennt weg #1: ERLEDIGT nach 16.1 s, erste Box 10.8 s, Edits 43, Boxen 1, Schüsse 3, Ansätze 1, nah 6.8, Teile 36
+   rennt und baut t=4 jagd akt=0 dist=46.6 dy=0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=22 p=(-36.7, 0.0, 74.8) kl={  }
+   rennt und baut t=8 jagd akt=0 dist=32.0 dy=0.0 q=0 n=(0, 0) z=7.99999999999998 Teile=32 p=(-55.6, 0.0, 41.6) kl={  }
+   rennt und baut t=12 jagd akt=0 dist=29.7 dy=0.0 q=0 n=(0, 0) z=11.9833333333335 Teile=41 p=(-57.8, 0.0, 12.2) kl={  }
+   rennt und baut t=16 jagd akt=0 dist=18.2 dy=0.0 q=0 n=(0, 0) z=15.9833333333337 Teile=50 p=(-77.4, 0.0, -17.2) kl={  }
+   rennt und baut t=20 box akt=0 dist=11.1 dy=-0.4 q=0 n=(0, 1) z=1.13333333333333 Teile=59 p=(-87.1, 0.7, -40.6) kl={  }
+PROFI rennt und baut #0: ERLEDIGT nach 22.6 s, erste Box 19.1 s, Edits 37, Boxen 1, Schüsse 2, Ansätze 1, nah 7.9, Teile 61
+   rennt und baut t=4 jagd akt=0 dist=26.8 dy=0.0 q=3 n=(0, 0) z=3.99999999999999 Teile=29 p=(-64.8, 0.0, 65.9) kl={  }
+   rennt und baut t=8 jagd akt=0 dist=22.8 dy=-0.0 q=1 n=(0, 0) z=7.99999999999998 Teile=45 p=(-52.0, 0.0, 47.7) kl={  }
+   rennt und baut t=12 jagd akt=0 dist=23.7 dy=-0.0 q=0 n=(0, 0) z=11.9833333333335 Teile=61 p=(-48.4, 0.0, 29.8) kl={  }
+   rennt und baut t=16 jagd akt=0 dist=18.1 dy=0.0 q=0 n=(0, 0) z=15.9833333333337 Teile=68 p=(-26.0, 0.0, 14.2) kl={  }
+   rennt und baut t=20 box akt=0 dist=8.6 dy=0.0 q=0 n=(0, 1) z=1.55 Teile=73 p=(-16.0, 0.0, -1.4) kl={  }
+PROFI rennt und baut #1: ERLEDIGT nach 21.6 s, erste Box 18.6 s, Edits 59, Boxen 1, Schüsse 1, Ansätze 1, nah 6.8, Teile 74
+   baut sich ein t=4 jagd akt=0 dist=25.1 dy=-0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=28 p=(20.9, 0.0, 61.5) kl={  }
+   baut sich ein t=8 box akt=2 dist=3.8 dy=-0.0 q=2 n=(0, 1) z=2.35 Teile=29 p=(6.0, 0.0, 43.2) kl={  }
+PROFI baut sich ein #0: ERLEDIGT nach 9.1 s, erste Box 5.7 s, Edits 26, Boxen 1, Schüsse 2, Ansätze 1, nah 3.8, Teile 29
+   baut sich ein t=4 box akt=3 dist=6.1 dy=-0.0 q=1 n=(-1, 0) z=2.08333333333333 Teile=14 p=(2.9, 0.0, 36.7) kl={  }
+PROFI baut sich ein #1: ERLEDIGT nach 4.2 s, erste Box 1.9 s, Edits 6, Boxen 1, Schüsse 1, Ansätze 1, nah 6.1, Teile 14
+   Turm 2 Etagen t=4 jagd akt=0 dist=24.9 dy=7.7 q=0 n=(0, 0) z=3.99999999999999 Teile=30 p=(-0.9, 0.0, 77.0) kl={  }
+   Turm 2 Etagen t=8 box akt=0 dist=16.1 dy=7.7 q=0 n=(1, 0) z=1.55 Teile=46 p=(-2.0, 0.0, 60.9) kl={  }
+   Turm 2 Etagen t=12 box akt=0 dist=16.2 dy=7.7 q=0 n=(1, 0) z=5.53333333333332 Teile=46 p=(-1.8, 0.0, 61.0) kl={  }
+   Turm 2 Etagen t=16 box akt=2 dist=5.3 dy=-0.0 q=0 n=(0, -1) z=0.56666666666667 Teile=49 p=(-15.8, 7.7, 54.1) kl={  }
+PROFI Turm 2 Etagen #0: ERLEDIGT nach 16.0 s, erste Box 6.7 s, Edits 33, Boxen 1, Schüsse 1, Ansätze 1, nah 5.2, Teile 49
+   Turm 2 Etagen t=4 box akt=0 dist=16.1 dy=7.7 q=0 n=(-1, 0) z=1.15 Teile=34 p=(-34.0, 0.0, 59.9) kl={  }
+   Turm 2 Etagen t=8 box akt=0 dist=8.6 dy=0.6 q=0 n=(-1, 0) z=0.13333333333333 Teile=34 p=(-26.6, 7.1, 59.0) kl={  }
+PROFI Turm 2 Etagen #1: ERLEDIGT nach 8.8 s, erste Box 3.1 s, Edits 24, Boxen 1, Schüsse 1, Ansätze 1, nah 5.1, Teile 34
+   Turm 4 Etagen t=4 jagd akt=0 dist=26.4 dy=15.2 q=6 n=(0, 0) z=3.99999999999999 Teile=41 p=(-4.7, 0.2, 81.8) kl={  }
+   Turm 4 Etagen t=8 box akt=0 dist=16.6 dy=15.4 q=0 n=(1, 0) z=1.28333333333333 Teile=59 p=(-1.5, 0.0, 61.1) kl={  }
+   Turm 4 Etagen t=12 box akt=0 dist=26.4 dy=15.4 q=0 n=(1, 0) z=5.26666666666665 Teile=59 p=(8.400001, 0.0, 57.0) kl={  }
+   Turm 4 Etagen t=16 box akt=0 dist=20.4 dy=12.6 q=0 n=(0, 1) z=1.55 Teile=64 p=(1.6, 2.8, 64.8) kl={  }
+   Turm 4 Etagen t=20 box akt=0 dist=7.7 dy=2.0 q=0 n=(0, 1) z=5.54999999999999 Teile=67 p=(-12.6, 13.4, 64.5) kl={  }
+PROFI Turm 4 Etagen #0: ERLEDIGT nach 21.8 s, erste Box 18.6 s, Edits 42, Boxen 1, Schüsse 2, Ansätze 1, nah 5.1, Teile 67
+   Turm 4 Etagen t=4 box akt=0 dist=14.7 dy=14.7 q=0 n=(-1, 0) z=1.26666666666667 Teile=41 p=(-31.6, 0.7, 64.2) kl={  }
+   Turm 4 Etagen t=8 box akt=0 dist=26.0 dy=15.4 q=0 n=(-1, 0) z=5.26666666666665 Teile=41 p=(-43.8, 0.0, 57.5) kl={  }
+   Turm 4 Etagen t=12 box akt=0 dist=24.0 dy=15.3 q=0 n=(0, 1) z=1.53333333333333 Teile=46 p=(-41.4, 0.1, 63.8) kl={  }
+   Turm 4 Etagen t=16 box akt=0 dist=5.3 dy=-0.0 q=0 n=(0, 1) z=0.38333333333333 Teile=51 p=(-19.8, 15.4, 63.9) kl={  }
+PROFI Turm 4 Etagen #1: ERLEDIGT nach 18.6 s, erste Box 14.0 s, Edits 28, Boxen 1, Schüsse 3, Ansätze 1, nah 4.8, Teile 51
+   auf Rampe t=4 jagd akt=0 dist=24.5 dy=2.4 q=0 n=(0, 0) z=3.99999999999999 Teile=21 p=(-44.8, 0.0, 78.5) kl={  }
+   auf Rampe t=8 box akt=0 dist=12.2 dy=1.8 q=0 n=(1, 0) z=0.68333333333333 Teile=44 p=(-46.7, 0.6, 58.8) kl={ &"v": (1, 0), &"st": 1, &"fuss": (-44.8, 0.0, 58.88), &"t": 0.7 }
+PROFI auf Rampe #0: ERLEDIGT nach 10.0 s, erste Box 7.9 s, Edits 40, Boxen 1, Schüsse 1, Ansätze 1, nah 5.5, Teile 44
+   auf Rampe t=4 box akt=0 dist=9.5 dy=2.4 q=0 n=(0, 1) z=0.46666666666667 Teile=25 p=(-66.8, 0.0, 63.7) kl={ &"v": (-1, 0), &"st": 1, &"fuss": (-67.84, 0.0, 64.0), &"t": 0.48333333333333 }
+PROFI auf Rampe #1: ERLEDIGT nach 6.6 s, erste Box 4.1 s, Edits 25, Boxen 1, Schüsse 1, Ansätze 1, nah 5.4, Teile 29
+   Hang t=4 jagd akt=0 dist=37.0 dy=-1.4 q=2 n=(0, 0) z=3.99999999999999 Teile=22 p=(-129.1, 2.2, -308.8) kl={  }
+   Hang t=8 jagd akt=0 dist=22.3 dy=-0.3 q=5 n=(0, 0) z=7.99999999999998 Teile=43 p=(-131.9, 1.8, -335.1) kl={  }
+   Hang t=12 box akt=0 dist=8.0 dy=0.2 q=0 n=(1, 0) z=1.65 Teile=56 p=(-145.1, 1.5, -349.7) kl={  }
+PROFI Hang #0: ERLEDIGT nach 14.9 s, erste Box 10.6 s, Edits 62, Boxen 1, Schüsse 3, Ansätze 1, nah 7.2, Teile 57
+   Hang t=4 box akt=0 dist=9.3 dy=-2.7 q=0 n=(0, 1) z=0.88333333333333 Teile=26 p=(-154.7, 3.5, -330.2) kl={  }
+PROFI Hang #1: ERLEDIGT nach 4.7 s, erste Box 3.4 s, Edits 20, Boxen 1, Schüsse 1, Ansätze 1, nah 7.7, Teile 27
+   im Haus t=4 jagd akt=0 dist=21.3 dy=-3.8 q=0 n=(0, 0) z=3.99999999999999 Teile=16 p=(-32.4, 3.9, 33.6) kl={  }
+   im Haus t=8 box akt=0 dist=5.5 dy=-1.3 q=0 n=(0, -1) z=3.01666666666666 Teile=19 p=(-39.3, 1.3, 11.3) kl={  }
+PROFI im Haus #0: ERLEDIGT nach 11.4 s, erste Box 8.0 s, Edits 19, Boxen 1, Schüsse 2, Ansätze 1, nah 5.3, Teile 20
+   im Haus t=4 box akt=0 dist=7.4 dy=0.1 q=0 n=(0, -1) z=2.08333333333333 Teile=2 p=(18.5, 0.0, -52.5) kl={  }
+PROFI im Haus #1: ERLEDIGT nach 6.2 s, erste Box 2.0 s, Edits 5, Boxen 1, Schüsse 1, Ansätze 1, nah 6.5, Teile 4
+   schlägt Wände ein t=4 jagd akt=0 dist=35.3 dy=0.0 q=0 n=(0, 0) z=3.99999999999999 Teile=12 p=(30.6, 0.0, 50.1) kl={  }
+   schlägt Wände ein t=8 box akt=0 dist=11.2 dy=0.0 q=0 n=(0, 1) z=0.88333333333333 Teile=17 p=(14.7, 0.0, 22.4) kl={  }
+PROFI schlägt Wände ein #0: ERLEDIGT nach 9.4 s, erste Box 7.4 s, Edits 12, Boxen 1, Schüsse 1, Ansätze 1, nah 4.6, Teile 17
+   schlägt Wände ein t=4 box akt=1 dist=5.3 dy=-0.0 q=1 n=(-1, 0) z=1.53333333333333 Teile=6 p=(2.7, 0.0, 26.9) kl={  }
+PROFI schlägt Wände ein #1: ERLEDIGT nach 6.6 s, erste Box 2.8 s, Edits 11, Boxen 1, Schüsse 3, Ansätze 1, nah 5.1, Teile 6
+   springt t=4 jagd akt=0 dist=46.3 dy=-3.4 q=5 n=(0, 0) z=3.99999999999999 Teile=20 p=(0.8, 3.9, 75.8) kl={  }
+   springt t=8 jagd akt=0 dist=44.0 dy=-2.6 q=0 n=(0, 0) z=7.99999999999998 Teile=48 p=(4.4, 3.9, 46.3) kl={  }
+   springt t=12 jagd akt=0 dist=46.6 dy=1.4 q=0 n=(0, 0) z=11.9833333333335 Teile=58 p=(-4.7, 0.0, 23.7) kl={  }
+   springt t=16 jagd akt=0 dist=37.4 dy=1.0 q=0 n=(0, 0) z=15.9833333333337 Teile=58 p=(-31.9, 0.0, 5.4) kl={  }
+   springt t=20 jagd akt=0 dist=26.3 dy=0.0 q=0 n=(0, 0) z=19.9833333333335 Teile=58 p=(-57.0, 0.0, -15.4) kl={  }
+   springt t=24 jagd akt=0 dist=13.9 dy=1.0 q=0 n=(0, 0) z=23.9999999999999 Teile=58 p=(-87.8, 0.0, -37.6) kl={  }
+   springt t=28 box akt=2 dist=6.8 dy=0.9 q=0 n=(0, 1) z=3.48333333333333 Teile=60 p=(-106.7, 1.6, -38.8) kl={  }
+PROFI springt #0: ERLEDIGT nach 28.1 s, erste Box 24.8 s, Edits 53, Boxen 1, Schüsse 2, Ansätze 1, nah 6.7, Teile 60
+   springt t=4 jagd akt=0 dist=22.3 dy=0.6 q=3 n=(0, 0) z=3.99999999999999 Teile=24 p=(-23.4, 0.0, 62.3) kl={  }
+   springt t=8 jagd akt=0 dist=17.5 dy=1.3 q=0 n=(0, 0) z=7.99999999999998 Teile=24 p=(-7.5, 0.0, 37.8) kl={  }
+   springt t=12 jagd akt=0 dist=23.0 dy=1.4 q=0 n=(0, 0) z=11.9833333333335 Teile=24 p=(-1.4, 0.0, 22.0) kl={  }
+   springt t=16 jagd akt=0 dist=14.7 dy=1.0 q=0 n=(0, 0) z=15.9833333333337 Teile=32 p=(6.6, 0.0, -5.6) kl={  }
+PROFI springt #1: ERLEDIGT nach 18.5 s, erste Box 16.9 s, Edits 40, Boxen 1, Schüsse 1, Ansätze 1, nah 7.4, Teile 38
+RUNDE t=50 Phase flug, abgesprungen 98, Profi landet bei (-265.0, 0.15, -265.0), andere näher als 80 m am Funkturm: 0, Teilnehmer 100
+RUNDE Profi am Boden bei (-265.0, 0.0, -265.0) t=0.1
+   RUNDE t=10 hp=100 sch=50 gejagt=true Edits=24 Bots nah=1
+RUNDE Spieler ausgeschaltet nach 13.1 s, Edits 37, Boxen 1, Schüsse 2, Profi Abschüsse 1
+PROFI ERGEBNIS 26 von 26
+PRUEFUNG FERTIG
+/home/runner/work/_temp/f8c322a0-5df9-4bb1-aeb2-39e38f98d912.sh: line 6:  2547 Aborted                    (core dumped) timeout 480 /tmp/gd/godot --fixed-fps 60 --headless --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=profi
