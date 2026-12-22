@@ -7,7 +7,23 @@ func lauf() -> void:
 	m.beginnen("bau", 5); s = m.spiel; await p.phys(10); var ges := 0; var gut := 0
 	for f: Array in [["steht", Vector3(8, 0, 40)], ["steht auf Kante", Vector3(5.12 * 2, 0, 5.12 * 8)], ["läuft im Kreis", Vector3(8, 0, 40)], ["rennt weg", Vector3(-20, 0, 60)], ["rennt und baut", Vector3(-60, 0, 60)], ["baut sich ein", Vector3(8, 0, 40)], ["Turm 2 Etagen", Vector3(-20, 0, 60)], ["Turm 4 Etagen", Vector3(-20, 0, 60)], ["auf Rampe", Vector3(-60, 0, 60)], ["Hang", Vector3(-150, 0, -330)], ["im Haus", Vector3.INF], ["schlägt Wände ein", Vector3(8, 0, 40)], ["springt", Vector3(-20, 0, 60)]]:
 		for n in 2: ges += 1; if await fall(f[0], f[1], n): gut += 1
+	await runde()
 	print("PROFI ERGEBNIS ", gut, " von ", ges)
+func runde() -> void: # echte Runde: landet er allein am Funkturm?
+	G.args["auftakt"] = "1"; m._raus() if m.has_method("_raus") else null; await p.warte(5); m.beginnen("br", 31); s = m.spiel; var ge := false; var t := 0.0; var land := {}
+	while t < 110:
+		await p.phys(1); t += 1.0 / 60
+		for id: int in s.ferne: if s.ferne[id].has("erde") and not land.has(id): land[id] = s.ferne[id].p
+		if s.auftakt.phase == "flug" and s.auftakt.fortschritt() > .93: break
+	var nah := 0; for id: int in land: if id != Profi.ID and Vector2(land[id].x - Profi.ORT.x, land[id].z - Profi.ORT.z).length() < 80: nah += 1
+	print("RUNDE t=%.0f Phase %s, abgesprungen %d, Profi landet bei %s, andere näher als 80 m am Funkturm: %d, Teilnehmer %d" % [t, s.auftakt.phase, land.size(), land.get(Profi.ID, "?"), nah, s.ferne.size() + s.akt.size()])
+	if not s.auftakt.gesprungen: m.hud._tat("sprung", true)
+	await p.phys(30); s.adm_ort(Profi.ORT.x + 40, Profi.ORT.z + 60); s.ich.sch = 50; t = 0.0; var ge2 := -1.0
+	while t < 70 and s.ich.lebt:
+		await p.phys(1); t += 1.0 / 60
+		if ge2 < 0 and s.akt.has(Profi.ID) and s.akt[Profi.ID].modus == "boden": ge2 = t; print("RUNDE Profi am Boden bei ", s.akt[Profi.ID].global_position.snapped(Vector3.ONE), " t=%.1f" % t)
+		if int(t * 60) % 600 == 0: print("   RUNDE t=%.0f hp=%.0f sch=%.0f gejagt=%s Edits=%d Bots nah=%d" % [t, s.ich.hp, s.ich.sch, s.profi.gejagt, s.profi.edits, s.akt.size() - 1])
+	print("RUNDE Spieler ", "ausgeschaltet" if not s.ich.lebt else "lebt noch", " nach %.1f s, Edits %d, Boxen %d, Schüsse %d, Profi Abschüsse %s" % [t, s.profi.edits, s.profi.boxen, s.profi.schuesse, s.akt[Profi.ID].abschuesse if s.akt.has(Profi.ID) else "fern"])
 func fall(name: String, ort: Vector3, nr: int) -> bool:
 	for k: String in s.bau.teile.keys(): s.bau.entfernen(k)
 	for id: int in s.akt.keys(): if s.akt[id].bot: s.akt[id].queue_free(); s.akt.erase(id)
@@ -37,6 +53,6 @@ func fall(name: String, ort: Vector3, nr: int) -> bool:
 			"schlägt Wände ein":
 				if f % 35 == 0: var h := s.strahl(i.kopf(), Basis(Vector3.UP, i.gier) * Vector3.FORWARD, 3.2, i, 1); if h: s._teilschaden(Fest.was(h), 50, i.global_position)
 				i.wunsch = Vector2(0, -1)
-		if f % 240 == 0: print("   ", name, " t=%.0f %s akt=%d dist=%.1f dy=%.1f q=%d n=%s z=%s Teile=%d" % [t, P.lage, P.akt, Vector2(b.global_position.x - i.global_position.x, b.global_position.z - i.global_position.z).length(), i.global_position.y - b.global_position.y, P.q.size(), P.n, P.zeit, s.bau.teile.size()])
+		if f % 240 == 0: print("   ", name, " t=%.0f %s akt=%d dist=%.1f dy=%.1f q=%d n=%s z=%s Teile=%d p=%s kl=%s" % [t, P.lage, P.akt, Vector2(b.global_position.x - i.global_position.x, b.global_position.z - i.global_position.z).length(), i.global_position.y - b.global_position.y, P.q.size(), P.n, P.zeit, s.bau.teile.size(), b.global_position.snapped(Vector3.ONE * .1), P.klettern if name == "auf Rampe" else {}])
 	var P := s.profi; print("PROFI %s #%d: %s nach %.1f s, erste Box %.1f s, Edits %d, Boxen %d, Schüsse %d, Ansätze %d, nah %.1f, Teile %d" % [name, nr, "ERLEDIGT" if not i.lebt else "NICHT GESCHAFFT", t, box, P.edits, P.boxen, P.schuesse, P.neu_an, nah, s.bau.teile.size()])
 	return not i.lebt

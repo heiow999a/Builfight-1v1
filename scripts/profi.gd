@@ -11,6 +11,8 @@ var tor := {}; var frei := 0.0; var spalte := 1; var muster := 0; var richt := V
 var C := Vector2i.ZERO; var Y := 0; var H := 1; var yw := 0; var n := Vector2i.ZERO; var quer := .85; var zeit := 0.0; var da := 0.0; var akt := 0; var gesperrt := {}; var klettern := {}; var treppe := ""; var takt_b := 0.0; var leer_t := 0.0
 var hieb_t := 0.0; var klemm := 0.0; var umweg := 0.0; var umweg_t := 0.0; var F := 1.0; var luft := 0.0; var fest_t := 0.0; var zu_t := 0.0; var probe := false
 func _init(sp: Spiel) -> void: s = sp
+var flucht := 0.0 # rennt der Spieler gerade weg?
+func l_weg() -> float: return eben(o.global_position - a.global_position).length() if o else 0.0
 # ---------- Kleine Helfer
 func zelle(p: Vector3) -> Vector2i: return Vector2i(floori(p.x / G.T), floori(p.z / G.T))
 func mitte(c: Vector2i) -> Vector3: return Vector3((c.x + .5) * G.T, 0, (c.y + .5) * G.T)
@@ -92,7 +94,7 @@ func _fahre(dt: float, z: Vector3, blick: Vector3, renn := true, genau := false)
 	if blick != Vector3.INF: var e := blick - a.kopf(); g = atan2(-e.x, -e.z); nb = atan2(e.y, eben(e).length())
 	elif l < .15: g = a.gier
 	a.gier = lerp_angle(a.gier, g, minf(1, dt * 16)); a.neig = lerpf(a.neig, nb, minf(1, dt * 14)); var w := d.rotated(a.gier) * (clampf(l / .6, 0, 1) if genau else 1.0); if l < .10: w = Vector2.ZERO
-	a.wunsch = w; a.sprint = renn and l > 1.0; a.tempo_f = 1.22 if renn else 1.05
+	a.wunsch = w; a.sprint = renn and l > 1.0; a.tempo_f = (1.3 if l_weg() < 28 else 1.55) if renn else 1.05
 	if l > .5: _hindernis(d)
 	var v := eben(a.velocity).length(); if w.length() > .4 and v < 1.0: klemm += dt
 	else: klemm = maxf(0, klemm - dt * 2)
@@ -126,9 +128,10 @@ func _drumherum(z: Vector3) -> Vector3: # Weg außen an der Box vorbei
 func _jagd(dt: float) -> void:
 	var p := a.global_position; var op := o.global_position; var d := eben(op - p); var l := d.length(); frei -= dt
 	luft = 0.0 if absf(o.velocity.y) < 1.5 or o.modus == "fahr" else luft + dt
-	if l < 13.5 and absf(op.y - p.y) < 14 and o.modus == "boden" and luft < .05: _box_an(); return
+	if l < 13.5 and absf(op.y - p.y) < 45 and o.modus == "boden" and luft < .05: _box_an(); return
 	if o.modus == "fahr" and l < 5: _fahre(dt, op, op, true); return
 	if tor.size(): _durchs_tor(dt); return
+	flucht = lerpf(flucht, 1.0 if eben(o.velocity).dot(d / maxf(l, .1)) > 2.5 else 0.0, dt * 2.5)
 	if frei <= 0 and l > 15 and a.is_on_floor(): if not _plane_tor(d): frei = .3
 	if tor.is_empty(): _fahre(dt, op, Vector3.INF, true)
 func _plane_tor(d: Vector2) -> bool:
@@ -155,7 +158,7 @@ func _durchs_tor(dt: float) -> void:
 	var m := Vector3((tor.z[0] + u) * G.T, p.y, tor.z[1] * G.T) if tor.r == 0 else Vector3(tor.z[0] * G.T, p.y, (tor.z[1] + u) * G.T); var vor := (m - p).dot(v3); var seit := eben(m - p - v3 * vor).length(); var steht: bool = s.bau.teile.has(tor.k); var offen: bool = steht and s.bau.teile[tor.k].form in [73, 146, 292, 11, 38]
 	if vor < -.65 or tor.t > 2.6 or not steht:
 		if steht and vor < 0 and muster % 2 == 0: edit(tor.k, 0, .04)
-		tor = {}; return
+		tor = {}; frei = (1.3 if l_weg() > 28 else .75) if flucht > .45 else 0.0; return
 	var z := m + v3 * 1.6 if offen and (seit < .45 or vor < .5) else m - v3 * (.75 if not offen else .55)
 	_fahre(dt, z, m + Vector3(0, 1.5, 0) if vor > .8 else Vector3.INF, true, not offen)
 # ---------- Einsperren
@@ -211,7 +214,7 @@ func _box(dt: float) -> void:
 		leer_t += dt; if leer_t > .06: lage = "jagd"; q.clear(); treppe = ""; tor = {}; frei = .1
 		_fahre(dt, op, Vector3.INF, true); return
 	leer_t = 0; var kh := Y + 6 * clampi(floori((o.kopf().y / Bauten.S - Y) / 6.0), 0, H - 1); if kh != yw and akt == 0: yw = kh; n = Vector2i.ZERO
-	var zu := _schliessen(); if zu and not probe: probe = true; boxen += 1
+	var zu := _schliessen() if p.distance_to(mitte(C) + Vector3(0, op.y, 0)) < 17.5 else false; if zu and not probe: probe = true; boxen += 1
 	if n == Vector2i.ZERO or zeit > 6.5 and akt == 0: if n != Vector2i.ZERO: gesperrt[n] = gesperrt.get(n, 0) + 1
 	if n == Vector2i.ZERO or zeit > 6.5 and akt == 0: zeit = 0; _seite()
 	var z := _platz_vor(); var stand := C + n
@@ -243,7 +246,7 @@ func _hinauf(dt: float, z: Vector3) -> void: # Rampen bis auf die Höhe des Spie
 			if s.bau.teile.has(dk) and s.bau.teile[dk].von == ID:
 				if s.bau.teile[dk].form == 0: edit(dk, {Vector2i(-1, 0): 5, Vector2i(1, 0): 10, Vector2i(0, -1): 3, Vector2i(0, 1): 12}[-v], .07)
 			elif eben(mitte(x) - p).length() < 6: _schlag(dk)
-	var q2 := eben(p - mitte(stand)); var lang := q2.dot(Vector2(v)); var ab := absf(q2.dot(Vector2(v.y, v.x))); var auf: bool = ab < 1.9 and lang < (klettern.st + .9) * G.T and lang > -1 and p.y > (yw * Bauten.S) - (lang / G.T - .5) * G.H - 1.4
+	var q2 := eben(p - mitte(stand)); var lang := q2.dot(Vector2(v)); var ab := absf(q2.dot(Vector2(v.y, v.x))); var auf: bool = ab < 1.9 and lang < (klettern.st + .9) * G.T and lang > -1 and p.y > (yw * Bauten.S) - (lang / G.T - .5) * G.H - .5
 	_fahre(dt, mitte(stand) if auf else _drumherum(klettern.fuss), Vector3.INF, true)
 	if klettern.t > 6: gesperrt[n] = gesperrt.get(n, 0) + 1; _seite()
 # ---------- Abschluss in der Box
