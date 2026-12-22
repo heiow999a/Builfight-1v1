@@ -23,6 +23,34 @@ static func kanten(t: String, i: int, j: int, y: int, r: int) -> Array[Vector3i]
 	var e: Array[Vector3i] = [Vector3i(x + 1, y, z), Vector3i(x + 1, y, z + 2), Vector3i(x, y, z + 1), Vector3i(x + 2, y, z + 1)]
 	if t == "r": e.append([Vector3i(x + 1, y + 6, z), Vector3i(x, y + 6, z + 1), Vector3i(x + 1, y + 6, z + 2), Vector3i(x + 2, y + 6, z + 1)][r])
 	return e
+static func beruehrt(t: String, i: int, j: int, y: int, r: int, f: int) -> Array[Vector3i]: # nur Kanten, an denen nach dem Edit noch Material sitzt
+	if f == 0: return kanten(t, i, j, y, r)
+	var x := i * 2; var z := j * 2; var a: Array[Vector3i] = []
+	if t == "w":
+		var ecke := {}; for q: Array in Formen.CUT.get(f, []): ecke[q[0]] = q
+		var u := false; var o := false; var l := false; var re := false; var pf: Array = Formen.POST.get(f, [])
+		for k in 9:
+			var c := k % 3; var h := k / 3
+			if ecke.has(k): var q: Array = ecke[k]; u = u or h == 0 and q[2] == 0; o = o or h == 2 and q[2] == 1; l = l or c == 0 and q[1] == 0; re = re or c == 2 and q[1] == 1
+			elif not (f >> k & 1) or k in pf: u = u or h == 0; o = o or h == 2; l = l or c == 0; re = re or c == 2
+		var ka := kanten("w", i, j, y, r); if u: a.append(ka[0])
+		if o: a.append(ka[1])
+		if l: a.append(ka[2] if r == 0 else ka[3])
+		if re: a.append(ka[3] if r == 0 else ka[2])
+		return a
+	var se := [[0, 1, Vector3i(x + 1, y, z)], [2, 3, Vector3i(x + 1, y, z + 2)], [0, 2, Vector3i(x, y, z + 1)], [1, 3, Vector3i(x + 2, y, z + 1)]]
+	if t == "b":
+		for e: Array in se: if not (f >> int(e[0]) & 1) or not (f >> int(e[1]) & 1): a.append(e[2])
+	elif t == "d":
+		for e: Array in se:
+			var h0 := Formen.dachhoehe(f, int(e[0]) & 1, int(e[0]) >> 1) > .5; var h1 := Formen.dachhoehe(f, int(e[1]) & 1, int(e[1]) >> 1) > .5
+			if h0 and h1: a.append((e[2] as Vector3i) + Vector3i(0, 6, 0))
+			elif not h0 and not h1: a.append(e[2])
+	else:
+		var q := Formen.treppe(f)
+		for e: Array in se: if q.has(e[0]) and q[e[0]][1] == 0.0 or q.has(e[1]) and q[e[1]][1] == 0.0: a.append(e[2])
+		a.append(kanten("r", i, j, y, r)[4])
+	return a
 const HOCH := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)] # bergauf je Drehung
 # ---------- Wohin gebaut wird: geordnete Liste möglicher Plätze, der erste gültige gewinnt. Die Vorschau zeigt genau diesen Platz.
 var achse := {}
@@ -149,9 +177,9 @@ func _nachbar(t: String, i: int, j: int, y: int, r: int, ohne: Dictionary) -> bo
 		if kx.has(e): for k: String in kx[e]: if not ohne.has(k): return true
 		if fest.kx.has(e): for k: String in fest.kx[e]: if not ohne.has(k): return true
 	return false
-func _stuetze(t: String, i: int, j: int, y: int, r: int, ohne: Dictionary) -> String: # "!" = Boden, sonst Name des tragenden Hausteils
-	var pk: Array[Vector3] = []; for e in kanten(t, i, j, y, r): if e.y == y: pk.append(Vector3(e.x * G.T * .5, y * S, e.z * G.T * .5))
-	if t != "w": pk.append(Vector3((i + .5) * G.T, y * S, (j + .5) * G.T))
+func _stuetze(t: String, i: int, j: int, y: int, r: int, ohne: Dictionary, form := 0) -> String: # "!" = Boden, sonst Name des tragenden Hausteils
+	var pk: Array[Vector3] = []; for e in beruehrt(t, i, j, y, r, form): if e.y == y: pk.append(Vector3(e.x * G.T * .5, y * S, e.z * G.T * .5))
+	if t != "w" and form == 0: pk.append(Vector3((i + .5) * G.T, y * S, (j + .5) * G.T))
 	for p in pk: if welt.hoch(p.x, p.z) >= p.y - .45: return "!"
 	var raum := get_world_3d().direct_space_state
 	for p in pk:
@@ -171,11 +199,11 @@ func setzen(t: String, z: Array, art: String, form := 0, von := 1) -> bool:
 func _ein(k: String) -> void:
 	var t: Dictionary = teile[k]; var z := Vector2i(t.i, t.j); if not zelle.has(z): zelle[z] = {}
 	zelle[z][k] = 1
-	for e in kanten(t.typ, t.i, t.j, t.y, t.r): if not kx.has(e): kx[e] = {}
-	for e in kanten(t.typ, t.i, t.j, t.y, t.r): kx[e][k] = 1
+	for e in beruehrt(t.typ, t.i, t.j, t.y, t.r, t.form): if not kx.has(e): kx[e] = {}
+	for e in beruehrt(t.typ, t.i, t.j, t.y, t.r, t.form): kx[e][k] = 1
 func _aus(k: String) -> void:
 	var t: Dictionary = teile[k]; (zelle[Vector2i(t.i, t.j)] as Dictionary).erase(k)
-	for e in kanten(t.typ, t.i, t.j, t.y, t.r): (kx[e] as Dictionary).erase(k); if kx[e].is_empty(): kx.erase(e)
+	for e in beruehrt(t.typ, t.i, t.j, t.y, t.r, t.form): (kx[e] as Dictionary).erase(k); if kx[e].is_empty(): kx.erase(e)
 func _aussehen(k: String) -> void:
 	var t: Dictionary = teile[k]; var b: StaticBody3D = t.node
 	for c in b.get_children(): c.free()
@@ -209,7 +237,7 @@ func entfernen(k: String) -> void:
 	var t: Dictionary = teile[k]; var n: Node3D = t.node; weg.emit(n.global_position + Vector3(0, 1.9 if t.typ != "b" else 0.0, 0), t.art, (n.global_basis * Vector3(4.6, 3.4 if t.typ != "b" else .2, .3 if t.typ == "w" else 4.6)).abs()); _aus(k); n.collision_layer = 0; n.queue_free(); teile.erase(k)
 func _nachbarn(k: String) -> Dictionary:
 	var a := {}; var l: Array = []
-	if teile.has(k): var t: Dictionary = teile[k]; l = kanten(t.typ, t.i, t.j, t.y, t.r)
+	if teile.has(k): var t: Dictionary = teile[k]; l = beruehrt(t.typ, t.i, t.j, t.y, t.r, t.form)
 	elif fest.st.has(k): l = fest.st[k].kanten
 	for e: Vector3i in l:
 		if kx.has(e): a.merge(kx[e])
@@ -234,7 +262,7 @@ func _haltlose(start: Dictionary, tot: Dictionary) -> Array:
 			var k: String = offen.pop_back()
 			if sicher.has(k): ok = true; break
 			if teile.has(k):
-				var t: Dictionary = teile[k]; var u := _stuetze(t.typ, t.i, t.j, t.y, t.r, tot)
+				var t: Dictionary = teile[k]; var u := _stuetze(t.typ, t.i, t.j, t.y, t.r, tot, t.form)
 				if u == "!": ok = true; break
 				if u != "" and not ges.has(u): ges[u] = 1; offen.append(u)
 			elif fest.st[k].bod: ok = true; break

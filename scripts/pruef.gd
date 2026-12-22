@@ -114,7 +114,7 @@ func lose(s: Spiel) -> int: # Bauteile ohne Weg zum Boden
 		var ges := {k: 1}; var offen := [k]; var ok := false
 		while offen.size():
 			var q: String = offen.pop_back()
-			if s.bau.teile.has(q): var t: Dictionary = s.bau.teile[q]; if s.bau._stuetze(t.typ, t.i, t.j, t.y, t.r, {}) != "": ok = true; break
+			if s.bau.teile.has(q): var t: Dictionary = s.bau.teile[q]; if s.bau._stuetze(t.typ, t.i, t.j, t.y, t.r, {}, t.form) != "": ok = true; break
 			if s.welt.fest.lebt(q): ok = true; break
 			for z: String in s.bau._nachbarn(q): if not ges.has(z): ges[z] = 1; offen.append(z)
 		if not ok: n += 1
@@ -169,6 +169,10 @@ func bau_pruefen() -> void:
 		var wn: Node3D = s.bau.teile[s.edit.k].node; var p1: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, .5, 0)); var p2: Vector2 = m.kam.unproject_position(wn.global_transform * Vector3(0, 1.9, 0)); s.edit_finger(p1); s.edit_finger(p2); s.edit_finger(Vector2(-1, -1)); if Formen.name("w", s.bau.teile.values()[0].form) == "Tür" and s.edit.is_empty(): fgut += 1
 		s.editieren(); if s.edit.size(): s.edit_reset()
 	print("SCHNELL EDITIERT Türen=", fgut, " von 20 ohne Wartezeit")
+	# Wand steht nur unten auf; Edit nimmt unten alles weg: sie muss fallen. Türwand bleibt stehen
+	for ff: int in [18, 11, 38, 7, 200, 23]:
+		if Formen.name("w", ff) == "": continue
+		leer(s); hin(Vector3(-150, 0, 72), 0); await phys(1); s.tat_alle(["bau", "b", [c.x, c.y, 0, 0], "holz"]); s.tat_alle(["bau", "w", [c.x, c.y, 0, 0], "holz"]); s.tat_alle(["bau", "b", [c.x, c.y, 6, 0], "holz"]); s.tat_alle(["bau", "w", [c.x, c.y, 6, 0], "holz"]); s.tat_alle(["form", Bauten.schl("w", c.x, c.y, 6, 0), ff]); print("WANDFORM ", Formen.name("w", ff), " ", ff, " steht=", s.bau.teile.has(Bauten.schl("w", c.x, c.y, 6, 0)), " lose=", lose(s))
 	# Hochlaufen unter einer halb geöffneten Decke
 	for ff: int in [3, 7]:
 		leer(s); hin(Vector3((c.x + (.5 if ff == 3 else .75)) * G.T, 0, (c.y + 1.6) * G.T), 0); await phys(2); s.bau.setzen("r", [c.x, c.y, 0, 0], "holz"); s.bau.setzen("b", [c.x, c.y, 6, 0], "holz"); s.bau.umbauen(Bauten.schl("b", c.x, c.y, 6, 0), ff); s.bau.setzen("b", [c.x, c.y - 1, 6, 0], "holz"); var hg := 0
