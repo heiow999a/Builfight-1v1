@@ -132,7 +132,7 @@ func _jagd(dt: float) -> void:
 	if o.modus == "fahr" and l < 5: _fahre(dt, op, op, true); return
 	if tor.size(): _durchs_tor(dt); return
 	flucht = lerpf(flucht, 1.0 if eben(o.velocity).dot(d / maxf(l, .1)) > 2.5 else 0.0, dt * 2.5)
-	if frei <= 0 and l > 15 and a.is_on_floor(): if not _plane_tor(d): frei = .3
+	if frei <= 0 and l > 15 and (zeit < 14 or flucht < .4) and a.is_on_floor(): if not _plane_tor(d): frei = .3
 	if tor.is_empty(): _fahre(dt, op, Vector3.INF, true)
 func _plane_tor(d: Vector2) -> bool:
 	var p := a.global_position; var ax := absf(d.x) > absf(d.y); if richt != Vector2i.ZERO and absf(absf(d.x) - absf(d.y)) < G.T * 1.2: ax = richt.x != 0
@@ -211,7 +211,7 @@ func _platz_vor() -> Vector3: # Standort vor der Wand, seitlich versetzt
 func _box(dt: float) -> void:
 	var p := a.global_position; var op := o.global_position
 	if not _drin() or o.modus != "boden": # entwischt: neu ansetzen
-		leer_t += dt; if leer_t > .06: lage = "jagd"; q.clear(); treppe = ""; tor = {}; frei = .1
+		leer_t += dt; if leer_t > .06: lage = "jagd"; zeit = 0; q.clear(); treppe = ""; tor = {}; frei = .1
 		_fahre(dt, op, Vector3.INF, true); return
 	leer_t = 0; var kh := Y + 6 * clampi(floori((o.kopf().y / Bauten.S - Y) / 6.0), 0, H - 1); if kh != yw and akt == 0: yw = kh; n = Vector2i.ZERO
 	var zu := _schliessen() if p.distance_to(mitte(C) + Vector3(0, op.y, 0)) < 17.5 else false; if zu and not probe: probe = true; boxen += 1
