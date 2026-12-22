@@ -61,7 +61,8 @@ static func pose(n: String, t: float) -> Dictionary:
 			else: p.rf = V(.13, .02 + .22 * g, -.02 - .60 * g); p.rt = 26.0 - 50.0 * g; p.h.x = -.06
 			p.l = V(.13, .90 + .07 * g, -.32); p.r = V(-.13, .95 + .07 * g, -.30); p.lp = V(-1, .1, -.2); p.rp = V(1, .1, -.2)
 		"t14": # Armwelle: läuft von der linken Hand über die Brust zur rechten
-			var q := b / 8.0 * 1.6 - .3; var g := func(o: float) -> float: return exp(-pow((q - o) * 6.0, 2)); p.l = V(-.64, 1.49 + .22 * g.call(.0) - .10 * g.call(.14), .02); p.r = V(.64, 1.49 + .22 * g.call(1.0) - .10 * g.call(.86), .02); p.lp = V(-.2, 1.0 if g.call(.22) > .3 else -1.0, .2); p.lp = V(-.2, -1 + 2 * g.call(.24), .15); p.rp = V(.2, -1 + 2 * g.call(.76), .15); p.b = V(0, -8 * g.call(.5), 12 * (g.call(.35) - g.call(.65))); p.k = V(34 * (.5 - clampf(q, 0, 1)), 0, 0); p.h = V(.04 * (g.call(.65) - g.call(.35)), -.03 - .04 * g.call(.5), 0)
+			var q := b / 8.0 * 1.6 - .3; var g := func(o: float) -> float: return exp(-pow((q - o) * 6.0, 2))
+			p.l = V(-.64, 1.49 + .22 * g.call(.0) - .10 * g.call(.14), .02); p.r = V(.64, 1.49 + .22 * g.call(1.0) - .10 * g.call(.86), .02); p.lp = V(-.2, 1.0 if g.call(.22) > .3 else -1.0, .2); p.lp = V(-.2, -1 + 2 * g.call(.24), .15); p.rp = V(.2, -1 + 2 * g.call(.76), .15); p.b = V(0, -8 * g.call(.5), 12 * (g.call(.35) - g.call(.65))); p.k = V(34 * (.5 - clampf(q, 0, 1)), 0, 0); p.h = V(.04 * (g.call(.65) - g.call(.35)), -.03 - .04 * g.call(.5), 0)
 		"t15": # Hampelmann
 			var g := .5 - .5 * cos(b * PI); var sp := hoch(fposmod(b, 1.0)); p.h = V(0, -.05 + .13 * sp, 0); p.lf = V(-.11 - .22 * g, .09 * sp, .02); p.rf = V(.11 + .22 * g, .09 * sp, .02); p.lt = 24.0 * sp; p.rt = 24.0 * sp; var w := lerpf(-1.25, 1.25, g); p.l = V(-.21 - .47 * cos(w), 1.49 + .47 * sin(w), -.03); p.r = V(.21 + .47 * cos(w), 1.49 + .47 * sin(w), -.03); p.lp = V(-.3, 0, 1); p.rp = V(.3, 0, 1)
 		"t16": # Kniehebel mit Armzug

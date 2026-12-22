@@ -3,8 +3,10 @@ extends Control
 # Große Karte: antippen setzt eine Markierung, nochmal antippen löscht sie. Controller: Touchpad öffnet, linker Stick bewegt, Kreuz markiert.
 var hud: Hud; var zeiger := Vector2.ZERO; var alt: Array[bool] = []; var f: Font
 func _init(h: Hud) -> void: hud = h
-func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; mouse_filter = MOUSE_FILTER_STOP; f = ThemeDB.fallback_font; z_index = 10
-func auf() -> void: visible = true; zeiger = Vector2.ZERO; alt = []; hud.sp.feuer = false; hud.sp.bau_halt.clear(); hud.stick_an = false; hud.schau = {}; queue_redraw(); if hud.sp.ich: var p := hud.sp.ich.global_position; zeiger = Vector2(p.x, p.z)
+func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); visible = false; mouse_filter = MOUSE_FILTER_STOP; f = load("res://bilder/text.ttf"); z_index = 10
+var seit := 0
+func auf() -> void: visible = true; seit = Time.get_ticks_msec(); # der öffnende Tipp darf sie nicht gleich wieder schließen
+	 zeiger = Vector2.ZERO; alt = []; hud.sp.feuer = false; hud.sp.bau_halt.clear(); hud.stick_an = false; hud.schau = {}; queue_redraw(); if hud.sp.ich: var p := hud.sp.ich.global_position; if p.z < 900: zeiger = Vector2(p.x, p.z)
 func zu() -> void: visible = false
 func feld() -> Rect2: var g := minf(size.y * .94, size.x * .6); return Rect2((size - Vector2(g, g)) * .5, Vector2(g, g))
 const W := 340.0 # halbe Kartenbreite in Metern
@@ -16,6 +18,7 @@ func markiere(p: Vector2) -> void:
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch and e.pressed or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and e.device != InputEvent.DEVICE_ID_EMULATION:
 		var q: Vector2 = e.position; accept_event()
+		if Time.get_ticks_msec() - seit < 300: return
 		if feld().has_point(q): markiere(zu_welt(q))
 		else: zu()
 func pad(k: Array[bool], l: Vector2, dt: float) -> void: # vom Hud je Bild gerufen
@@ -32,6 +35,9 @@ func _draw() -> void:
 		var pk := PackedVector2Array(); for i in 73: pk.append(zu_bild(s.zone + Vector2.from_angle(TAU * i / 72) * s.zr).clamp(r.position, r.end))
 		draw_polyline(pk, Color(.55, .75, .98), 3 * S, true); pk = PackedVector2Array(); for i in 73: pk.append(zu_bild(s.ziel_z + Vector2.from_angle(TAU * i / 72) * s.ziel_r).clamp(r.position, r.end))
 		draw_polyline(pk, Color.WHITE, 2.4 * S, true)
+	if s.auftakt and s.auftakt.phase in ["insel", "flug"]: # Flugbahn
+		var fa := s.auftakt.a; var fb := s.auftakt.b; var p1 := zu_bild(Vector2(fa.x, fa.z)); var p2 := zu_bild(Vector2(fb.x, fb.z)); var pk := PackedVector2Array(); for i in 81: var q := p1.lerp(p2, i / 80.0); if r.has_point(q): pk.append(q)
+		if pk.size() > 1: draw_polyline(pk, Color(1, .80, .28), 4 * S, true); var e := pk[-1]; var d := (p2 - p1).normalized() * 16 * S; draw_colored_polygon(PackedVector2Array([e, e - d + d.orthogonal() * .6, e - d - d.orthogonal() * .6]), Color(1, .80, .28))
 	for o: Array in Welt.ORTE: hud_txt(zu_bild(Vector2(o[1], o[2] - o[4] - 6)), o[0], 17 * S, Color(1, .97, .86))
 	var n := 0
 	for id: int in s.akt:

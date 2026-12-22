@@ -35,9 +35,15 @@ var tanzwahl := false; var tanz_i := -1; var zuschau_ := false; var halt_s := {}
 # ---------- Eingabe
 # Safari vergibt Finger-Nummern, die auch negativ sein können: deshalb eigene Merker statt Vergleich mit 0
 var stick_an := false; var edit_finger := 0; var edit_an := false; var schau_faktor := 1.0
+const GLEICH := {mat = "laden", reset = "laden", drehen = "bau"} # teilen sich einen Platz
+static func plaetze(g: Vector2, S_: float) -> Dictionary: # verschiebbare Touch-Knöpfe: Name -> [Ort, Radius]
+	var r := g.x; var u := g.y; var d := {feuer = [Vector2(r - 172 * S_, u - 214 * S_), 56 * S_], feuer2 = [Vector2(64 * S_, u - 330 * S_), 40 * S_], sprung = [Vector2(r - 56 * S_, u - 226 * S_), 40 * S_], ducken = [Vector2(r - 56 * S_, u - 134 * S_), 36 * S_], ziel = [Vector2(r - 62 * S_, u - 326 * S_), 40 * S_], edit = [Vector2(r - 282 * S_, u - 290 * S_), 42 * S_], bau = [Vector2(r - 172 * S_, u - 340 * S_), 42 * S_], laden = [Vector2(r - 282 * S_, u - 192 * S_), 36 * S_], tanz = [Vector2(160 * S_, u - 334 * S_), 30 * S_], stick = [Vector2(150 * S_, u - 200 * S_), 74 * S_]}
+	for n: String in d: if G.E.pos.has(n): var q: Vector2 = G.E.pos[n]; d[n][0] = Vector2(q.x * r, q.y * u)
+	return d
+var pl := {}
 func _layout() -> void:
-	var g := size; S = clampf(minf(g.y / 720.0, g.x / 1280.0), .5, 2.2); if G.touch: S *= 1.08
-	var r := g.x; var u := g.y; var k := {}; var a := sp.ich; var luft := a.modus != "boden"; var P := func(x: float, y: float, rad: float) -> Array: return [Vector2(x, y), rad]
+	var g := size; S = clampf(minf(g.y / 720.0, g.x / 1280.0), .5, 2.2) * G.E.hud_g; if G.touch: S *= 1.08
+	pl = plaetze(g, S); var r := g.x; var u := g.y; var k := {}; var a := sp.ich; var luft := a.modus != "boden"; var P := func(x: float, y: float, rad: float) -> Array: return [Vector2(x, y), rad]
 	k["pause"] = P.call(r - 44 * S, 42 * S, 24 * S); k["karte"] = P.call(112 * S, 110 * S, 92 * S)
 	if not ende_.is_empty():
 		knoepfe = {}; if ende_.t > (2.2 if ende_.sieg else .7): knoepfe["ende"] = P.call(r * .5 + (170 * S if ende_.tot else 0.0), u * .86, 34 * S); if ende_.tot: knoepfe["zusehen"] = P.call(r * .5 - 170 * S, u * .86, 34 * S)
@@ -47,20 +53,20 @@ func _layout() -> void:
 		knoepfe = {}; for i in Profil.tz.size(): var w := -PI / 2 + TAU * i / Profil.tz.size(); knoepfe["t%d" % i] = P.call(r * .5 + cos(w) * 150 * S, u * .5 + sin(w) * 150 * S, 56 * S)
 		knoepfe["tzu"] = P.call(r * .5, u * .5, 40 * S); return
 	if sp.auftakt and sp.auftakt.phase == "einstieg": knoepfe = {}; return
-	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 160 * S, u * .55, 60 * S), "admin": P.call(r * .5, u * .55, 60 * S), "raus": P.call(r * .5 + 160 * S, u * .55, 60 * S), "auto": P.call(r * .5, u * .55 + 150 * S, 40 * S)}; return
+	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 288 * S, u * .55, 60 * S), "opt": P.call(r * .5 - 144 * S, u * .55, 60 * S), "kart": P.call(r * .5, u * .55, 60 * S), "admin": P.call(r * .5 + 144 * S, u * .55, 60 * S), "raus": P.call(r * .5 + 288 * S, u * .55, 60 * S)}; return
 	if G.a_ok(): k["admin"] = P.call(r - 104 * S, 42 * S, 24 * S)
 	var ed := sp.edit.size() > 0
 	if G.touch:
-		k["feuer"] = P.call(r - 172 * S, u - 214 * S, 56 * S); k["feuer2"] = P.call(64 * S, u - 330 * S, 40 * S); k["sprung"] = P.call(r - 56 * S, u - 226 * S, 40 * S); k["ducken"] = P.call(r - 56 * S, u - 134 * S, 36 * S); k["ziel"] = P.call(r - 62 * S, u - 326 * S, 40 * S); k["edit"] = P.call(r - 282 * S, u - 290 * S, 42 * S)
+		k["feuer"] = pl.feuer; k["feuer2"] = pl.feuer2; k["sprung"] = pl.sprung; k["ducken"] = pl.ducken; k["ziel"] = pl.ziel; k["edit"] = pl.edit
 		if luft: k = {"pause": k["pause"], "karte": k["karte"], "sprung": P.call(r - 130 * S, u - 200 * S, 66 * S)}
 		elif ed:
-			k.erase("ziel"); k["reset"] = P.call(r - 282 * S, u - 192 * S, 36 * S)
-			if sp.bau.teile.has(sp.edit.k) and sp.bau.teile[sp.edit.k].typ == "r": k["drehen"] = P.call(r - 172 * S, u - 340 * S, 38 * S)
+			k.erase("ziel"); k["reset"] = pl.laden
+			if sp.bau.teile.has(sp.edit.k) and sp.bau.teile[sp.edit.k].typ == "r": k["drehen"] = pl.bau
 		else:
-			k["bau"] = P.call(r - 172 * S, u - 340 * S, 42 * S)
-			if not sp.baut: k["tanz"] = P.call(160 * S, u - 334 * S, 30 * S)
-			if sp.baut: k["mat"] = P.call(r - 282 * S, u - 192 * S, 36 * S)
-			else: k["laden"] = P.call(r - 282 * S, u - 192 * S, 36 * S)
+			k["bau"] = pl.bau
+			if not sp.baut: k["tanz"] = pl.tanz
+			if sp.baut: k["mat"] = pl.laden
+			else: k["laden"] = pl.laden
 	if not luft:
 		bx = minf(r * .5, r - 690 * S)
 		if sp.baut: for i in 4: k["b%d" % i] = P.call(bx + (i - 1.5) * 84 * S, u - 58 * S, 38 * S)
@@ -75,7 +81,7 @@ func _knopf(p: Vector2) -> String:
 		elif n in ["ende", "zusehen", "weiter", "raus", "admin_"]: ok = absf(p.x - k[0].x) < 160 * S and absf(p.y - k[0].y) < 36 * S if not pausiert else d < float(k[1]) * 1.18
 		if ok and d < bd: bd = d; b = n
 	return b
-func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) and sp.ich != null and (adm == null or not adm.visible) and not gk.visible
+func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) and sp.ich != null and (adm == null or not adm.visible and adm.m.opt == null) and not gk.visible
 func _input(e: InputEvent) -> void:
 	if not _bereit(): return
 	if e is InputEventScreenTouch: _finger(e)
@@ -91,7 +97,7 @@ func _finger(e: InputEventScreenTouch) -> void:
 			gedr[i] = n; _tat(n, true)
 			if n in ["feuer", "sprung"]: schau[i] = p
 			return
-		if sp.edit.size() and p.distance_to(Vector2(150 * S, size.y - 200 * S)) > 92 * S: # Finger direkt auf die Felder legen und ziehen
+		if sp.edit.size() and p.distance_to(pl.stick[0]) > 92 * S: # Finger direkt auf die Felder legen und ziehen
 			sp.edit_zeiger = e.position
 			if sp.edit_feld(false) >= 0: edit_an = true; edit_finger = i; sp.edit_finger(e.position); return
 			sp.edit_zeiger = Vector2(-1, -1)
@@ -155,11 +161,12 @@ func _dinge() -> void: # nächsten Verband oder Schutzplatte in die Hand nehmen
 	for i in range(1, 6): var n := (sp.ich.platz + i - 1) % 5 + 1; if Waffen.DINGE.has(sp.ich.slots[n - 1].get("art", "")): sp.waehlen(n); return
 	hinweis("Keine Verbände oder Platten", 1)
 func _hilfe() -> float: # Zielhilfe: bremst den Blick nahe am Gegner, zieht nie von selbst
-	if not G.touch and not G.pad or sp.baut or sp.edit.size() or sp.ich.waffe == "hacke": return 1.0
+	if not G.E.hilfe or not G.touch and not G.pad or sp.baut or sp.edit.size() or sp.ich.waffe == "hacke": return 1.0
 	var b := 9.0
 	for q in sp.gegner(): var d := q.global_position.distance_to(sp.ich.global_position); if d < 70: b = minf(b, sp._winkel(q.global_position + Vector3(0, 1.1, 0)) / maxf(1.2, 34.0 / maxf(d, 4)))
 	return .5 if b < 1 else 1.0
-func _drehen(d: Vector2) -> void: var k := G.empf * (.45 if sp.ich.zielen else 1.0); sp.ich.gier -= d.x * k; sp.ich.neig = clampf(sp.ich.neig - d.y * k, -1.35, 1.3)
+func _drehen(d: Vector2) -> void: var k: float = G.empf * (.45 * G.E.touch_ziel if sp.ich.zielen else (G.E.touch_bau if sp.baut or sp.edit.size() else 1.0)); if G.E.invy: d.y = -d.y
+	 sp.ich.gier -= d.x * k; sp.ich.neig = clampf(sp.ich.neig - d.y * k, -1.35, 1.3)
 func _tat(n: String, an: bool) -> void:
 	var a := sp.ich
 	if n in ["feuer", "feuer2"]:
@@ -188,7 +195,7 @@ func _tat(n: String, an: bool) -> void:
 		"drehen": sp.rampe_drehen()
 		"mat": sp.bau_art = Bauten.ARTEN[(Bauten.ARTEN.find(sp.bau_art) + 1) % 3]
 		"nimm": sp.nehmen()
-		"karte": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; gk.auf()
+		"karte": Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; gk.auf(); get_viewport().set_input_as_handled()
 		"s0", "s1", "s2", "s3", "s4", "s5": sp.waehlen(int(n[1]))
 		"tanz": tanzwahl = not tanzwahl; tanz_i = -1; sp.feuer = false; stick_an = false; if tanzwahl and not G.touch: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		"t0", "t1", "t2", "t3", "t4", "t5", "tzu":
@@ -196,7 +203,8 @@ func _tat(n: String, an: bool) -> void:
 			if not G.touch and not G.pad: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		"zusehen": ende_ = {}; zuschau_ = true
 		"admin": sp.feuer = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; adm.auf()
-		"auto": G.edit_auto = not G.edit_auto; G.sichern()
+		"opt": adm.m.optionen()
+		"kart": pausiert = false; gk.auf(); get_viewport().set_input_as_handled()
 		"pause": pausiert = not pausiert; sp.feuer = false; sp.bau_halt.clear(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		"weiter":
 			pausiert = false
@@ -216,7 +224,7 @@ static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
 	return {}
 var tp_alt := false
 func _touchpad() -> bool: # im Browser liefert die Engine diese Taste nicht mit
-	if OS.has_feature("web"): return JavaScriptBridge.eval("(function(){for(var p of navigator.getGamepads())if(p&&p.buttons[17]&&p.buttons[17].pressed)return true;return false})()", true) == true
+	if OS.has_feature("web"): return JavaScriptBridge.eval("(function(){for(var p of navigator.getGamepads())if(p)for(var i=17;i<p.buttons.length;i++)if(p.buttons[i].pressed)return true;return false})()", true) == true
 	for j in Input.get_connected_joypads(): if Input.is_joy_button_pressed(j, JOY_BUTTON_TOUCHPAD): return true
 	return false
 func _pad(dt: float) -> void:
@@ -254,11 +262,12 @@ func _pad(dt: float) -> void:
 		if ed.call(0) or ed.call(9) or ed.call(1): _tat("weiter", true)
 		elif ed.call(3): _tat("raus", true)
 		elif ed.call(2): _tat("admin", true)
+		elif ed.call(5): _tat("opt", true)
 		return
 	if ed.call(9): _tat("pause", true); return
-	var a := sp.ich; var dz := .14; var l: Vector2 = g.l; var r: Vector2 = g.r
+	var a := sp.ich; var dz: float = G.E.tot; var l: Vector2 = g.l; var r: Vector2 = g.r
 	if l.length() > dz: pw = l.normalized() * minf(1, (l.length() - dz) / (.92 - dz))
-	if r.length() > dz: var m := pow(minf(1, (r.length() - dz) / (.95 - dz)), 1.7); var v := 3.5 * G.padx * (1.9 if sp.baut or sp.edit.size() else (.5 if a.zielen else 1.0)) * _hilfe(); var d := r.normalized() * m * v * dt; a.gier -= d.x; a.neig = clampf(a.neig - d.y * .75, -1.35, 1.3)
+	if r.length() > dz: var m := pow(minf(1, (r.length() - dz) / (.95 - dz)), 1.7); var v := 3.5 * G.padx * (1.9 * G.E.pad_bau if sp.baut or sp.edit.size() else (.5 * G.E.pad_ziel if a.zielen else 1.0)) as float * _hilfe(); var d := r.normalized() * m * v * dt; a.gier -= d.x; a.neig = clampf(a.neig - d.y * .75 * (-1 if G.E.invy else 1), -1.35, 1.3)
 	a.hoch_ = pb[0]
 	if ed.call(0): _tat("sprung", true)
 	if ed.call(11): _tat("ducken", true)
@@ -295,9 +304,9 @@ func _pad(dt: float) -> void:
 		sp.bau_halt.clear(); sp.feuer = pb[7] and (sp.feuer or ed.call(7)); a.zielen = pb[6]
 		if ed.call(4): _naechste(-1)
 		if ed.call(5): _naechste(1)
-		if ed.call(3): if a.platz: sp.waehlen(0)
+		if ed.call(3):
+			if a.platz: sp.waehlen(0)
 			else: _naechste(1)
-		if false: pass
 		if ed.call(2):
 			if naechst.size(): sp.nehmen()
 			else: sp.laden()
@@ -325,7 +334,7 @@ func _process(dt: float) -> void:
 		if plus_[1] < 0: plus_ = []
 	for t: Array in tips: t[1] -= dt
 	tips = tips.filter(func(t: Array) -> bool: return t[1] > 0); naechst = sp.naechstes() if sp.ich.lebt and sp.ich.modus == "boden" else []
-	var offen := adm != null and adm.visible
+	var offen := adm != null and (adm.visible or adm.m.opt != null)
 	if not offen: _pad(dt)
 	if not is_instance_valid(sp) or sp == null: return
 	if ende_.size(): ende_.t += dt / maxf(Engine.time_scale, .05)
@@ -341,9 +350,10 @@ func _process(dt: float) -> void:
 			w = Vector2(float(t.get(KEY_D, false) or t.get(KEY_RIGHT, false)) - float(t.get(KEY_A, false) or t.get(KEY_LEFT, false)), float(t.get(KEY_S, false) or t.get(KEY_DOWN, false)) - float(t.get(KEY_W, false) or t.get(KEY_UP, false))).limit_length(1); a.sprint = t.get(KEY_SHIFT, false)
 			if not G.touch and not G.pad: a.hoch_ = t.get(KEY_SPACE, false)
 		a.wunsch = w if not pausiert and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
-	karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); queue_redraw()
+	self_modulate.a = G.E.hud_a if ende_.is_empty() and not pausiert else 1.0; karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); if sp.auftakt and sp.auftakt.phase == "insel": ks.set_shader_parameter("mitte", Vector2.ZERO); ks.set_shader_parameter("dreh", 0.0); ks.set_shader_parameter("weite", 350.0)
+	queue_redraw()
 # ---------- Zeichnen
-func _karte_da() -> bool: return ende_.is_empty() and not (sp.auftakt and sp.auftakt.phase in ["insel", "einstieg"])
+func _karte_da() -> bool: return ende_.is_empty() and not (sp.auftakt and sp.auftakt.phase == "einstieg")
 func gross(p: Vector2, t: String, g: float, c: Color, rand := Color(.05, .05, .06, .9)) -> void: # Titelschrift, mittig
 	var gi := int(g * S); var w := tf.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi).x; draw_string_outline(tf, p - Vector2(w * .5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, int(g * .16 * S), rand); draw_string(tf, p - Vector2(w * .5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, gi, c)
 func txt(p: Vector2, t: String, g: float, c := HELL, al := 0, b := 0.0) -> void:
@@ -364,11 +374,11 @@ func _draw() -> void:
 		if sp.auftakt.blende > 0: draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, u)), Color(.9, .93, .95, sp.auftakt.blende))
 		return
 	# Karte: Pfeil, Mitspieler, Sturm
-	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); if karte.visible: draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W); var wt := 260.0 if a.modus != "boden" else 105.0
+	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); if karte.visible and not (sp.auftakt and sp.auftakt.phase == "insel"): draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W); var wt := 260.0 if a.modus != "boden" else 105.0
 	var yy := 0
 	for id: int in sp.akt:
 		var o: Akteur = sp.akt[id]; if o == a or o.bot or o.team != a.team: continue
-		var d := o.global_position - a.global_position; var q := Vector2(d.x, d.z).rotated(a.gier) / wt; q = q.limit_length(.92); if karte.visible: draw_circle(K + q * Rk, 4.5 * S, Color(.35, .85, .45))
+		var d := o.global_position - a.global_position; var q := Vector2(d.x, d.z).rotated(a.gier) / wt; q = q.limit_length(.92); if karte.visible and a.global_position.z < 900: draw_circle(K + q * Rk, 4.5 * S, Color(.35, .85, .45))
 		var bx := Rect2(r - 236 * S, (92 + yy * 46) * S, 216 * S, 38 * S); kasten(bx); txt(bx.position + Vector2(8, 15) * S, o.anzeige, 13); draw_rect(Rect2(bx.position + Vector2(8, 22) * S, Vector2(200, 4) * S), Color(0, 0, 0, .5)); draw_rect(Rect2(bx.position + Vector2(8, 22) * S, Vector2(200 * o.sch / 100, 4) * S), BLAU); draw_rect(Rect2(bx.position + Vector2(8, 29) * S, Vector2(200, 4) * S), Color(0, 0, 0, .5)); draw_rect(Rect2(bx.position + Vector2(8, 29) * S, Vector2(200 * maxf(0, o.hp) / 100, 4) * S), Color(.42, .72, .35)); yy += 1
 		var vk := sp.kam; var kp := o.global_position + Vector3(0, 2.15, 0); if not vk.is_position_behind(kp): var s2 := vk.unproject_position(kp) - position; txt(s2, "%s  %d m" % [o.anzeige, int(d.length())], 12, Color(.6, .95, .65, .9), 1)
 	var st := ""
@@ -421,9 +431,9 @@ func _draw() -> void:
 	if pausiert:
 		draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, g.y)), Color(.03, .035, .035, .62)); gross(Vector2(M.x, u * .40), "PAUSE", 46, W)
 		for n: String in knoepfe:
-			if n in ["weiter", "raus", "admin"]:
-				var c := rund(n); txt(c + Vector2(0, 6) * S, {weiter = "Weiter", raus = "Lobby", admin = "Admin"}[n], 17, W, 1)
-				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X")}[n], 15, MATT, 1)
+			if n in ["weiter", "raus", "admin", "opt", "kart"]:
+				var c := rund(n); txt(c + Vector2(0, 6) * S, {weiter = "Weiter", raus = "Lobby", admin = "Admin", opt = "Optionen", kart = "Karte"}[n], 17, W, 1)
+				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X"), opt = tn("RB"), kart = "Touchpad"}[n], 15, MATT, 1)
 			elif n == "auto": var c := rund(n, G.edit_auto); txt(c + Vector2(0, 6) * S, "An" if G.edit_auto else "Aus", 16, W, 1); txt(c + Vector2(56, 6) * S, "Editieren beim Loslassen bestätigen", 16, W)
 static func beute_name(a: String) -> String: return Waffen.MUN[a.substr(2)][0] if a.begins_with("m:") else (Waffen.W[a].name if Waffen.W.has(a) else {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}.get(a, a))
 func _balken(n: String, t: String, c: Color, sc: Color) -> void: # breite Knöpfe
@@ -575,7 +585,7 @@ func _mann(c: Vector2, p: Array, g := 1.0) -> void: # Strichfigur mit Volumen: [
 		for x: Vector2 in p[i]: v.append(c + x * S * g)
 		draw_polyline(v, HELL, 4 * S * g, true)
 func _touch(a: Akteur) -> void:
-	var o := stick_0 if stick_an else Vector2(150 * S, size.y - 200 * S); draw_circle(o, 74 * S, Color(.10, .11, .11, .22)); draw_arc(o, 74 * S, 0, TAU, 60, Color(1, 1, 1, .38), 1.5 * S, true); var d := (stick_p - stick_0).limit_length(62 * S) if stick_an else Vector2.ZERO; draw_circle(o + d, 30 * S, Color(.86, .88, .86, .38)); draw_arc(o + d, 30 * S, 0, TAU, 40, Color(1, 1, 1, .5), 1.3 * S, true)
+	var o := stick_0 if stick_an else pl.stick[0] as Vector2; draw_circle(o, 74 * S, Color(.10, .11, .11, .22)); draw_arc(o, 74 * S, 0, TAU, 60, Color(1, 1, 1, .38), 1.5 * S, true); var d := (stick_p - stick_0).limit_length(62 * S) if stick_an else Vector2.ZERO; draw_circle(o + d, 30 * S, Color(.86, .88, .86, .38)); draw_arc(o + d, 30 * S, 0, TAU, 40, Color(1, 1, 1, .5), 1.3 * S, true)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: var n := q.orthogonal(); draw_polyline(PackedVector2Array([o + q * 56 * S + n * 6 * S, o + q * 62 * S, o + q * 56 * S - n * 6 * S]), Color(1, 1, 1, .5), 1.8 * S, true)
 	for n: String in knoepfe:
 		if n in ["pause", "karte", "admin", "nimm", "s0", "s1", "s2", "s3", "s4", "s5", "t0", "t1", "t2", "t3", "t4", "t5", "tzu", "ende", "zusehen", "b0", "b1", "b2", "b3"]: continue

@@ -292,7 +292,8 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(3); var L: Lobby = m.lobby
 	if w.call("lobby"):
 		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
-		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L._optionen(); await warte(6); await bild("l_optionen"); L.zu()
+		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
+		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu()
 	if w.call("intro"):
 		m.intro_an(); m.set_process(false); var it: Intro = m.intro
 		for z: float in [1.3, 2.4, 3.6, 5.6]:

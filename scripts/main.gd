@@ -3,14 +3,18 @@ extends Node3D
 var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var adm: Adm; var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Lobby; var puppe: Soldat; var bereit := false; var modus := "br"; var lauf := 0.0; var mess := 0.0; var bilder_n := 0; var letzte := ""; var intro: Intro; var gross_f := 0.0
 func _ready() -> void:
 	Menue.einrichten()
-	var li := Licht.aufbauen(self); env = li[0]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
+	var li := Licht.aufbauen(self); env = li[0]; sonne = li[1]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
 	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms"); la.stand(.97, "Lobby"); await get_tree().process_frame; cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; bereit = true; la.weg()
 	if G.args.has("test"): Pruef.new(self, str(G.args["test"]))
 	else: intro_an()
 func intro_an() -> void: lobby.visible = false; puppe.visible = false; intro = Intro.new(self); add_child(intro); intro.fertig.connect(func() -> void: intro.queue_free(); intro = null; lobby.visible = true; puppe.visible = true; lobby.modulate.a = 0; lobby.create_tween().tween_property(lobby, "modulate:a", 1.0, .5))
-func schaerfe() -> void: get_viewport().scaling_3d_scale = [.62, .8, 1.0][G.qual] if G.mobil else 1.0
+var sonne: DirectionalLight3D; var opt: Optionen
+func optionen() -> void: if opt == null: opt = Optionen.new(self); cl.add_child(opt)
+func grenze() -> float: return ([.62, .8, 1.0][G.qual] if G.mobil else 1.0) * G.E.aufl
+func schaerfe() -> void: # Einstellungen anwenden
+	get_viewport().scaling_3d_scale = clampf(grenze(), .35, 1.0); Engine.max_fps = int(G.E.fps); sonne.shadow_enabled = G.E.schatten; AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.0001, G.E.laut)))
 func meldung(s: String) -> void: letzte = s; if lobby and lobby.fensterart == "freunde": lobby._freunde()
 func _getrennt(s: String) -> void:
 	if s != "": meldung(s)
@@ -54,7 +58,7 @@ func beginnen(m: String, s: int) -> void:
 	if G.touch and OS.has_feature("web") and not G.args.has("test") and JavaScriptBridge.eval("!!document.fullscreenEnabled", true): DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 var lp := false
 func _lobby_pad(dt: float) -> void: # Controller in der Lobby: Fokus sichtbar machen, A und Kreuz laufen über Godots Oberfläche
-	if adm.visible: return
+	if adm.visible or opt: return
 	var g := Hud.pad_lesen(); if g.is_empty(): return
 	if g.aktiv and not G.pad: G.pad = true; G.touch = false; lobby.zeige(lobby.reiter)
 	lobby.pad(g, dt)
@@ -71,8 +75,8 @@ func _process(dt: float) -> void:
 	if G.mobil: # Auflösung folgt der Bildrate
 		mess += dt; bilder_n += 1
 		if mess > 2.0:
-			var fps := bilder_n / mess; mess = 0; bilder_n = 0; var o: float = [.62, .8, 1.0][G.qual]; var z := get_viewport().scaling_3d_scale
-			if fps < 32: get_viewport().scaling_3d_scale = maxf(.45, z - .08)
+			var fps := bilder_n / mess; mess = 0; bilder_n = 0; var o := grenze(); var z := get_viewport().scaling_3d_scale
+			if fps < 32 and not (G.E.fps == 30 and fps > 27): get_viewport().scaling_3d_scale = maxf(minf(.45, o), z - .08)
 			elif fps > 52 and z < o: get_viewport().scaling_3d_scale = minf(o, z + .04)
 	if spiel: return
 	if intro: intro.takt(dt); return

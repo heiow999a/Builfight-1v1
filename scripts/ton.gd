@@ -43,7 +43,7 @@ func tanz(n: String) -> void: # eigene Taktschleife je Tanzart, berechnet statt 
 	if n == "": mu.stop(); return
 	var d: Array = Tanz.D.get(n, Tanz.D.t00); var k := "%d_%d" % [d[3], d[1]]
 	if not takte.has(k): takte[k] = _takt(d[3], d[1])
-	mu.stream = takte[k]; mu.volume_db = -11; mu.play()
+	mu.stream = takte[k]; mu.volume_db = -11 + linear_to_db(maxf(.001, G.E.musik)); mu.play()
 func _takt(art: int, bpm: int) -> AudioStreamWAV: # 4 Schläge: Bass, Trommel, kleine Melodie
 	var sl := 60.0 / bpm; var n := int(sl * 8 * 22050); var b := PackedByteArray(); b.resize(n * 2); var r := RandomNumberGenerator.new(); r.seed = art * 7 + 1; var tonl: Array = [[0, 0, 7, 5], [0, 0, 3, -2], [0, 7, 10, 5], [0, 12, 0, 7], [0, 0, 5, 7], [0, 5, 7, 3], [0, 4, 7, 9], [0, 0, 3, 5]][art]; var gr: float = [110.0, 55.0, 65.4, 82.4, 55.0, 73.4, 98.0, 82.4][art]; var hart := art == 7; var ph := 0.0
 	for j in n:

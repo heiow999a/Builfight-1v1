@@ -29,9 +29,13 @@ static func anlegen(art: String, id: String) -> void:
 	else: an[art] = id
 	sichern()
 # ---------- Stufe: jede braucht etwas mehr Erfahrung
-static func stufe() -> int: var l := 1; var r := xp; while r >= bedarf(l): r -= bedarf(l); l += 1; return l
+static func stufe() -> int: return _lr()[0]
+static func _lr() -> Array:
+	var l := 1; var r := xp
+	while r >= bedarf(l): r -= bedarf(l); l += 1
+	return [l, r]
 static func bedarf(l: int) -> int: return 300 + 60 * mini(l, 40)
-static func rest() -> int: var l := 1; var r := xp; while r >= bedarf(l): r -= bedarf(l); l += 1; return r
+static func rest() -> int: return _lr()[1]
 static func runde(modus: String, sieg: bool, platz: int, kills: int, zeit: float) -> Dictionary: # Belohnung nach Abschüssen und Platzierung
 	laden(); var z: Array = []; var vor := stufe()
 	if modus == "br":
