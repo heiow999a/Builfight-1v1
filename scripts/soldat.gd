@@ -141,8 +141,9 @@ func schritt(dt: float) -> void:
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
 	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
 	elif not am_boden: hal = Tanz.fallen(_uhr, sturz, kurve, _uhr - luft_ab)
-	var art := tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else "")); if art != _hart: _hart = art; luft_ab = _uhr; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
+	var art := "s" if sitz.size() else tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else "")); if art != _hart: _hart = art; luft_ab = _uhr; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
 	_ueb = maxf(0, _ueb - dt / (.28 if tanz != "" or am_boden else .45))
+	if sitz.size(): _sitzen(); waffe.visible = false; ruecken.visible = false; _setzen(); return
 	if hal.size():
 		_haltung(hal); waffe.visible = false; ruecken.visible = false; _setzen(); return
 	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0); var hl: Array = _hieb_lage() if w_art == "hacke" else RUHE; ducken = maxf(ducken, float(hl[4]))
@@ -279,6 +280,27 @@ func _hieb_lage() -> Array:
 	if s < .34: var f := (s - .28) / .06; return _schwung(1.42 + .08 * f, 1.76 + .10 * f + .035 * sin(f * 19.0) * (1 - f), .42, -.42, .46, 0.0) # sitzt fest, zittert nach
 	if s < .47: var f := (s - .34) / .13; f = f * f * (3 - 2 * f); return _schwung(lerpf(1.50, 1.16, f), lerpf(1.86, 1.22, f), lerpf(.42, .24, f), lerpf(-.42, -.20, f), lerpf(.46, .16, f), 0.0) # herausziehen
 	var f := (s - .47) / (HDAUER - .47); return _misch(_schwung(1.16, 1.22, .24, -.20, .16, 0.0), RUHE, f * f * (3 - 2 * f))
+var sitz := {}; var kopf_g := 0.0; var kopf_n := 0.0 # Sitzhaltung im Fahrzeug: h Hüfte, f Fuß, g Griff rechts, links Griff links, b Vorbeuge; alles relativ zur Sitzmitte
+func _sitzen() -> void:
+	_ruhe(); for i in PAR.size(): lr[i] = RQ[i]
+	_wurzel = Vector3(0, (sitz.h as Vector3).y, (sitz.h as Vector3).z) - RP[0]; fk(); var be: float = sitz.b
+	for n in 6: # Oberkörper beugt sich so weit vor, bis die Hände ihre Griffe erreichen
+		for i in PAR.size(): lr[i] = RQ[i]
+		fk(); for i: int in [BI.Spine, BI.Spine1, BI.Spine2]: dreh(i, Quaternion(Vector3.RIGHT, -be / 3.0)); fk()
+		if not sitz.has("g"): break
+		var fehl := 0.0; for S: String in ["Left", "Right"]: var g := _sitzgriff(S); fehl = maxf(fehl, _gelenk(Transform3D.IDENTITY, g[0], g[1], g[2]).distance_to(gp[BI[S + "Arm"]]) - _armlang(S))
+		if fehl < .004: break
+		be += fehl * 2.4
+	dreh(BI.Neck, Quaternion(Vector3.UP, kopf_g * .45) * Quaternion(Vector3.RIGHT, be * .45 + kopf_n * .3)); fk(); dreh(BI.Head, Quaternion(Vector3.UP, kopf_g * .55) * Quaternion(Vector3.RIGHT, be * .4 + kopf_n * .4)); fk()
+	for S: String in ["Left", "Right"]:
+		var sx := -1.0 if S == "Left" else 1.0; var fz: Vector3 = sitz.f; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; ik(o, u, fu, Vector3(sx * fz.x, fz.y + .1525, fz.z), Vector3(sx * .35, 1.0, -.7)); gq[fu] = Quaternion(Vector3.UP, -sx * .12) * GR[fu]; lr[fu] = (gq[u].inverse() * gq[fu]).normalized(); fk()
+	for S: String in ["Left", "Right"]:
+		var g := _sitzgriff(S); var sx := -1.0 if S == "Left" else 1.0; _greif(S, Transform3D.IDENTITY, g[0], g[1], g[2], Vector3(sx * .8, -.6, .35)); fk()
+func _sitzgriff(S: String) -> Array:
+	var sx := -1.0 if S == "Left" else 1.0
+	if S == "Left" and sitz.has("links"): return sitz.links
+	if sitz.has("g"): var g: Array = sitz.g; return g if sx > 0 or sitz.has("links") else [(g[0] as Vector3) * Vector3(-1, 1, 1), (g[1] as Vector3) * Vector3(-1, 1, 1), (g[2] as Vector3) * Vector3(-1, 1, 1)]
+	var kn: Vector3 = gp[BI[S + "Leg"]]; return [kn + Vector3(0, .095, .13), Vector3(-sx * .15, -.25, -1), Vector3(sx * .2, 1, -.25)] # Hände ruhen auf den Oberschenkeln
 func _hacke() -> void:
 	waffe.visible = true; var hal := gp[BI.Neck]; var q := _hieb_lage(); var s := (1.0 - schlag) * HDAUER; var frei_ := 1.0 if schlag <= 0 else smoothstep(.55, HDAUER, s); var wipp := sin(phase * TAU * 2) * .018 * geh * frei_; var quer := sin(phase * TAU) * .03 * geh * frei_
 	var u: Vector3 = (q[1] as Vector3 + Vector3(quer * 1.5, 0, -.35 * renn * geh * frei_)).normalized(); var o := hal + (q[0] as Vector3) + Vector3(quer, wipp - .05 * renn * geh * frei_, 0); var sch: Vector3 = q[5]; var z := -(sch - u * sch.dot(u)).normalized(); var x := u.cross(z).normalized()

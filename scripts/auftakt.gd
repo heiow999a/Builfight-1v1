@@ -1,7 +1,7 @@
 class_name Auftakt
 extends Node3D
 # Beginn einer Battle-Royale-Runde: Spawninsel mit Countdown, Einstieg ins Transportflugzeug, Flug quer über die Karte, Absprung
-const ORT := Vector3(0, 0, 1800); const R := 62.0; const WARTE := 10.0; const HOEHE := 265.0; const TEMPO := 36.0
+const ORT := Vector3(0, 0, 1800); const R := 62.0; const WARTE := 10.0; const HOEHE := 265.0; const TEMPO := 40.0
 const KL := 6.9; const OFFEN := .272; const ZU := -.398; const LAUF := 6.4 # Rampe: Länge, Winkel offen und zu; Lauftempo beim Einsteigen
 var sp: Spiel; var phase := "insel"; var t := 0.0; var flieger := Node3D.new(); var props: Array[Node3D] = []; var a := Vector3.ZERO; var b := Vector3.ZERO; var dauer := 1.0; var insel := Node3D.new(); var gaeste: Array[Soldat] = []; var start := {}; var blende := 0.0; var klappe := Node3D.new(); var voll := -1.0; var gesprungen := false; var _alt := 11
 func _init(s: Spiel, saat: int) -> void:

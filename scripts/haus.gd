@@ -10,7 +10,7 @@ var fern := Bauer.new()     # dunkle Flächen hinter Öffnungen, wenn das Innenl
 var requ: Array = []      # [Name, Transform3D, Licht]
 var beute: Array = []     # Plätze für Ausrüstung
 var rng := RandomNumberGenerator.new()
-var wand: String; var innen := "innen"; var boden := "dielen"
+var wand: String; var dach: String; var innen := "innen"; var boden := "dielen"
 var loch := Rect2(); var hat_treppe := false
 var nr := 0; var gi := 0; var gj := 0; var stk := {}   # Stücke: Name -> {typ, i, j, y, r, art, hp, tor, kanten, bod}
 func _stk(k: String, d: Dictionary) -> void: # ab hier alles diesem Stück zuordnen
@@ -25,7 +25,7 @@ func _init(t: String, i: int, j: int, drehung: int, seed_: int) -> void:
 	typ = t; rng.seed = seed_; ort = Vector3(i * T, 0, j * T); nr = (seed_ - 100) / 7; gi = i; gj = j
 	var spec: Dictionary = {
 		dorfhaus = [3, 2, 2, "putz", "ziegeldach"], backstein = [3, 2, 2, "ziegelwand", "ziegeldach"], blechhaus = [3, 2, 2, "putz2", "dachblech"], kate = [2, 2, 1, "putz", "dachblech"], huette = [2, 1, 1, "putz2", "graudach"], kontor = [3, 3, 2, "ziegelwand", "flach"], flach = [3, 2, 1, "putz", "flach"], halle = [3, 5, 2, "rostblech", "dachblech"], lager = [3, 4, 2, "ziegelwand", "dachblech"], schuppen = [1, 2, 1, "rostblech", "dachblech"]}
-	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]
+	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]; dach = s[4]
 	var hallig := t in ["halle", "lager", "schuppen"]
 	if t in ["halle", "schuppen"]: innen = "rostblech_i"
 	if hallig or t == "flach": boden = "betonboden"

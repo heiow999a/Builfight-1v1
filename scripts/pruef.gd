@@ -20,6 +20,8 @@ func _lauf(was: String) -> void:
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
 	elif was == "steuer": await steuern(); return
+	elif was == "fahrt": await PruefFahrt.new(self).lauf()
+	elif was == "karte6": await PruefFahrt.new(self).bilder()
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")

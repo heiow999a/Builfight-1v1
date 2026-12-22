@@ -1,10 +1,11 @@
 class_name Welt
 extends Node3D
-# Karte 1024 m (spielbar 632 m): 10 Städte und 2 weitere benannte Orte. Alles liegt auf dem Raster aus G.
-const GR := 1024.0
-const RAND := 316.0         # spielbar von -RAND bis RAND
+# Karte 1536 m (spielbar 940 m): 6 Städte, 11 weitere benannte Orte, 2 Flüsse mit Brücken. Alles liegt auf dem Raster aus G.
+const GR := 1536.0
+const HK := 768             # Mitte der Bodenkarte (1 Bildpunkt je Meter)
+const RAND := 470.0         # spielbar von -RAND bis RAND
 const ZE := 4.0
-const N := 257
+const N := 385
 var hoehe := PackedFloat32Array()
 var haeuser: Array[Haus] = []
 var karte: Image
@@ -20,9 +21,54 @@ var nk := FastNoiseLite.new()
 const STR := [ # [Art 0 Asphalt/1 Erde, Breite, Punkte]
 	[1, 6.2, [[-256, 40], [-190, 22], [-120, 2], [-66, -3], [-10, 2], [40, 3], [74, -4], [100, -30]]], [0, 8.0, [[100, -30], [122, -62], [133, -92], [133, -250]]], [0, 7.0, [[133, -112], [190, -112], [262, -96]]], [0, 6.0, [[133, -112], [84, -112]]],
 	[1, 5.0, [[8, 2], [9, -40], [6, -66], [-20, -110], [-30, -180], [-10, -262]]], [1, 5.0, [[-26, 1], [-27, 34], [-20, 66], [4, 90], [20, 150], [60, 262]]], [1, 4.6, [[-120, 2], [-134, 40], [-132, 92], [-138, 150]]], [1, 4.6, [[74, -4], [120, 40], [160, 96], [170, 150]]], [1, 4.6, [[20, 150], [100, 140], [170, 150], [262, 170]]], [1, 4.4, [[-30, -180], [-110, -150], [-170, -140]]],
-	[1, 5.4, [[-70, -235], [70, -235]]], [1, 5.4, [[-318, 12], [-265, 12], [-215, 20], [-190, 22]]], [0, 6.0, [[74, -4], [160, 8], [215, 20], [318, 20]]], [0, 6.0, [[-50, 235], [100, 235]]], [1, 5.0, [[-138, 150], [-190, 200], [-205, 235], [-312, 235]]], [1, 5.0, [[170, 150], [212, 215], [212, 262], [312, 262]]], [1, 5.0, [[-170, -140], [-215, -200], [-215, -265], [-312, -265]]]]
+	[1, 5.4, [[-70, -235], [70, -235]]], [1, 5.4, [[-318, 12], [-265, 12], [-215, 20], [-190, 22]]], [0, 6.0, [[74, -4], [160, 8], [215, 20], [318, 20]]], [0, 6.0, [[-50, 235], [80, 235]]], [1, 5.0, [[-138, 150], [-152, 222], [-207, 227], [-214, 235], [-312, 235]]], [1, 5.0, [[170, 150], [212, 215], [212, 262], [312, 262]]], [1, 5.0, [[-170, -140], [-215, -200], [-215, -265], [-312, -265]]],
+	[0, 6.0, [[-318, 12], [-360, 2], [-389.1, -20], [-389.1, -45]]], [1, 5.4, [[-389.1, -168], [-389.1, -240], [-380, -262], [-312, -265]]], [0, 7.0, [[133, -250], [130, -300], [117.8, -334]]], [1, 5.0, [[50, -394.2], [4, -350], [-10, -262]]], [0, 6.5, [[262, -96], [296, -150], [326, -189.4]]], [0, 6.5, [[394.2, -128], [394.2, 88]]], [0, 6.0, [[318, 20], [394.2, 20]]], [1, 5.0, [[394.2, 210], [380, 255], [312, 262]]], [1, 5.0, [[-50, 235], [-92, 290], [-128, 334]]], [1, 5.0, [[-60, 394.2], [20, 376], [60, 262]]]]
+const STADT := { # sechs Städte auf dem Raster: [Mittelzelle x, z, Häuser: vordere Reihe Nord, Süd, hintere Reihe Nord, Süd]
+	"Hohenfels": [-76, -21, "dorfhaus kontor backstein blechhaus backstein blechhaus kontor dorfhaus kate lager flach kate kate flach - schuppen"],
+	"Seebrück": [23, -77, "kontor backstein dorfhaus kontor blechhaus - dorfhaus backstein - flach lager kate dorfhaus kate flach -"],
+	"Eisenau": [77, -37, "flach lager blechhaus flach lager kontor - flach halle - halle schuppen halle - lager -"],
+	"Goldacker": [77, 29, "dorfhaus dorfhaus backstein kate kate backstein dorfhaus - - kate - lager lager - kate -"],
+	"Flussheim": [-25, 77, "backstein blechhaus kontor dorfhaus kontor dorfhaus backstein blechhaus flach kate - lager - lager kate kate"]}
+const TIEFE := {kontor = 3, halle = 5, lager = 4}
+const FLUSS := [ # Mittellinien der beiden Flüsse
+	[[-760, -230], [-600, -215], [-480, -206], [-389, -213], [-290, -205], [-232, -180], [-212, -100], [-207, -40], [-200, 60], [-190, 140], [-180, 222], [-192, 290], [-236, 335], [-264, 420], [-280, 600], [-300, 760]],
+	[[760, -90], [620, -72], [480, -58], [394, -62], [320, -58], [240, -58], [208, -30], [194, 15], [184, 62], [150, 92], [116, 110], [106, 145], [108, 200], [114, 260], [100, 330], [90, 420], [110, 600], [130, 760]]]
+const WASSER := -.78
+static var _sl: Array = []
+static func strassen() -> Array: # Landstraßen und die Straßenkreuze der Städte
+	if _sl.is_empty():
+		_sl = STR.duplicate()
+		for n: String in STADT: var x: float = STADT[n][0] * G.T; var z: float = STADT[n][1] * G.T; _sl.append([0, 8.0, [[x - 68, z], [x + 68, z]]]); _sl.append([0, 7.0, [[x, z - 62], [x, z + 62]]])
+	return _sl
+static var _fl: Array = []
+static func fluesse() -> Array: # weiche Mittellinien
+	if _fl.is_empty():
+		for l: Array in FLUSS:
+			var p: Array[Vector2] = []; for q: Array in l: p.append(Vector2(q[0], q[1]))
+			for n in 2:
+				var o: Array[Vector2] = [p[0]]; for i in p.size() - 1: o.append(p[i].lerp(p[i + 1], .25)); o.append(p[i].lerp(p[i + 1], .75))
+				o.append(p[-1]); p = o
+			_fl.append(p)
+	return _fl
+static var _eimer := {} # Feld 32 m -> [Straßenstücke, Flussstücke] in der Nähe
+static func _feld(p: Vector2) -> Array:
+	if _eimer.is_empty():
+		var f := func(i: int, a: Vector2, b: Vector2, br: float) -> void:
+			var w := 56.0; for x in range(floori((minf(a.x, b.x) - w) / 32), floori((maxf(a.x, b.x) + w) / 32) + 1):
+				for y in range(floori((minf(a.y, b.y) - w) / 32), floori((maxf(a.y, b.y) + w) / 32) + 1):
+					var m := Vector2(x * 32 + 16, y * 32 + 16); if m.distance_to(Geometry2D.get_closest_point_to_segment(m, a, b)) > w + 23: continue
+					var k := Vector2i(x, y); if not _eimer.has(k): _eimer[k] = [[], []]
+					_eimer[k][i].append([a, b, br])
+		for s_: Array in strassen(): for k in (s_[2] as Array).size() - 1: f.call(0, Vector2(s_[2][k][0], s_[2][k][1]), Vector2(s_[2][k + 1][0], s_[2][k + 1][1]), s_[1] * .5)
+		for l: Array in fluesse(): for k in l.size() - 1: f.call(1, l[k], l[k + 1], 0.0)
+	return _eimer.get(Vector2i(floori(p.x / 32), floori(p.y / 32)), [[], []])
+static func fluss(x: float, z: float) -> float: # Abstand zur Flussmitte, höchstens 60
+	var p := Vector2(x, z); var d := 60.0; for q: Array in _feld(p)[1]: d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, q[0], q[1])))
+	return d
+
 const ORTE := [["Ziegelhausen", 0, 2, 78, 66], ["Stahlwerk", 133, -122, 70, 80], ["Kornhof", -134, 100, 40, 48], ["Sonnenfeld", 172, 150, 34, 34], ["Wolfsruh", -172, -140, 26, 26],
-	["Nordhafen", 0, -235, 52, 38], ["Kiesgrube", -265, 12, 46, 38], ["Tannberg", 265, 20, 50, 38], ["Südstadt", 25, 235, 52, 38], ["Altmarkt", -255, 235, 48, 38], ["Bergwacht", 260, 262, 48, 38], ["Funkturm", -265, -265, 48, 36]]
+	["Nordhafen", 0, -235, 52, 38], ["Kiesgrube", -265, 12, 46, 38], ["Tannberg", 265, 20, 50, 38], ["Südstadt", 25, 235, 52, 38], ["Altmarkt", -255, 235, 48, 38], ["Bergwacht", 260, 262, 48, 38], ["Funkturm", -265, -265, 48, 36],
+	["Hohenfels", -389, -107, 70, 64], ["Seebrück", 118, -394, 70, 64], ["Eisenau", 394, -189, 70, 64], ["Goldacker", 394, 148, 70, 64], ["Flussheim", -128, 394, 70, 64]]
 const MUSTER := { # Siedlungen: [Typ, Zelle x, Zelle z, Drehung] um die Ortsmitte, Straße verläuft dazwischen
 	a = [["dorfhaus", -8, -4, 2], ["backstein", -3, -4, 2], ["kate", 3, -3, 2], ["blechhaus", -8, 2, 0], ["kontor", -3, 2, 0], ["kate", 3, 2, 0], ["schuppen", 7, -4, 2]],
 	b = [["lager", -8, -5, 3], ["flach", -3, -4, 2], ["flach", 2, -4, 2], ["halle", -8, 2, 3], ["schuppen", -3, 2, 0], ["huette", 0, 2, 0], ["blechhaus", 4, 2, 0]],
@@ -36,9 +82,14 @@ static func plan() -> Array: # alle Häuser der Karte
 			if not SIEDLUNG.has(o[0]): continue
 			var ci := roundi(o[1] / G.T); var cj := roundi(o[2] / G.T)
 			for h: Array in MUSTER[SIEDLUNG[o[0]]]: _hs.append([h[0], ci + h[1], cj + h[2], h[3]])
+		for n: String in STADT:
+			var li: PackedStringArray = STADT[n][2].split(" ")
+			for i in li.size():
+				if li[i] == "-": continue
+				var t: int = TIEFE.get(li[i], 2); var nord := i / 4 % 2 == 0; var vorn := 2 if i < 8 else 7; _hs.append([li[i], STADT[n][0] + [-11, -6, 3, 8][i % 4], STADT[n][1] + (-vorn - t if nord else vorn), 2 if nord else 0])
 	return _hs
 const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West, 1 Ost)]
-	["dorfhaus", -9, -5, 2], ["blechhaus", -4, -4, 2], ["backstein", 3, -4, 2], ["dorfhaus", 8, -5, 2], ["backstein", -10, 2, 0], ["dorfhaus", -4, 3, 0], ["kontor", 3, 3, 0], ["blechhaus", 9, 2, 0], ["kate", -8, -10, 2], ["blechhaus", 3, -10, 3], ["kate", -2, -11, 1], ["backstein", -9, 8, 0], ["kate", -3, 8, 3], ["dorfhaus", 2, 9, 0], ["kate", 9, 8, 0], ["huette", -13, -2, 2], ["schuppen", 0, -6, 2], ["schuppen", 13, -5, 2], ["huette", 13, 3, 0], ["schuppen", -6, 6, 0],
+	["dorfhaus", -9, -5, 2], ["blechhaus", -4, -4, 2], ["backstein", 3, -4, 2], ["dorfhaus", 8, -5, 2], ["backstein", -10, 2, 0], ["dorfhaus", -4, 3, 0], ["kontor", 3, 3, 0], ["blechhaus", 9, 2, 0], ["kate", -8, -10, 2], ["blechhaus", 3, -10, 3], ["kate", -2, -11, 1], ["backstein", -9, 8, 0], ["kate", -3, 8, 3], ["dorfhaus", 2, 9, 0], ["kate", 9, 8, 0],
 	["halle", 28, -30, 3], ["halle", 28, -22, 3], ["lager", 21, -31, 1], ["flach", 21, -26, 1], ["kontor", 21, -21, 1], ["flach", 28, -36, 3], ["flach", 34, -25, 2], ["halle", 34, -20, 0], ["lager", 16, -25, 1], ["huette", 22, -36, 1], ["flach", 28, -16, 3],
 	["dorfhaus", -31, 15, 1], ["lager", -25, 16, 3], ["schuppen", -30, 21, 0], ["kate", -31, 24, 1], ["halle", -25, 23, 3], ["backstein", 34, 26, 0], ["kate", 29, 30, 1], ["schuppen", 38, 31, 0], ["blechhaus", 34, 32, 0], ["dorfhaus", -36, -30, 2], ["kate", -31, -26, 3], ["schuppen", -37, -25, 0]]
 func _ready() -> void:
@@ -49,54 +100,67 @@ func hoch(x: float, z: float) -> float:
 	var p := hoehe[k]; var q := hoehe[k + 1]; var r := hoehe[k + N]; var s := hoehe[k + N + 1]
 	return p + (q - p) * u + (r - p) * v if u + v <= 1.0 else s + (r - s) * (1 - u) + (q - s) * (1 - v)
 func strasse(x: float, z: float) -> float: # Abstand zum Straßenrand (negativ = auf der Straße)
-	var d := 1e9; var p := Vector2(x, z)
-	for s: Array in STR:
-		var q: Array = s[2]; var br: float = s[1]
-		for k in q.size() - 1: d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(q[k][0], q[k][1]), Vector2(q[k + 1][0], q[k + 1][1]))) - br * .5)
+	var d := 60.0; var p := Vector2(x, z); for q: Array in _feld(p)[0]: d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, q[0], q[1])) - q[2])
 	return d
 func im_ort(x: float, z: float, rand := 0.0) -> float: # 0 innen … 1 weit draußen
 	var d := 1e9
 	for o: Array in ORTE: d = minf(d, maxf(absf(x - o[1]) - o[3], absf(z - o[2]) - o[4]))
 	return d - rand
-func bei_haus(x: float, z: float, r: float) -> bool:
-	for h in haeuser:
+var _hf := {} # Feld 32 m -> Häuser
+func _haus_dazu(h: Haus) -> void:
+	for a in range(floori((h.ort.x - 6) / 32), floori((h.ort.x + h.nx * G.T + 6) / 32) + 1):
+		for b in range(floori((h.ort.z - 6) / 32), floori((h.ort.z + h.nz * G.T + 6) / 32) + 1):
+			var k := Vector2i(a, b); if not _hf.has(k): _hf[k] = []
+			_hf[k].append(h)
+func _haeuser_um(x: float, z: float) -> Array: return _hf.get(Vector2i(floori(x / 32), floori(z / 32)), [])
+func bei_haus(x: float, z: float, r: float) -> bool: # r bis 6 m
+	for h: Haus in _haeuser_um(x, z):
 		if x > h.ort.x - r and x < h.ort.x + h.nx * G.T + r and z > h.ort.z - r and z < h.ort.z + h.nz * G.T + r: return true
 	return false
 func haus_an(p: Vector3) -> Haus:
-	for h in haeuser:
+	for h: Haus in _haeuser_um(p.x, p.z):
 		if h._drin(p): return h
 	return null
 func gelaende() -> void:
 	hoehe.resize(N * N)
 	for j in N:
 		for i in N:
-			var x := i * ZE - GR * .5; var z := j * ZE - GR * .5; var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var h := nk.get_noise_2d(x, z) * 26.0 + 5.0 + nk.get_noise_2d(x * 4 + 900, z * 4) * 2.2
-			h = maxf(h, -1.0) if h > 0 else h * .5; h *= smoothstep(6, 95, d); h *= lerpf(.22, 1.0, smoothstep(2, 34, s)); h += smoothstep(326, 470, rd) * (40.0 + nk.get_noise_2d(x * 1.7, z * 1.7 + 400) * 40.0); hoehe[j * N + i] = h if d > 1 else 0.0
-	karte = Image.create(1024, 1024, false, Image.FORMAT_RGBA8); karte.fill(Color(0, 0, 0, 1))
-	for s: Array in STR:
+			var x := i * ZE - GR * .5; var z := j * ZE - GR * .5; var rd := maxf(absf(x), absf(z)); var nah := rd < RAND + 75; var d := im_ort(x, z) if nah else 200.0; var st := strasse(x, z) if nah else 60.0; var h := nk.get_noise_2d(x, z) * 26.0 + 5.0 + nk.get_noise_2d(x * 4 + 900, z * 4) * 2.2
+			h = maxf(h, -1.0) if h > 0 else h * .5; h *= smoothstep(6, 95, d); h *= lerpf(.22, 1.0, smoothstep(2, 34, st)); h += smoothstep(RAND + 14, RAND + 160, rd) * (40.0 + nk.get_noise_2d(x * 1.7, z * 1.7 + 400) * 40.0); var fl := fluss(x, z)
+			if fl < 58: h *= lerpf(.03, 1.0, smoothstep(9.0, 56.0, fl)); h = minf(h, lerpf(-1.75, h, smoothstep(3.0, 10.0, fl)))
+			hoehe[j * N + i] = h if d > 1 or fl < 10 else 0.0
+	karte = Image.create(HK * 2, HK * 2, false, Image.FORMAT_RGBA8); karte.fill(Color(0, 0, 0, 1))
+	for s: Array in strassen():
 		var q: Array = s[2]
 		for k in q.size() - 1:
 			var a := Vector2(q[k][0], q[k][1]); var b := Vector2(q[k + 1][0], q[k + 1][1]); var br: float = s[1] * .5 + 3.0
-			for x in range(maxi(0, int(minf(a.x, b.x) - br + 512)), mini(1023, int(maxf(a.x, b.x) + br + 512)) + 1):
-				for y in range(maxi(0, int(minf(a.y, b.y) - br + 512)), mini(1023, int(maxf(a.y, b.y) + br + 512)) + 1):
-					var p := Vector2(x - 511.5, y - 511.5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
+			for x in range(maxi(0, int(minf(a.x, b.x) - br + HK)), mini(HK * 2 - 1, int(maxf(a.x, b.x) + br + HK)) + 1):
+				for y in range(maxi(0, int(minf(a.y, b.y) - br + HK)), mini(HK * 2 - 1, int(maxf(a.y, b.y) + br + HK)) + 1):
+					var p := Vector2(x - HK + .5, y - HK + .5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
 					if f > 0 or d < 2.5:
 						var c := karte.get_pixel(x, y)
 						if s[0] == 0: c.r = maxf(c.r, f); c.g = maxf(c.g, clampf(1.0 - d / 3.0, 0, .8))
 						else: c.g = maxf(c.g, f)
 						karte.set_pixel(x, y, c)
+	for l: Array in fluesse(): # Flussbett: Schlamm, keine Straße
+		for k in l.size() - 1:
+			var a: Vector2 = l[k]; var b: Vector2 = l[k + 1]
+			for x in range(maxi(0, int(minf(a.x, b.x) - 11 + HK)), mini(HK * 2 - 1, int(maxf(a.x, b.x) + 11 + HK)) + 1):
+				for y in range(maxi(0, int(minf(a.y, b.y) - 11 + HK)), mini(HK * 2 - 1, int(maxf(a.y, b.y) + 11 + HK)) + 1):
+					var p := Vector2(x - HK + .5, y - HK + .5); var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)); if d > 10.5: continue
+					var c := karte.get_pixel(x, y); c.r *= smoothstep(6.5, 9.0, d); c.g = maxf(c.g, smoothstep(10.5, 7.0, d)); karte.set_pixel(x, y, c)
 	for h: Array in plan(): # Höfe und Trampelpfade um Häuser
 		var sp := {halle = [3, 5], lager = [3, 4], kontor = [3, 3], kate = [2, 2], huette = [2, 1], schuppen = [1, 2]}.get(h[0], [3, 2]) as Array; var x0: float = h[1] * G.T; var z0: float = h[2] * G.T; var w: float = sp[0] * G.T; var l: float = sp[1] * G.T; var werk: bool = x0 > 75 and z0 < -70
 		for x in range(int(x0) - 6, int(x0 + w) + 7):
 			for z in range(int(z0) - 6, int(z0 + l) + 7):
-				var dx := maxf(maxf(x0 - x, x - x0 - w), 0); var dz := maxf(maxf(z0 - z, z - z0 - l), 0); var d := sqrt(dx * dx + dz * dz); var c := karte.get_pixel(x + 512, z + 512); var f := clampf(1.0 - d / 5.5, 0, 1)
+				var dx := maxf(maxf(x0 - x, x - x0 - w), 0); var dz := maxf(maxf(z0 - z, z - z0 - l), 0); var d := sqrt(dx * dx + dz * dz); var c := karte.get_pixel(x + HK, z + HK); var f := clampf(1.0 - d / 5.5, 0, 1)
 				c.g = maxf(c.g, f * .8)
 				if werk: c.r = maxf(c.r, f * .75)
-				c.a = clampf(.45 + d * .3, .45, 1.0) if d < 2 else c.a; karte.set_pixel(x + 512, z + 512, c)
+				c.a = clampf(.45 + d * .3, .45, 1.0) if d < 2 else c.a; karte.set_pixel(x + HK, z + HK, c)
 func gelaende_netz() -> void:
 	var m := ShaderMaterial.new(); m.shader = Mats.shader("gelaende")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
-	m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("karte", ImageTexture.create_from_image(karte))
+	m.set_shader_parameter("groesse", GR); m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("karte", ImageTexture.create_from_image(karte))
 	var kc := 32
 	for cj in (N - 1) / kc:
 		for ci in (N - 1) / kc:
@@ -123,17 +187,103 @@ func bauen(fortschritt: Callable) -> void:
 	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); add_child(fest); var i := 0
 	for h: Array in plan():
 		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / plan().size(), "Häuser")
-		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]
+		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); _haus_dazu(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]; var weit: float = [125.0, 185.0, 260.0][G.qual]
 		hs.b.marke(""); hs.fern.marke(""); var nz := [[hs.b.netz(1), hs.b.liste(1), hs.b], [hs.b.netz(2), hs.b.liste(2), hs.b], [hs.fern.netz(), hs.fern.liste(), hs.fern, true]]
-		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t][0]; add_child(mi); mi.visibility_range_end = [0.0, sicht + 8, 0.0][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t][0]; add_child(mi); mi.visibility_range_end = [weit, sicht + 8, weit][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var fm := MeshInstance3D.new(); fm.mesh = _fernhaus(hs); fm.material_override = _fernstoff(); fm.visibility_range_begin = weit; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fm)
 		fest.haus(hs, nz)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
 		kisten.append_array(hs.kisten)
 		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
-	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke()
+	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser()
 	await fortschritt.call(.72, "Wald"); _wald()
 	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _kraut_vorbereiten(); Fest.riss(.5); await fortschritt.call(.95, "Licht")
+static var _fst: StandardMaterial3D
+static func _fernstoff() -> Material:
+	if _fst == null: _fst = StandardMaterial3D.new(); _fst.vertex_color_use_as_albedo = true; _fst.roughness = .95; _fst.metallic_specular = .2
+	return _fst
+const FERNFARBE := {putz = Color(.50, .47, .42), putz2 = Color(.50, .44, .36), ziegelwand = Color(.36, .22, .17), rostblech = Color(.36, .33, .30), ziegeldach = Color(.27, .16, .12), dachblech = Color(.29, .27, .25), graudach = Color(.22, .22, .22), flach = Color(.42, .40, .37)}
+static func _fernhaus(h: Haus) -> ArrayMesh: # Haus für große Entfernung: Wände, Fenster, Dach in einem Zug
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
+	var fl := func(a: Vector3, u: Vector3, w: Vector3, no: Vector3, f: Color) -> void:
+		var k := v.size(); v.append_array(PackedVector3Array([a, a + u, a + w, a + u + w])); for i in 4: n.append(no); c.append(f)
+		ix.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2] if u.cross(w).dot(no) < 0 else [k, k + 2, k + 1, k + 1, k + 2, k + 3]))
+	var W := h.nx * G.T; var L := h.nz * G.T; var y := h.et * G.H; var o := h.ort - Vector3(0, .4, 0); var hw := y + (.5 if h.dach == "flach" else .15) + .4; var wf: Color = FERNFARBE.get(h.wand, Color(.45, .42, .38)); var df: Color = FERNFARBE.get(h.dach, Color(.28, .24, .22)); var e := .15
+	fl.call(o + Vector3(-e, 0, -e), Vector3(W + 2 * e, 0, 0), Vector3(0, hw, 0), Vector3.FORWARD, wf); fl.call(o + Vector3(-e, 0, L + e), Vector3(W + 2 * e, 0, 0), Vector3(0, hw, 0), Vector3.BACK, wf); fl.call(o + Vector3(-e, 0, -e), Vector3(0, 0, L + 2 * e), Vector3(0, hw, 0), Vector3.LEFT, wf); fl.call(o + Vector3(W + e, 0, -e), Vector3(0, 0, L + 2 * e), Vector3(0, hw, 0), Vector3.RIGHT, wf)
+	for q: Array in h.licht_f: # Fenster und Tore als dunkle Flächen
+		var no: Vector3 = -(q[1] as Vector3); var s: Vector3 = no.cross(Vector3.UP); var g := Vector2(1.3, 1.4) if q[2] < 3 else (Vector2(1.2, 2.2) if q[2] < 4.5 else (Vector2(4.0, .9) if q[2] < 5 else Vector2(3.8, 3.3))); var m: Vector3 = q[0] + no * (G.D * .5 + .22); fl.call(m - s * g.x * .5 - Vector3(0, g.y * .5, 0), s * g.x, Vector3(0, g.y, 0), no, Color(.10, .11, .12))
+	if h.dach == "flach": fl.call(o + Vector3(-e, hw - .25, -e), Vector3(W + 2 * e, 0, 0), Vector3(0, 0, L + 2 * e), Vector3.UP, df)
+	else:
+		var quer := W >= L and not (h.typ in ["halle", "lager"]); var ng: float = .5 if not h.typ in ["halle", "lager", "schuppen"] else (.2 if h.typ == "schuppen" else .30); var sp := L if quer else W; var lg := W if quer else L; var X := Vector3.RIGHT if quer else Vector3.BACK; var Z := Vector3.BACK if quer else Vector3.RIGHT; var hh := sp * .5 * ng; var mi := h.ort + Vector3(W * .5, y + G.OB + .1, L * .5); var u := .45
+		for s: float in [-1.0, 1.0]:
+			var ab := Z * s * (sp * .5 + u) + Vector3.DOWN * (hh + u * ng); var no := (Z * s * ng + Vector3.UP).normalized(); fl.call(mi + Vector3(0, hh, 0) - X * (lg * .5 + u), X * (lg + 2 * u), ab, no, df)
+			var k := v.size(); var g := mi + X * s * (lg * .5 + e); v.append_array(PackedVector3Array([g - Z * sp * .5 - Vector3(0, .1, 0), g + Z * sp * .5 - Vector3(0, .1, 0), g + Vector3(0, hh, 0)])); for i in 3: n.append(X * s); c.append(wf)
+			ix.append_array(PackedInt32Array([k, k + 1, k + 2] if (v[k + 1] - v[k]).cross(v[k + 2] - v[k]).dot(X * s) < 0 else [k, k + 2, k + 1]))
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return am
+# ---------- Städte: Laternen, Deckung auf den Straßen und in den Höfen
+func _staedte() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 61
+	for n: String in STADT:
+		var cx: float = STADT[n][0] * G.T; var cz: float = STADT[n][1] * G.T; var b := Bauer.new(); b.ton = Color(1, 1, 1)
+		for i in 6: # Laternen beidseits der Hauptstraße
+			for s: float in [-1.0, 1.0]:
+				var p := Vector3(cx + [-58, -35, -12, 12, 35, 58][i], 0, cz + s * 5.6); _nw += 1; b.marke("Z%d_0" % _nw); b.rohr("metall", p - Vector3(0, .3, 0), p + Vector3(0, 5.6, 0), .075, .05, 7, true); b.balken("metall", p + Vector3(0, 5.55, 0), p + Vector3(0, 5.85, -s * 1.7), .06); b.box("dunkel", p + Vector3(0, 5.85, -s * 1.85), Vector3(.24, .10, .62)); b.box("weissholz", p + Vector3(0, 5.79, -s * 1.85), Vector3(.18, .03, .5)); b.kbox(p + Vector3(0, 2.8, 0), Vector3(.18, 5.6, .18))
+		for q: Array in [[-34.0, -33.5, -8.0, -33.5], [15.0, -33.5, 36.0, -33.5], [-40.0, 33.0, -18.0, 33.0], [20.0, 33.0, 44.0, 33.0], [-61.0, -20.0, -61.0, -52.0], [61.0, 18.0, 61.0, 50.0]]: # Hofmauern als Deckung
+			if r.randf() < .8 and not bei_haus(cx + (q[0] + q[2]) * .5, cz + (q[1] + q[3]) * .5, 1.5) and not bei_haus(cx + q[0], cz + q[1], .6) and not bei_haus(cx + q[2], cz + q[3], .6): _mauer(b, cx + q[0], cz + q[1], cx + q[2], cz + q[3], 1.05)
+		if n == "Seebrück": _brunnen(b, Vector3(cx - 23, 0, cz + 20))
+		var lp := landeplatz(n); b.marke(""); b.rohr("beton", Vector3(lp.x, -.1, lp.y), Vector3(lp.x, .05, lp.y), 5.4, 5.4, 28, true); for s: float in [-1.0, 1.0]: b.box("weissholz", Vector3(lp.x + s * 1.1, .055, lp.y), Vector3(.45, .012, 3.4))
+		b.box("weissholz", Vector3(lp.x, .055, lp.y), Vector3(1.8, .012, .45)); b.kbox(Vector3(lp.x, -.02, lp.y), Vector3(8.6, .14, 8.6)); _setzen(b, 260.0)
+		for i in 7: # Sandsäcke, Leitwände und Autos auf der Straße, versetzt
+			var x: float = cx + [-50, -30, -14, 14, 27, 44, 57][i] + r.randf_range(-3, 3); var z: float = cz + (2.2 if i % 2 else -2.2)
+			match i % 3:
+				0: _sandwall(x, z, r.randf_range(-.4, .4) + (PI / 2 if r.randf() < .5 else 0.0), r)
+				1: stell("covered_car", x, z, PI / 2 + r.randf_range(-.3, .3))
+				2: for k in 2: stell("concrete_road_barrier_02", x + k * 1.9, z, r.randf_range(-.12, .12), -.03)
+		for i in 4: # Querstraße
+			var z: float = cz + [-44, -22, 23, 46][i] + r.randf_range(-3, 3); var x := cx + (1.9 if i % 2 else -1.9)
+			if i % 2: _sandwall(x, z, r.randf_range(-.3, .3), r)
+			else: stell("covered_car", x, z, r.randf_range(-.3, .3))
+		for i in 18: # Höfe
+			var x := cx + r.randf_range(-60, 60); var z := cz + r.randf_range(-58, 58); if strasse(x, z) < 1.5 or bei_haus(x, z, 1.2) or lp.distance_to(Vector2(x, z)) > -1 and lp.distance_to(Vector2(x, z)) < 8.5: continue
+			match i % 4:
+				0: stell("wooden_crate_02", x, z, r.randf()); stell("wooden_military_crate", x + 1.1, z + .3, r.randf() * .5); stell("wooden_crate_02", x + .1, z, r.randf(), .465)
+				1: for k in r.randi_range(2, 4): stell(["barrel_03", "Barrel_01"][k % 2], x + r.randf_range(-.7, .7), z + k * .75, r.randf() * TAU)
+				2: for k in r.randi_range(3, 7): stell("palette", x, z, .3 + r.randfn(0, .04), k * .148)
+				3: stell("old_tyre", x, z, r.randf() * 6, .02); stell("utility_box_01", x + 1.4, z)
+static func landeplatz(n: String) -> Vector2: # letzter freier Bauplatz der Stadt
+	var li: PackedStringArray = STADT[n][2].split(" "); var i := li.rfind("-"); var nord := i / 4 % 2 == 0; return Vector2((STADT[n][0] + [-11, -6, 3, 8][i % 4] + 1.5) * G.T, (STADT[n][1] + (4.2 if i < 8 else 9.4) * (-1 if nord else 1)) * G.T)
+func _brunnen(b: Bauer, p: Vector3) -> void: # Marktplatz mit Brunnen
+	b.marke(""); b.rohr("beton", p - Vector3(0, .1, 0), p + Vector3(0, .62, 0), 3.0, 2.9, 20, true); b.rohr("dunkel", p + Vector3(0, .6, 0), p + Vector3(0, .64, 0), 2.45, 2.45, 20, true); b.rohr("beton", p + Vector3(0, .5, 0), p + Vector3(0, 2.3, 0), .34, .22, 10, true); b.rohr("beton", p + Vector3(0, 2.0, 0), p + Vector3(0, 2.35, 0), .35, 1.1, 14, true); b.kbox(p + Vector3(0, .3, 0), Vector3(4.6, .66, 4.6)); b.kbox(p + Vector3(0, 1.4, 0), Vector3(.6, 1.9, .6))
+	for i in 4: var w := TAU * i / 4 + .4; b.box("altholz", p + Vector3(cos(w) * 5.2, .42, sin(w) * 5.2), Vector3(1.7, .07, .42), Basis(Vector3.UP, -w + PI / 2), 0, 0, true); for s: float in [-.6, .6]: b.box("metall", p + Basis(Vector3.UP, -w) * Vector3(5.2, .2, s), Vector3(.08, .42, .36), Basis(Vector3.UP, -w))
+# ---------- Flüsse: Wasserband und Brücken an jeder Straße
+func _gewaesser() -> void:
+	var sh := Shader.new(); sh.code = "shader_type spatial;\nuniform sampler2D r:repeat_enable,filter_linear_mipmap;\nvoid fragment(){ vec2 u=UV*vec2(.10,.055); float a=texture(r,u+vec2(0.,-TIME*.030)).r, b=texture(r,u*2.6+vec2(.3,-TIME*.052)).g, c=texture(r,u*vec2(5.,2.)+vec2(0.,-TIME*.085)).b; float ran=smoothstep(4.6,7.4,abs(UV.x)+b*1.2); NORMAL_MAP=vec3(.5+(a-.5)*.30+(c-.5)*.16,.5+(b-.5)*.30,1.); ALBEDO=mix(vec3(.030,.075,.075),vec3(.105,.135,.100),clamp(ran+a*.35-.1,0.,1.)); ALBEDO=mix(ALBEDO,vec3(.62,.68,.66),smoothstep(.70,.80,c*.6+b*.45)*(.25+.5*ran)); ROUGHNESS=.10; SPECULAR=.65; }"; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("r", Mats.rausch())
+	for l: Array in fluesse():
+		for st in range(0, l.size() - 1, 8): # in Abschnitten, damit nur Sichtbares gezeichnet wird
+			var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var uv := PackedVector2Array(); var ix := PackedInt32Array(); var weg := 0.0; for i in st: weg += (l[i] as Vector2).distance_to(l[i + 1])
+			for i in range(st, mini(st + 9, l.size())):
+				var p: Vector2 = l[i]; var d := ((l[mini(i + 1, l.size() - 1)] as Vector2) - (l[maxi(i - 1, 0)] as Vector2)).normalized(); var q := Vector2(-d.y, d.x); if i > st: weg += p.distance_to(l[i - 1])
+				for s: float in [-1.0, 1.0]: v.append(Vector3(p.x + q.x * s * 8.6, WASSER, p.y + q.y * s * 8.6)); n.append(Vector3.UP); t.append_array(PackedFloat32Array([q.x, 0, q.y, 1.0])); uv.append(Vector2(s * 8.6, weg))
+				if i > st: var k := v.size() - 4; ix.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2] if Vector3(v[k + 1] - v[k]).cross(v[k + 2] - v[k]).y < 0 else [k, k + 2, k + 1, k + 1, k + 2, k + 3]))
+			var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+	for s: Array in strassen():
+		for k in (s[2] as Array).size() - 1:
+			var a := Vector2(s[2][k][0], s[2][k][1]); var b := Vector2(s[2][k + 1][0], s[2][k + 1][1])
+			for l: Array in fluesse():
+				for i in l.size() - 1:
+					var p: Variant = Geometry2D.segment_intersects_segment(a, b, l[i], l[i + 1]); if p == null: continue
+					var d := (b - a).normalized(); var f := ((l[i + 1] as Vector2) - (l[i] as Vector2)).normalized(); _bruecke(p, d, minf(17.0, 10.5 / maxf(.5, absf(d.cross(f)))), float(s[1]) + 1.6)
+var bruecken: Array = []
+func _bruecke(p: Vector2, d: Vector2, hl: float, br: float) -> void: # Betonplatte auf Pfeilern mit Geländer
+	bruecken.append(p); var A := p - d * hl; var B := p + d * hl; var ya := hoch(A.x, A.y); var yb := hoch(B.x, B.y); var a := Vector3(A.x, maxf(ya, -.05) + .06, A.y); var b3 := Vector3(B.x, maxf(yb, -.05) + .06, B.y); var X := (b3 - a).normalized(); var Z := X.cross(Vector3.UP).normalized(); var bs := Basis(X, Z.cross(X).normalized(), Z); var l := a.distance_to(b3); var mi := (a + b3) * .5; var b := Bauer.new(); b.ton = Color(1, 1, 1); b.marke("")
+	b.box("beton", mi - bs.y * .20, Vector3(l, .40, br), bs, 0, 0, true); b.box("dunkel", mi - bs.y * .62, Vector3(l * .86, .46, br * .55), bs, 0)
+	for s: float in [-1.0, 1.0]:
+		b.box("beton", mi + bs * Vector3(0, .12, s * (br * .5 - .17)), Vector3(l, .26, .34), bs, 0, 0, true); b.kbox(mi + bs * Vector3(0, .62, s * (br * .5 - .17)), Vector3(l, .9, .10), bs)
+		for i in 9: var o := mi + bs * Vector3((i / 8.0 - .5) * (l - .4), .2, s * (br * .5 - .17)); b.box("metall", o + bs.y * .42, Vector3(.07, .86, .07), bs)
+		for h: float in [.55, 1.02]: b.balken("metall", mi + bs * Vector3(-l * .5, h, s * (br * .5 - .17)), mi + bs * Vector3(l * .5, h, s * (br * .5 - .17)), .06)
+		for i: float in [-.26, .26]: b.box("beton", mi + bs * Vector3(l * i, -1.5, s * br * .32), Vector3(.7, 2.4, .7), bs, 1, 0, true)
+	_setzen(b, 300.0)
 func _strassenrand() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 11
 	# Leitwände, Paletten, Fässer entlang der Werkstraße
@@ -167,8 +317,8 @@ func _sandwall(x: float, z: float, w: float, r: RandomNumberGenerator) -> void:
 	_nw += 1; var sk := "S%d" % _nw; var s := BoxShape3D.new(); s.size = Vector3(3.9, .75, .36); fest.objekt(sk, Vector3(x, hoch(x, z) + .3, z), "ziegel", 250.0, s, Transform3D(Basis(Vector3.UP, w), Vector3(x, hoch(x, z) + .36, z)))
 	for y in 5:
 		for k in 7 - y % 2 - (1 if y > 3 else 0): var p := Vector3(x, 0, z) + d * ((k + (y % 2) * .5) * .56 - 1.8 + r.randfn(0, .02)); req("sack", Transform3D(Basis(Vector3.UP, w + r.randfn(0, .07)), Vector3(p.x, hoch(p.x, p.z) + .06 + y * .128, p.z)), .6 + y * .1, sk)
-func _setzen(b: Bauer) -> void: # Mauern, Zäune, Masten: jedes Feld einzeln zerstörbar
-	b.marke(""); var m := MeshInstance3D.new(); m.mesh = b.netz(); add_child(m); var d := {}
+func _setzen(b: Bauer, bis := 0.0) -> void: # Mauern, Zäune, Masten: jedes Feld einzeln zerstörbar
+	b.marke(""); var m := MeshInstance3D.new(); m.mesh = b.netz(); m.visibility_range_end = bis; add_child(m); var d := {}
 	for k: String in b.seg: d[k] = {typ = "O", art = {M = "holz", Z = "metall", W = "metall"}.get(k[0], "ziegel"), hp = {M = 300.0, Z = 120.0, W = 1200.0}.get(k[0], 200.0)}
 	fest.bauer(b, [[m.mesh, b.liste(), b]], d); b.s.clear()
 func _mauer(b: Bauer, x0: float, z0: float, x1: float, z1: float, h: float) -> void: # Hofmauer aus Betonplatten zwischen Pfosten
@@ -210,6 +360,9 @@ func _laster(p: Vector3, w: float) -> void: # Lkw, Front nach -z
 	var m := MeshInstance3D.new(); m.mesh = b.netz(); m.position = p; m.rotation.y = w; add_child(m); _nw += 1; var lk := "L%d" % _nw; var fo := ConcavePolygonShape3D.new(); fo.backface_collision = true; fo.set_faces(b.kol); fest.objekt(lk, p, "metall", 700.0, fo, Transform3D(Basis(Vector3.UP, w), p)).knoten = m; fest.st[lk].ruhe = p; var bs := Basis(Vector3.UP, w)
 	for z: float in [-2.72, 1.6, 2.72]:
 		for s: float in [-1.0, 1.0]: req("rad", Transform3D(bs, p + bs * Vector3(s * .95, .5, z)), 1.0, lk)
+func _platzfrei(x: float, z: float) -> bool: # Landeplätze bleiben frei von Bäumen
+	for n: String in STADT: if landeplatz(n).distance_to(Vector2(x, z)) < 9.5: return true
+	return false
 func _wald() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 21; var arten := []
 	# [Nahnetz, Fernnetz, Stammradius]
@@ -220,20 +373,23 @@ func _wald() -> void:
 	var ka := {}; var fe := {}; var baeume: Array = []; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
 		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 40.0), art, floori(z / 40.0)); if not ka.has(key): ka[key] = []
-		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector3i(floori(x / 128.0), art, floori(z / 128.0))
+		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector3i(floori(x / 192.0), art, floori(z / 192.0))
 		if art < 100:
 			if not fe.has(fk): fe[fk] = []
 			(fe[fk] as Array).append(tr)
-		if art < 100 and absf(x) < 345 and absf(z) < 345: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
-		if art < 100 and absf(x) < 345 and absf(z) < 345:
+		if art < 100 and absf(x) < RAND + 25 and absf(z) < RAND + 25: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
+		if art < 100 and absf(x) < RAND + 25 and absf(z) < RAND + 25:
 			baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; var bn := "T%d" % baeume.size(); var ob := fest.objekt(bn, Vector3(x, y, z), "holz", 220.0, s, Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z))); ob.tr = tr; ob.netz = arten[art][0]; baeume.append([bn, key, nr, fk, fe[fk].size() - 1, tr])
 	var st := 5.4; var n := int(GR / st)
 	for j in n:
 		for i in n:
-			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(300, 390, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
-			if rd > 360 and u > .45 + .3 * v: continue
+			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var rd := maxf(absf(x), absf(z)); if rd > RAND + 180: continue
+			var d := im_ort(x, z); var s := strasse(x, z); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(RAND - 16, RAND + 74, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
+			if rd > RAND + 40 and u > .42 + .22 * v: continue
+			if fluss(x, z) < 8.5: continue
 			if Vector2(x + 150, z - 56).length() < 21 and u < .885: continue # Lichtung für das Intro
 			if s < 2.2 or (d < 3 and bei_haus(x, z, 3.2)): continue
+			if d < 0 and _platzfrei(x, z): continue
 			if d < 0:
 				if u < .10 and s > 2.6: lege.call([5, 6, 7, 8, 5, 3][r.randi() % 6], x, z, k * .85)
 				elif u < .27: lege.call(100 + r.randi() % 3, x, z, r.randf_range(.45, 1.0))
@@ -242,8 +398,8 @@ func _wald() -> void:
 			elif s < 14 and u < .16: lege.call([5, 6, 7, 3, 0, 2][r.randi() % 6], x, z, k * .95)
 			elif u < .035: lege.call(r.randi() % 9, x, z, k)
 			elif u > .885: lege.call(100 + r.randi() % 3, x, z, r.randf_range(.5, 1.15))
-			elif u > .872 and rd < 340: stell("namaqualand_boulder_05", x, z, r.randf() * TAU, -.1, r.randf_range(.8, 3.4))
-			elif u > .868 and rd < 340: stell("dead_tree_trunk", x, z, r.randf() * TAU, 0, r.randf_range(1.0, 1.8))
+			elif u > .872 and rd < RAND + 20: stell("namaqualand_boulder_05", x, z, r.randf() * TAU, -.1, r.randf_range(.8, 3.4))
+			elif u > .868 and rd < RAND + 20: stell("dead_tree_trunk", x, z, r.randf() * TAU, 0, r.randf_range(1.0, 1.8))
 	for a: Array in [[116.0, -74.0, 3], [112.0, -80.0, 0], [118.5, -88.0, 3], [111.0, -90.0, 1], [146.0, -84.0, 5], [147.0, -104.0, 5], [123.0, -94.0, 5]]: lege.call(a[2], a[0], a[1], 1.0)
 	var mk := {}
 	for k: Vector3i in ka:
@@ -251,7 +407,7 @@ func _wald() -> void:
 		if k.y >= 100: _mm(b1[k.y - 100], li, mitte, 0, [55.0, 85.0, 130.0][G.qual], false, true); continue
 		var nah: float = [34.0, 52.0, 78.0][G.qual]; mk[k] = _mm(arten[k.y][0], li, mitte, 0, nah + 28, true, true)
 	var mf := {}
-	for k: Vector3i in fe: mf[k] = _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 128, 0, (k.z + .5) * 128), 0, 0, false, true)
+	for k: Vector3i in fe: mf[k] = _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 192, 0, (k.z + .5) * 192), 0, 0, false, true)
 	for b: Array in baeume:
 		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
 	Natur.mat(true, .4, .74, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
@@ -330,20 +486,20 @@ func gras_um(p: Vector3, alles := false) -> void:
 	_gfertig = true
 var _gmitte := Vector2i(99999, 0); var _gr := 0; var _gfertig := false
 func _gras_kachel(k: Vector2i) -> void:
-	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < 370; _gras[k] = []
+	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < int(RAND) + 50; _gras[k] = []
 	if not ring: return
 	var dicht: int = [120, 230, 360][G.qual]; var mh: Array = []
-	for h in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
+	for h: Haus in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
 	_job = {k = k, r = r, li = li, mh = mh, q = 0, n = dicht, x0 = x0, z0 = z0, a = 0, h = absi(k.x * 31 + k.y * 17)}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var li: Array = _job.li; var mh: Array = _job.mh; var x0: float = _job.x0; var z0: float = _job.z0; var hs: int = _job.h; var sorte := [hs % 2, 2 if hs % 3 else 6, 3 + hs % 3]
 	while _job.q < _job.n:
 		if Time.get_ticks_usec() > bis: return
-		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false; var stein := false
+		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + HK), 0, HK * 2 - 1), clampi(int(z + HK), 0, HK * 2 - 1)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false; var stein := false
 		for h: Haus in mh:
 			if x > h.ort.x - .2 and x < h.ort.x + h.nx * G.T + .2 and z > h.ort.z - .2 and z < h.ort.z + h.nz * G.T + .2: drin = true
 			elif x > h.ort.x - 1.1 and x < h.ort.x + h.nx * G.T + 1.1 and z > h.ort.z - 1.1 and z < h.ort.z + h.nz * G.T + 1.1: am = true
-		if drin: continue
+		if drin or hoch(x, z) < -.45: continue
 		if c.r > .45:
 			if u > (.085 if c.r > .9 else .20): continue
 			gr *= .60; stein = u < .02

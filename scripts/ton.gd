@@ -22,6 +22,10 @@ func _ready() -> void:
 		for q: Array in no: if t > q[0]: var z: float = t - q[0]; s += (sin(z * TAU * q[1]) + .4 * sin(z * TAU * q[1] * 2) + .2 * sin(z * TAU * q[1] * 3)) * exp(-z * (2.2 if q[0] < .5 else 1.3)) * .16
 		return s)
 	st.motor = _k(1.0, func(t: float, r: float) -> float: return (sin(t * TAU * 62) * .5 + sin(t * TAU * 124) * .3 + sin(t * TAU * 93) * .25 + r * .35) * (.75 + .25 * sin(t * TAU * 16)) * .6); st.motor.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.motor.loop_end = 22050
+	st.quad = _k(1.0, func(t: float, r: float) -> float: # Einzylinder: dumpfe Zündstöße mit Auspuffklang
+		var z := fposmod(t * 38.0, 1.0); return (exp(-z * 7.0) * sin(z * 19.0) * .9 + sin(t * TAU * 38) * .22 + sin(t * TAU * 76) * .16 + sin(t * TAU * 152) * .07 + r * exp(-z * 5.0) * .30) * .8); st.quad.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.quad.loop_end = 22050
+	st.kopter = _k(1.0, func(t: float, r: float) -> float: # Rotorschlag über Turbinenrauschen
+		var z := fposmod(t * 14.0, 1.0); return (exp(-z * 6.5) * sin(z * 11.0) * 1.0 + r * (.16 + .55 * exp(-z * 8.0)) + sin(t * TAU * 410) * .035 + sin(t * TAU * 615) * .025) * .85); st.kopter.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.kopter.loop_end = 22050
 	st.wind = _k(1.0, func(t: float, r: float) -> float: return r * (.8 + .2 * sin(t * TAU * 2)) * .7); st.wind.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.wind.loop_end = 22050
 	mo.stream = st.motor; wi.stream = st.wind; add_child(mo); add_child(wi); add_child(mu)
 	for k in 14: var p := AudioStreamPlayer3D.new(); p.unit_size = 9; p.max_distance = 260; p.attenuation_filter_cutoff_hz = 6000; add_child(p); pool.append(p)

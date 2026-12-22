@@ -3,7 +3,7 @@ extends Node
 signal status(t: String)
 signal liste
 signal getrennt(t: String)
-const PRE := "sturmfront-g1-"
+const PRE := "sturmfront-g2-"
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}, {"urls": ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], "username": "peerjs", "credential": "peerjsp"}]}
 var ws: WebSocketPeer; var mp: WebRTCMultiplayerPeer; var code := ""; var host := false; var an := false; var fern := {}; var von := {}; var puls := 0.0; var offen := false; var namen := {}; var kits := {}; var naechste := 2; var zeit := 0.0; var spiel: Node; var ich_da := false
 func aktiv() -> bool: return an and mp != null
@@ -90,6 +90,7 @@ func _namen_senden() -> void: liste.emit(); if host and sendbar(): namen_neu.rpc
 @rpc("any_peer", "unreliable_ordered") func lage(d: PackedFloat32Array) -> void: if spiel: spiel.netz_lage(multiplayer.get_remote_sender_id(), d)
 @rpc("authority", "unreliable_ordered") func bots(d: PackedFloat32Array) -> void: if spiel: spiel.netz_bots(d)
 @rpc("any_peer", "reliable") func tat(a: Array) -> void: if spiel: spiel.netz_tat(multiplayer.get_remote_sender_id(), a)
+@rpc("any_peer", "unreliable_ordered") func fahrt(d: PackedFloat32Array) -> void: if spiel: spiel.netz_fahrt(multiplayer.get_remote_sender_id(), d)
 func alle(a: Array) -> void: if sendbar(): tat.rpc(a)
 func chef(a: Array) -> void: # an den Gastgeber, notfalls direkt
 	if not meister():

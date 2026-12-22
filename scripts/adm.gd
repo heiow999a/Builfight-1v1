@@ -74,7 +74,7 @@ func _menue(v: VBoxContainer, _sy: int) -> void:
 			"k":
 				l.add_child(m._lb(e[2], 20, Color(.72, .76, .74))); var t := TextureRect.new(); t.texture = m.hud.karte.texture; t.custom_minimum_size = Vector2(300, 300); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.size_flags_horizontal = SIZE_SHRINK_BEGIN; l.add_child(t)
 				t.gui_input.connect(func(ev: InputEvent) -> void:
-					if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and m.spiel: m.spiel.adm_ort(clampf((ev.position.x / 300.0 - .5) * 1024, -Welt.RAND, Welt.RAND), clampf((ev.position.y / 300.0 - .5) * 1024, -Welt.RAND, Welt.RAND)); zu())
+					if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and m.spiel: m.spiel.adm_ort(clampf((ev.position.x / 300.0 - .5) * 1000, -Welt.RAND, Welt.RAND), clampf((ev.position.y / 300.0 - .5) * 1000, -Welt.RAND, Welt.RAND)); zu())
 func _reiter(i: int) -> void: tab = i; bauen()
 func _opt(k: String, i: int) -> void: G.adm[k] = float(i); bauen()
 func _um(k: String) -> void: G.adm[k] = not G.adm[k]; bauen()
