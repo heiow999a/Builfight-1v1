@@ -219,12 +219,22 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 		pass
 		if pr.ich.modus == "boden" and pr.auftakt.gesprungen: break
 		await phys(1)
+	var luftb := 0; var gel := 0; for bi: int in pr.akt: if pr.akt[bi].bot: luftb += int(pr.akt[bi].modus != "boden"); gel += 1
+	print("BOTS sichtbar=", gel, " davon in der Luft=", luftb, " fern=", pr.ferne.size(), " abgesprungen=", pr.ferne.values().filter(func(x: Dictionary) -> bool: return x.has("aus")).size())
 	print("AUFTAKT fertig ", pr.auftakt.phase, " ", pr.ich.modus, " t=%.1f" % pr.t); var kn := 0; var wn := 0
 	for kk: int in pr.kisten.keys().slice(0, 6):
 		pr.ich.global_position = pr.kisten[kk].p + Vector3(0, .1, 0); pr.ich.modus = "boden"; await phys(2); pr.nehmen(); kn += int(pr.kisten[kk].auf)
 		for bb: int in pr.beute.keys(): if pr.beute.has(bb) and Waffen.ist_waffe(pr.beute[bb].art) and pr.beute[bb].p.distance_to(pr.kisten[kk].p) < 1.5: pr.ich.global_position = pr.beute[bb].p; pr.nehmen()
 	for sl: Dictionary in pr.ich.slots: wn += int(sl.size() > 0)
-	print("KISTEN geöffnet=", kn, " von 6, Plätze belegt=", wn, " ", pr.ich.slots); G.args.erase("auftakt"); m._raus(); await warte(3); m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
+	print("KISTEN geöffnet=", kn, " von 6, Plätze belegt=", wn, " ", pr.ich.slots); G.args.erase("auftakt")
+	pr.waehlen(1, true); G.adm.unl = true; G.adm.aim = true; G.adm.infAmmo = true; G.adm.aimFov = 40.0; Engine.time_scale = 1.0; var vor := pr.lebend; var gz := 0; pr.ich.takt = 0
+	for zi in 6: # über die ganze Karte: auf den fernsten Gegner drehen, ziehen lassen, schießen
+		var li := pr._ziele(); if li.is_empty(): break
+		li.sort_custom(func(x: Array, y: Array) -> bool: return (x[1] as Vector3).distance_to(pr.ich.global_position) > (y[1] as Vector3).distance_to(pr.ich.global_position)); var z: Array = li[0]; var dz: Vector3 = z[1] - pr.kam.global_position; pr.ich.gier = atan2(-dz.x, -dz.z) + .15; pr.ich.neig = 0; pr.adm_nr = 0; await phys(3); await warte(3); await phys(30); await warte(2)
+		var w0 := 99.0; for x: Array in pr._ziele(): if x[0] == pr.adm_nr: w0 = pr._winkel(x[1])
+		print("AIM Ziel %d m entfernt, Restwinkel %.2f Grad, dran=%s" % [int(dz.length()), w0, pr.adm_nr != 0]); for sch in 40: pr.ich.takt = 0; pr.ich.ladezeit = 0; pr.ich.sl().mag = 30; pr.schiessen(); await phys(1)
+	print("AIM Abschüsse=", pr.ich.abschuesse, " lebend ", vor, " -> ", pr.lebend); var bl := pr.beute.size(); for bi: int in pr.akt.keys(): if pr.akt[bi].bot and pr.akt[bi].lebt: pr._schaden(bi, 999, 1); break
+	print("BEUTE bei Tod: +", pr.beute.size() - bl); G.adm.unl = false; G.adm.aim = false; Engine.time_scale = 4.0; m._raus(); await warte(3); m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
 	while s.t < float(G.args.get("dauer", "150")) and not s.fertig:
 		await m.get_tree().process_frame; a.wunsch = Vector2(sin(s.t * .3) * .5, -1); a.gier += .002; a.hp = 100; if a.modus != "boden": a.neig = -1.0
 		if s.t - letzte > 15:

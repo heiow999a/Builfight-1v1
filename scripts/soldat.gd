@@ -260,5 +260,5 @@ func schirm_auf(an: bool) -> void:
 	if schirm and schirm.visible != an or an and gleit < .5:
 		schirm.visible = an
 		if an: # aufklappen, kurz überschwingen
-			var tw := schirm.create_tween().set_parallel(); schirm.scale = Vector3(.12, .25, .3); schirm.position.y = -.5; tw.tween_property(schirm, "scale", Vector3.ONE, .55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_property(schirm, "position:y", 0.0, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			var tw := schirm.create_tween().set_parallel(); schirm.scale = Vector3(.12, .25, .3); schirm.position.y = -.5; tw.tween_property(schirm, "scale", Vector3.ONE, .55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_property(schirm, "position:y", 0.0 if gleiter_id == "" else -.39, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	gleit = 1.0 if an else 0.0
