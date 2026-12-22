@@ -1,0 +1,15 @@
+host < {"type":"OPEN"}
+herz < {"type":"OPEN"}
+sende herz
+B < {"type":"OPEN"}
+sende B
+B zu 1000 
+C < {"type":"OPEN"}
+sende C
+host < {"dst":"sturmfront-g1-bclcx","payload":{"candidate":{"candidate":"x","sdpMLineIndex":0,"sdpMid":"0"},"connectionId":"dc_1","type":"data"},"src":"0lhokvgclwhc9rroq9wt","type":"CANDIDATE"}
+D < {"type":"OPEN"}
+sende D
+D zu 1000 
+E < {"type":"OPEN"}
+sende E
+E zu 1000 
