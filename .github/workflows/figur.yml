@@ -2,7 +2,7 @@ name: Figur vereinfachen
 on:
   push:
     branches: [godot]
-    paths: ['tools/figur/*.npz', 'tools/figur/lowpoly.py', '.github/workflows/figur.yml']
+    paths: ['tools/figur/neu/*.npz', '.github/workflows/figur.yml']
 permissions:
   contents: write
 jobs:
@@ -16,6 +16,6 @@ jobs:
       - run: sudo snap install blender --classic && sudo apt-get install -yq libegl1 libgl1 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 >/dev/null
       - run: |
           mkdir out; pip install --break-system-packages numpy >/dev/null 2>&1 || true
-          blender -b --python-exit-code 1 -P tools/figur/lowpoly.py -- tools/figur out > out/log.txt 2>&1 || true
+          blender -b --python-exit-code 1 -P tools/figur/lowpoly2.py -- tools/figur/neu out > out/log.txt 2>&1 || true
           cd out && git init -q -b godot-figur . && git config user.name build && git config user.email build@users.noreply.github.com
           git add -A && git commit -qm "Vereinfachte Netze" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-figur
