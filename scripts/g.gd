@@ -46,14 +46,14 @@ func _ready() -> void:
 		qual = cf.get_value("a", "qual", qual); empf = cf.get_value("a", "empf", 1.0); name_ich = cf.get_value("a", "name", name_ich); edit_auto = cf.get_value("a", "edit_auto", true); padx = cf.get_value("a", "padx", 1.0)
 		for k: String in EDEF: E[k] = cf.get_value("e", k, EDEF[k])
 		for k: String in ADEF: adm[k] = cf.get_value("adm", k, ADEF[k])
-		neu_preset = int(cf.get_value("a", "stand", 0)) < 52
+		neu_preset = int(cf.get_value("a", "stand", 0)) < 53
 		if int(cf.get_value("a", "stand", 0)) < 51: # neue Voreinstellungen einmal übernehmen
 			E.fps = 120.0; for k: String in ["aimStr", "aimFov", "aimKey", "espD"]: adm[k] = ADEF[k]
 	if args.has("qual"): qual = int(args["qual"])
 	if args.has("name"): name_ich = args["name"]
 func sichern() -> void:
 	var cf := ConfigFile.new()
-	cf.set_value("a", "stand", 52); cf.set_value("a", "qual", qual); cf.set_value("a", "empf", empf); cf.set_value("a", "name", name_ich); cf.set_value("a", "edit_auto", edit_auto); cf.set_value("a", "padx", padx)
+	cf.set_value("a", "stand", 53); cf.set_value("a", "qual", qual); cf.set_value("a", "empf", empf); cf.set_value("a", "name", name_ich); cf.set_value("a", "edit_auto", edit_auto); cf.set_value("a", "padx", padx)
 	for k: String in E: cf.set_value("e", k, E[k])
 	for k: String in adm: cf.set_value("adm", k, adm[k])
 	cf.save("user://einstellungen.cfg")

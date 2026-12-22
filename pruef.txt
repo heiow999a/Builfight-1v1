@@ -1,1 +1,1 @@
-ZEIT=1100; KOPFLOS=; ARGS="--test=bilder --nur=strasse,ziel2,ziel3,haus,baum,flug --qual=2 --fein=1"
+KOPFLOS=1; ZEIT=560; ARGS="--test=bau --qual=0 --touch=1"; BILDER="--nur=strasse,dorf2 --qual=0 --touch=1 --fein=.85"; BILDTEST=bilder

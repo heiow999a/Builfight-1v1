@@ -2,7 +2,7 @@ extends Node3D
 # Ablauf: Ladebildschirm, Intro, Lobby, Spiel
 var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var adm: Adm; var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Lobby; var puppe: Soldat; var bereit := false; var modus := "br"; var lauf := 0.0; var mess := 0.0; var bilder_n := 0; var letzte := ""; var intro: Intro; var gross_f := 0.0
 func _ready() -> void:
-	Menue.einrichten(); if G.neu_preset and not G.args.has("qual"): G.preset((0 if hz() > 75 else 1) if G.mobil else 2)
+	Menue.einrichten(); if G.neu_preset and not G.args.has("qual"): G.preset(0 if G.mobil else 2); G.E.fps = 120.0; G.sichern()
 	var li := Licht.aufbauen(self); env = li[0]; sonne = li[1]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
