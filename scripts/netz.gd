@@ -56,7 +56,7 @@ func _nachricht(t: String) -> void:
 			else: # der Beitretende schickt das Verbindungsangebot, wie bei PeerJS üblich
 				var i := randi_range(2, 2000000000); mp = WebRTCMultiplayerPeer.new(); mp.create_client(i); vid = "dc_" + _zuf(10).to_lower(); var c := _verb(i, PRE + code.to_lower(), vid); fern[1] = c; mp.add_peer(c, 1); multiplayer.multiplayer_peer = mp; c.create_offer()
 		"ID-TAKEN": if host: code = _zuf(5); _ws(PRE + code.to_lower()); liste.emit()
-		"EXPIRE": if not host: verlassen(); getrennt.emit("Raum %s wurde nicht gefunden." % code)
+		"EXPIRE": if not host and not ich_da: verlassen(); getrennt.emit("Raum %s wurde nicht gefunden." % code)
 		"OFFER":
 			if not host or namen.size() >= 4 or von.has(src) or not p.get("sdp") is Dictionary: return
 			var i := int((p.get("metadata", {}) as Dictionary).get("nr", 0)); if i < 2 or fern.has(i): return

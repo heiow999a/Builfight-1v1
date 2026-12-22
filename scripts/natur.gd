@@ -55,7 +55,7 @@ static func laubbaum(birke: bool, h: float, seed_: int) -> ArrayMesh:
 static func fernbaum(n: String, b: float, h: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new(); var K := Vector3(0, h * .45, 0)
 	for w: float in [0.3, 0.3 + PI / 2]: var r := Vector3(cos(w), 0, sin(w)) * b; k.karte(Vector3(0, -.1, 0), r, Vector3(0, h, 0), uv(n), K, 0, .05, .6, 1.0, .001, 1.0, .5)
-	k.in_netz(am, mat(true, .4, 1.25, .25)); return am
+	k.in_netz(am, mat(true, .4, 1.05, .25)); return am
 static func busch(i: int, b: float, h: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new(); var r := RandomNumberGenerator.new(); r.seed = i
 	for j in 5: var w := PI * j / 5.0 + .2; var d := Vector3(cos(w), 0, sin(w)); k.karte(Vector3(-d.z, 0, d.x) * r.randfn(0, .12) + Vector3(0, -.12, 0), d * b * r.randf_range(.85, 1.1), Vector3(r.randfn(0, .12), h * r.randf_range(.8, 1.1), r.randfn(0, .12)), uv("busch%d" % ((i + j) % 4)), Vector3(0, h * .2, 0), 0, .08, .35, 1.0, .001, r.randf_range(.9, 1.1), .5)

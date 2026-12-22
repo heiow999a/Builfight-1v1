@@ -1,1 +1,1 @@
-ZEIT=900; ARGS="--test=bilder --qual=1 --touch=1 --nur=strasse,innen,innen2,bauen,flug,dorf,lobby,halle"
+ZEIT=900; ARGS="--test=bilder --qual=1 --touch=1 --nur=lobby,dorf,werk2,flug,wald,zielen,figur"

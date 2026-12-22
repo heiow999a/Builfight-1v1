@@ -389,5 +389,5 @@ func kamera(dt: float) -> void:
 	var ziel := seit + bs.z * kdist; var best := kdist
 	for e: Vector3 in [Vector3.ZERO, bs.x * .16, -bs.x * .16, bs.y * .14, -bs.y * .14]: q = PhysicsRayQueryParameters3D.create(seit + e * .5, ziel + e + bs.z * .2, 1); h = raum.intersect_ray(q); if h: best = minf(best, maxf(.15, seit.distance_to(h.position) - .28))
 	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fov = lerpf(fov, (20.0 if pra else 46.0) if z else (72.0 if luft else (70.0 if a.sprint and a.velocity.length() > 5 else 65.0)), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
-	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) else .0019, dt * 2)
+	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) else .0014, dt * 2)
 var ld_x := .6; var ld_y := .1; var nahe := 2.3

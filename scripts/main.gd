@@ -1,6 +1,6 @@
 extends Node3D
 # Ablauf: Welt laden, Lobby, Spiel
-var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Control; var puppe: Soldat; var bereit := false; var modus := "br"; var st: Label; var namen: Label; var start_b: Button; var code_e: LineEdit; var lauf := 0.0; var mk := {}; var raum_l: Label
+var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Control; var puppe: Soldat; var bereit := false; var modus := "br"; var st: Label; var namen: Label; var start_b: Button; var code_e: LineEdit; var lauf := 0.0; var mk := {}; var raum_l: Label; var mess := 0.0; var bilder_n := 0
 func _ready() -> void:
 	var li := Licht.aufbauen(self); env = li[0]; kam.far = 900; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := ColorRect.new(); la.color = Color(.07, .075, .07); la.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(la); var t := Label.new(); t.text = "STURMFRONT"; t.add_theme_font_size_override("font_size", 54); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER); t.position.y -= 40; t.grow_horizontal = Control.GROW_DIRECTION_BOTH; la.add_child(t); var b := ProgressBar.new(); b.show_percentage = false; b.custom_minimum_size = Vector2(360, 6); b.set_anchors_and_offsets_preset(Control.PRESET_CENTER); b.position.y += 40; b.max_value = 1; b.grow_horizontal = Control.GROW_DIRECTION_BOTH; la.add_child(b)
@@ -24,7 +24,7 @@ func _lobby_bauen() -> void:
 	for m: Array in [["br", "Battle Royale", "100 Teilnehmer. Freunde spielen in deinem Team."], ["duell", "Duell", "1 gegen 1 auf drei Siege, allein gegen einen Bot."], ["bau", "Bauen und üben", "Ohne Gegner, Material unbegrenzt."]]:
 		var b := _kn(m[1] + "\n" + m[2], func() -> void: modus = m[0]; _liste()); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.add_theme_font_size_override("font_size", 16); b.custom_minimum_size.y = 64; mk[m[0]] = b; li.add_child(b)
 	var ab := Control.new(); ab.size_flags_vertical = Control.SIZE_EXPAND_FILL; li.add_child(ab); start_b = _kn("SPIELEN", _start, Color(.72, .52, .16, .95)); start_b.custom_minimum_size.y = 62; start_b.add_theme_font_size_override("font_size", 25); li.add_child(start_b)
-	for q: Array in [[Control.PRESET_LEFT_WIDE, 0, 420], [Control.PRESET_RIGHT_WIDE, -414, 0]]: var pa := ColorRect.new(); pa.color = Color(.05, .055, .05, .46); pa.mouse_filter = Control.MOUSE_FILTER_IGNORE; pa.set_anchors_and_offsets_preset(q[0]); pa.offset_left = q[1]; pa.offset_right = q[2]; lobby.add_child(pa); lobby.move_child(pa, 0)
+	for q: Array in [[Control.PRESET_LEFT_WIDE, 0, 470], [Control.PRESET_RIGHT_WIDE, -414, 0]]: var pa := ColorRect.new(); pa.color = Color(.05, .055, .05, .46); pa.mouse_filter = Control.MOUSE_FILTER_IGNORE; pa.set_anchors_and_offsets_preset(q[0]); pa.offset_left = q[1]; pa.offset_right = q[2]; lobby.add_child(pa); lobby.move_child(pa, 0)
 	var re := VBoxContainer.new(); re.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE); re.offset_left = -390; re.offset_right = -44; re.offset_top = 34; re.offset_bottom = -26; re.add_theme_constant_override("separation", 9); lobby.add_child(re); re.add_child(_lb("Dein Name", 15, gr)); var ne := LineEdit.new(); ne.text = G.name_ich; ne.max_length = 16; ne.custom_minimum_size.y = 46; _stil(ne, Color(.07, .08, .08, .75)); ne.text_changed.connect(func(s: String) -> void: G.name_ich = s if s != "" else "Spieler"; G.sichern()); re.add_child(ne)
 	re.add_child(_lb("Mit Freunden spielen", 15, gr)); raum_l = _lb("", 34); re.add_child(raum_l); namen = _lb("", 16); re.add_child(namen); var h := HBoxContainer.new(); h.name = "wahl"; h.add_theme_constant_override("separation", 9); re.add_child(h); var ha := _kn("Raum öffnen", func() -> void: Netz.hosten(); _liste()); ha.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(ha)
 	var h2 := HBoxContainer.new(); h2.name = "bei"; h2.add_theme_constant_override("separation", 9); re.add_child(h2); code_e = LineEdit.new(); code_e.placeholder_text = "Code"; code_e.max_length = 5; code_e.custom_minimum_size = Vector2(130, 50); code_e.add_theme_font_size_override("font_size", 20); _stil(code_e, Color(.07, .08, .08, .75)); code_e.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h2.add_child(code_e); h2.add_child(_kn("Beitreten", func() -> void: if code_e.text.length() == 5: Netz.beitreten(code_e.text); _liste()))
@@ -50,7 +50,14 @@ func beginnen(m: String, s: int) -> void:
 func _raus() -> void:
 	Netz.spiel = null
 	if spiel: spiel.queue_free(); spiel = null
-	hud.visible = false; hud.sp = null; lobby.visible = true; puppe.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; env.fog_density = .0019; _liste()
+	hud.visible = false; hud.sp = null; lobby.visible = true; puppe.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; env.fog_density = .0014; _liste()
 func _process(dt: float) -> void:
-	if not bereit or spiel: return
+	if not bereit: return
+	if G.touch: # Auflösung folgt der Bildrate
+		mess += dt; bilder_n += 1
+		if mess > 2.0:
+			var fps := bilder_n / mess; mess = 0; bilder_n = 0; var o: float = [.62, .8, 1.0][G.qual]; var z := get_viewport().scaling_3d_scale
+			if fps < 32: get_viewport().scaling_3d_scale = maxf(.45, z - .08)
+			elif fps > 52 and z < o: get_viewport().scaling_3d_scale = minf(o, z + .04)
+	if spiel: return
 	lauf += dt; var m := puppe.position + Vector3(0, 1.12, 0); var w := .35 + sin(lauf * .12) * .10; kam.position = m + Vector3(sin(w) * 3.4, .25, cos(w) * 3.4); kam.look_at(m + Vector3(0, .02, 0)); kam.fov = 48; puppe.neig = 0; puppe.anlegen = .25; puppe.schritt(dt); welt.gras_um(kam.position)

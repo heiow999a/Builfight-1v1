@@ -74,7 +74,7 @@ func netz(was: String) -> void:
 	var code := str(G.args.get("code", "TEST7")); m.modus = str(G.args.get("modus", "br"))
 	if was == "host": Netz.hosten(code)
 	else: await m.get_tree().create_timer(4).timeout; Netz.beitreten(code)
-	var t := 0.0; while t < 60 and Netz.namen.size() < 2: await m.get_tree().create_timer(.5).timeout; t += .5
+	var t := 0.0; while t < float(G.args.get("geduld", "60")) and Netz.namen.size() < 2: await m.get_tree().create_timer(.5).timeout; t += .5
 	print(was, " namen=", Netz.namen, " nach ", t, " s"); if Netz.namen.size() < 2: print("NETZ FEHLER"); return
 	await m.get_tree().create_timer(1).timeout; if was == "host": m._start()
 	while m.spiel == null: await m.get_tree().create_timer(.2).timeout

@@ -193,10 +193,13 @@ func _wald() -> void:
 	for a: Array in [["f", 15.5, .20, .20], ["f", 19.0, .28, .165], ["f", 11.0, .10, .21], ["k", 15.0, .34, .19], ["k", 12.0, .2, .22]]: arten.append([Natur.nadelbaum("fichte" if a[0] == "f" else "kiefer", a[1], arten.size() + 3, a[2], a[3]), Natur.fernbaum(["ffichte0", "ffichte1", "ffichte3", "fkiefer0", "fkiefer1"][arten.size()], a[1] * [.36, .33, .42, .46, .56][arten.size()], a[1]), .24])
 	for a: Array in [[true, 12.0], [true, 9.5], [false, 11.0], [false, 8.5]]: arten.append([Natur.laubbaum(a[0], a[1], arten.size() + 5), Natur.fernbaum("flaub1" if a[0] else "flaub0", a[1] * (.70 if a[0] else .85), a[1]), .2])
 	var b1 := []; for k in 3: b1.append(Natur.busch(k, 2.1, 1.75))
-	var ka := {}; var ps := PhysicsServer3D; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
+	var ka := {}; var fe := {}; var ps := PhysicsServer3D; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
 		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 40.0), art, floori(z / 40.0)); if not ka.has(key): ka[key] = []
 		(ka[key] as Array).append(tr)
+		if art < 100:
+			var fk := Vector3i(floori(x / 128.0), art, floori(z / 128.0)); if not fe.has(fk): fe[fk] = []
+			(fe[fk] as Array).append(tr)
 		if art < 100 and absf(x) < 290 and absf(z) < 290: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
 		if art < 100 and absf(x) < 290 and absf(z) < 290: baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; _formen.append(s); ps.body_add_shape(koll2.get_rid(), s.get_rid(), Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z)))
 	var st := 5.4 if G.qual > 0 else 6.6; var n := int(GR / st)
@@ -218,7 +221,9 @@ func _wald() -> void:
 	for k: Vector3i in ka:
 		var li: Array = ka[k]; var mitte := Vector3((k.x + .5) * 40, 0, (k.z + .5) * 40)
 		if k.y >= 100: _mm(b1[k.y - 100], li, mitte, 0, [55.0, 85.0, 130.0][G.qual], false, true); continue
-		var nah: float = [34.0, 52.0, 78.0][G.qual]; _mm(arten[k.y][0], li, mitte, 0, nah, true, true); _mm(arten[k.y][1], li, mitte, nah, 0, false, true)
+		var nah: float = [34.0, 52.0, 78.0][G.qual]; _mm(arten[k.y][0], li, mitte, 0, nah + 28, true, true)
+	for k: Vector3i in fe: _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 128, 0, (k.z + .5) * 128), 0, 0, false, true)
+	Natur.mat(true, .4, 1.05, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
 var _formen: Array = []
 func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
