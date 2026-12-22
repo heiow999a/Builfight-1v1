@@ -269,19 +269,20 @@ func _einrichten(W: float, L: float, hallig: bool, plan: Array) -> void:
 			beute.append_array([ort + Vector3(W * .3, y, L * .3), ort + Vector3(W * .4, y, L * .75)])
 		else:
 			# Möbel an die Wände, nie vor Türen
-			var saetze := [["painted_wooden_table", .75], ["Shelf_01", .2], ["painted_wooden_cabinet", .4], ["old_bed_frame", .6], ["WoodenTable_01", .45], ["wooden_crate_02", .4], ["wooden_military_crate", .35], ["barrel_stove", .5], ["cardboard_box_01", .35]]
+			var saetze := [["painted_wooden_table", .75], ["Shelf_01", .2], ["painted_wooden_cabinet", .4], ["old_bed_frame", .6], ["WoodenTable_01", .45], ["wooden_crate_02", .4], ["wooden_military_crate", .35], ["wooden_military_crate", .35], ["barrel_stove", .5], ["cardboard_box_01", .35], ["cement_bag", .45], ["cardboard_box_01", .3]]
 			for si: String in "nswo":
 				var n := (plan[e][si] as String).length()
-				for k in n:
-					if plan[e][si][k] == "d" or rng.randf() < .25: continue
-					var q := _seite(si, k); var s: Array = saetze[rng.randi() % saetze.size()]; var p: Vector3 = q[0] + (q[2] as Vector3) * (D * .5 + s[1] + .05) + (q[1] as Vector3) * rng.randf_range(-1.0, 1.0)
+				for kk in n * 2:
+					var k := kk / 2
+					if plan[e][si][k] == "d" or rng.randf() < .22: continue
+					var q := _seite(si, k); var s: Array = saetze[rng.randi() % saetze.size()]; var p: Vector3 = q[0] + (q[2] as Vector3) * (D * .5 + s[1] + .05) + (q[1] as Vector3) * ((kk % 2 - .5) * 2.5 + rng.randf_range(-.25, .25))
 					if hat_treppe and loch.grow(.9).has_point(Vector2(p.x, p.z)): continue
 					if nx == 3 and absf(p.x - T) < 1.1: continue
 					p.y = y; var w := atan2((q[2] as Vector3).x, (q[2] as Vector3).z); _r(s[0], p, w + rng.randf_range(-.08, .08))
 					if s[0] in ["painted_wooden_table", "WoodenTable_01"]: _r("ammo_box", p + Vector3(.2, .96 if s[0] == "painted_wooden_table" else .55, 0), rng.randf() * 3); _r("painted_wooden_chair_01", p + (q[2] as Vector3) * .95, w + rng.randf_range(2.6, 3.6))
 			for i in 2: beute.append(ort + Vector3(rng.randf_range(1.2, T - 1.2) if i else rng.randf_range(T + 1.0, W - 3.2 if W > 11 else W - 1.0), y, rng.randf_range(1.2, L - 1.2)))
 		# Schutt: Bretter, Ziegelbrocken, Putzplatten
-		for i in (14 * nx * nz) if not hallig else 8 * nx * nz / 2:
+		for i in (22 * nx * nz) if not hallig else 8 * nx * nz / 2:
 			var rand_ := rng.randf() < .65; var p := Vector3(rng.randf_range(.3, W - .3), y, rng.randf_range(.3, L - .3))
 			if rand_:
 				match rng.randi() % 4:
@@ -291,6 +292,6 @@ func _einrichten(W: float, L: float, hallig: bool, plan: Array) -> void:
 					3: p.z = L - .25 - absf(rng.randfn(0, .35))
 			if not Rect2(.2, .2, W - .4, L - .4).has_point(Vector2(p.x, p.z)) or (e == 1 and hat_treppe and loch.grow(.1).has_point(Vector2(p.x, p.z))): continue
 			var bs := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randfn(0, .12)); var a := rng.randf()
-			if a < .3: var l := rng.randf_range(.25, 1.0); b.box("altholz#", ort + p + Vector3(0, .02, 0), Vector3(rng.randf_range(.05, .14), .022, l), bs, 2)
+			if a < .3: var l := rng.randf_range(.3, 1.35); b.box("altholz#", ort + p + Vector3(0, .02, 0), Vector3(rng.randf_range(.05, .14), .022, l), bs, 2)
 			elif a < .6: b.box("ziegelwand#", ort + p + Vector3(0, .03, 0), Vector3(.11, .065, rng.randf_range(.08, .22)), bs * Basis(Vector3.BACK, rng.randf()))
-			else: var g := rng.randf_range(.05, .26); b.box("beton#", ort + p + Vector3(0, .015, 0), Vector3(g, rng.randf_range(.02, .07), g * rng.randf_range(.5, 1.2)), bs, 1, 0, false, Color(.8, .77, .7))
+			else: var g := rng.randf_range(.06, .38); b.box("beton#", ort + p + Vector3(0, .015, 0), Vector3(g, rng.randf_range(.02, .07), g * rng.randf_range(.5, 1.2)), bs, 1, 0, false, Color(.8, .77, .7))

@@ -1,2 +1,6 @@
 .godot/
 *.import
+
+ausgabe/
+webrtc*/
+node_modules/

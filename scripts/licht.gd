@@ -2,8 +2,8 @@ class_name Licht
 # Sonne, Himmelsfoto, Dunst, Farbabstimmung
 static func aufbauen(p: Node3D) -> Array:
 	var we := WorldEnvironment.new(); var e := Environment.new(); var sk := Sky.new(); var pm := PanoramaSkyMaterial.new(); pm.panorama = load("res://himmel/himmel.hdr"); pm.energy_multiplier = 1.0; sk.sky_material = pm; sk.radiance_size = Sky.RADIANCE_SIZE_128
-	e.background_mode = Environment.BG_SKY; e.sky = sk; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 1.25; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.background_energy_multiplier = .82
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_exposure = .95; e.tonemap_white = 4.0
+	e.background_mode = Environment.BG_SKY; e.sky = sk; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 1.25; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.background_energy_multiplier = .72
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_exposure = .95; e.tonemap_white = 6.0
 	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_light_color = Color(.56, .62, .68); e.fog_density = .0019; e.fog_sky_affect = .12; e.fog_aerial_perspective = .25; e.fog_sun_scatter = .08
 	e.adjustment_enabled = true; e.adjustment_contrast = 1.06; e.adjustment_saturation = .94
 	we.environment = e; p.add_child(we)

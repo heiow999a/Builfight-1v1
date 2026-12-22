@@ -5,7 +5,7 @@ var sp: Spiel; var karte: TextureRect; var f: Font; var tips: Array = []; var hi
 signal raus
 const HELL := Color(.94, .95, .93); const MATT := Color(.94, .95, .93, .62); const BLAU := Color(.36, .68, .90); const GLAS := Color(.05, .06, .06, .40)
 func _ready() -> void:
-	set_anchors_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = ThemeDB.fallback_font; karte = TextureRect.new(); karte.mouse_filter = MOUSE_FILTER_IGNORE; karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(karte); karte.show_behind_parent = true; visible = false
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = ThemeDB.fallback_font; karte = TextureRect.new(); karte.mouse_filter = MOUSE_FILTER_IGNORE; karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(karte); karte.show_behind_parent = true; visible = false
 func start(s: Spiel) -> void:
 	sp = s; ende_ = {}; tips = []; visible = true; pausiert = false; gedr = {}; stick = -1; schau = {}
 	if ks == null:
@@ -158,7 +158,7 @@ func _draw() -> void:
 		for i in 5: draw_rect(Rect2(Vector2.ONE * i * 7 * S, g - Vector2.ONE * i * 14 * S), Color(.55, .06, .04, .13 * rot), false, 8 * S)
 		draw_arc(M, 120 * S, rot_w - PI / 2 - .35, rot_w - PI / 2 + .35, 20, Color(.85, .15, .1, rot), 7 * S, true)
 	# Karte: Pfeil, Mitspieler, Sturm
-	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W); var wt: float = ks.get_shader_parameter("weite")
+	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W); var wt := 260.0 if a.modus != "boden" else 105.0
 	var yy := 0
 	for id: int in sp.akt:
 		var o: Akteur = sp.akt[id]; if o == a or o.bot or o.team != a.team: continue
