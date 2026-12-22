@@ -151,7 +151,6 @@ func _sockel(W: float, L: float) -> void:
 func _decken(W: float, L: float, hallig: bool) -> void:
 	var q := T / 4.0
 	for e in range(0, 1 if hallig else et + 1):
-		if e == et and typ in ["kontor", "flach"] == false and false: continue
 		for i in nx * 4:
 			for j in nz * 4:
 				var r := Rect2(i * q, j * q, q, q); var stk: Array[Rect2] = [r]
