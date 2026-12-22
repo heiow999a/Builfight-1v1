@@ -554,7 +554,7 @@ func _geist() -> void:
 	if edit.size(): return
 	geist.visible = baut and ich.lebt and ich.modus == "boden"; if not geist.visible: return
 	var l := _loesung(bau_t); var schon: bool = l.grund == "Steht schon"; geist.visible = not schon; if schon: return
-	bau_z = l.z; bau_ok = l.grund; geist.mesh = bau.netz(bau_t, bau_art, 0)[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; var arm := modus != "bau" and not G.a("infMats") and ich.mat.values().max() < 10; if arm: bau_ok = "Zu wenig Material"
+	bau_z = l.z; bau_ok = l.grund; geist.mesh = bau.netz(bau_t, bau_art, 0)[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; var arm: bool = modus != "bau" and not G.a("infMats") and ich.mat.values().max() < 10; if arm: bau_ok = "Zu wenig Material"
 	m.albedo_color = Color(1.0, .10, .06, .48) if arm else Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else (Color(1.0, .10, .04) if arm else Color(.5, .12, .08))
 # ---------- Sturm
 func _neue_zone() -> void:

@@ -433,7 +433,8 @@ func _draw() -> void:
 	if a.ladezeit > 0: draw_arc(M, 26 * S, -PI / 2, -PI / 2 + TAU * (1 - a.ladezeit / (float(Waffen.W[a.waffe].get("laden", 1)) * Waffen.STUFE[a.stufe][3])), 40, W, 3 * S, true)
 	if not a.lebt and ende_.is_empty(): tx = "Ausgeschaltet" + ("  •  Zuschauen: " + sp.zuschau.anzeige if sp.zuschau and is_instance_valid(sp.zuschau) and sp.zuschau.lebt else "")
 	if tx != "": var w := f.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * S)).x; var y := u * .80 if a.modus != "boden" else u * .70; kasten(Rect2(M.x - w * .5 - 14 * S, y - 22 * S, w + 28 * S, 34 * S), Color(.05, .06, .06, .55)); txt(Vector2(M.x, y), tx, 17, W, 1)
-	if knoepfe.has("nimm"):
+	if naechst.size() and naechst[0] == "b" and not sp.beute.has(naechst[1]): naechst = []; knoepfe.erase("nimm")
+	if knoepfe.has("nimm") and naechst.size():
 		var k: Array = knoepfe.nimm; var n := "Kiste öffnen"; if naechst[0] == "b": var art: String = sp.beute[naechst[1]].art; n = Waffen.STUFE[sp.beute[naechst[1]].st][0] + " • " + Waffen.W[art].name if Waffen.ist_waffe(art) else beute_name(art)
 		var w := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x; var c := rund("nimm"); _hand(c); kasten(Rect2(c + Vector2(42, -15) * S, Vector2(w + 16 * S, 28 * S))); txt(c + Vector2(50, 5) * S, n, 14)
 		if naechst[0] == "b" and Waffen.ist_waffe(sp.beute[naechst[1]].art): draw_rect(Rect2(c + Vector2(42, 13) * S, Vector2(w + 16 * S, 4 * S)), Waffen.STUFE[sp.beute[naechst[1]].st][1])
