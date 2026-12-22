@@ -1,0 +1,88 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+WARNING: Image format ASTC_4x4_HDR not supported by hardware, converting to RGBAHalf.
+   at: _get_gl_image_and_format (drivers/gles3/storage/texture_storage.cpp:897)
+  LADEZEIT Gelände 1292 ms
+  LADEZEIT Geländenetz 1212 ms
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+  BAUARTEN 57 für 150 Häuser
+  LADEZEIT Häuser 11702 ms
+  LADEZEIT Straßen, Städte, Flüsse 439 ms
+  LADEZEIT Wald 1404 ms
+  LADEZEIT Requisiten 345 ms
+  LADEZEIT Gras 55 ms
+Welt fertig nach 16478 ms
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+Netz: Suche Raum GJMMF …
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+  WS< {"type":"OPEN"}
+  WS< {"dst":"sturmfront-g2-g-muvewmy55gmt","payload":{"connectionId":"dc_ytn2w4vy48","sdp":{"sdp":"v=0\r\no=rtc 1941785441 0 
+Netz: Raum gefunden, verbinde …
+  WS< {"dst":"sturmfront-g2-g-muvewmy55gmt","payload":{"candidate":{"candidate":"candidate:1 1 UDP 2114977791 10.1.0.48 49946 
+  WS< {"dst":"sturmfront-g2-g-muvewmy55gmt","payload":{"candidate":{"candidate":"candidate:2 1 UDP 1678769919 13.83.235.220 25
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+Netz: Verbunden
+gast namen={ 1: "Anna", 1196492533: "Ben" } nach 2.0 s
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+gast SPIEL schon beendet
+PRUEFUNG FERTIG
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 0 Bild 303 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+WEITER 1 Bild 342 im Raum=false
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+CHROME WEG
+Protocol error (Page.captureScreenshot): Target closed
+awk: cmd. line:1: {printf "%d ", /1024}
+awk: cmd. line:1:                 ^ unterminated regexp
+Protocol error (Page.captureScreenshot): Session closed. Most likely the page has been closed.
+Protocol error (Page.captureScreenshot): Session closed. Most likely the page has been closed.
+file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:69
+            return Promise.reject(new TargetCloseError(`Protocol error (${method}): Session closed. Most likely the ${this.#targetType} has been closed.`));
+                                  ^
+
+TargetCloseError: Protocol error (Performance.getMetrics): Session closed. Most likely the page has been closed.
+    at CdpCDPSession.send (file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:69:35)
+    at CdpPage.metrics (file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/Page.js:774:58)
+    at /tmp/b.cjs:1:1399
+
+Node.js v24.24.0
