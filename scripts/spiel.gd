@@ -243,7 +243,7 @@ func bauen() -> void:
 		ich.mat[bau_art] -= 10
 	bau_takt = .13; tat_alle(["bau", bau_t, bau_z.duplicate(), bau_art])
 func _anheben(typ: String, z: Array) -> void: # wer im neuen Bauteil steht, landet darauf
-	var p := ich.global_position; var u := p.x - z[0] * G.T; var v := p.z - z[1] * G.T; if u < 0 or v < 0 or u > G.T or v > G.T: return
+	var p := ich.global_position; var u: float = p.x - z[0] * G.T; var v: float = p.z - z[1] * G.T; if u < 0 or v < 0 or u > G.T or v > G.T: return
 	var f := 0.0; if typ == "r": f = [G.T - v, G.T - u, v, u][z[3]] * G.H / G.T
 	var h: float = z[2] * Bauten.S + f + .08; if p.y < h and p.y > h - 2.0: ich.global_position.y = h; ich.velocity.y = 0
 func umbauen() -> void: # Wand anpassen: voll, Tür, Fenster, halbhoch
