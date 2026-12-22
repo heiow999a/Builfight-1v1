@@ -25,6 +25,8 @@ func _lauf(was: String) -> void:
 	elif was == "haeuser": await haeuser()
 	elif was == "last": await PruefLast.new(self).lauf()
 	elif was == "fahrt": await PruefFahrt.new(self).lauf()
+	elif was == "profi": await PruefProfi.new(self).lauf()
+	elif was == "profibild": await PruefProfi.new(self).bilder()
 	elif was == "karte6": await PruefFahrt.new(self).bilder()
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
 	elif was == "host" or was == "gast": await netz(was)

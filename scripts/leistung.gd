@@ -21,6 +21,7 @@ func _process(dt: float) -> void:
 	elif gut > 4.0: gut = 0; _hoch()
 	if gedeckelt: decke_t += dauer; if decke_t > 90 and gut > 2: gedeckelt = false; decke_t = 0; ruhe = 2; Engine.max_fps = 0 # nach eineinhalb Minuten noch einmal versuchen
 func _runter(last: float) -> void:
+	if G.qual == 2: return # höchste Stufe: nie unscharf machen, lieber weniger Bilder
 	var vp := m.get_viewport(); var o: float = m.grenze(); var u := minf(.64, o); var x := vp.scaling_3d_scale; ruhe = .5; n = 0
 	if x > u + .01: vp.scaling_3d_scale = maxf(u, x / sqrt(clampf(last, 1.06, 1.5))); return # Bildpunkte wachsen quadratisch
 	if G.sparen < 3: G.sparen += 1; m.schaerfe(); vp.scaling_3d_scale = u; return

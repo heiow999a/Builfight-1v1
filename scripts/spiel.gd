@@ -56,7 +56,8 @@ func _voll(a: Akteur) -> void:
 func _br_start(ids: Array) -> void:
 	auftakt = Auftakt.new(self, saat); add_child(auftakt); var k := 0
 	for id: int in ids: var a: Akteur = akt[id]; a.global_position = auftakt.platz(k); a.netz_ziel = a.global_position; a.gier = 0.0; k += 1
-	for i in 100 - ids.size(): var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; var q := h + Vector3(rng.randf_range(-26, 26), 0, rng.randf_range(-26, 26)) if i % 4 else Vector3(rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20), 0, rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = botname(i), z = q, ab = clampf(auftakt.naehe(q) + rng.randf_range(-.05, .05), .05, .86)}
+	profi = Profi.new(self); var fq := Profi.ORT; fq.y = welt.hoch(fq.x, fq.z) + .1; ferne[Profi.ID] = {p = fq, hp = 100.0, sch = 100.0, name = Profi.NAME, z = fq, ab = clampf(auftakt.naehe(fq), .05, .86)}
+	for i in 99 - ids.size(): var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; var q := h + Vector3(rng.randf_range(-26, 26), 0, rng.randf_range(-26, 26)) if i % 4 else Vector3(rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20), 0, rng.randf_range(-Welt.RAND + 20, Welt.RAND - 20)); q = _nicht_funkturm(q); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = botname(i), z = q, ab = clampf(auftakt.naehe(q) + rng.randf_range(-.05, .05), .05, .86)}
 	lebend = 100; zone = Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60)); zr = Welt.RAND * 1.5; von_z = zone; von_r = zr; _neue_zone(); wand_ring.visible = true; var nr := 1
 	for q: Array in welt.kisten: # jedes Haus hat feste Kistenplätze, etwa vier von fünf sind belegt
 		if rng.randf() < .82: _kiste(nr, q[0], q[1])
@@ -67,6 +68,12 @@ func _br_start(ids: Array) -> void:
 		elif uz < .92: _lege(nr, q + Vector3(0, .1, 0), _kleinkram())
 		if rng.randf() < .7: var wz := rng.randf() * TAU; _lege(nr + 5000, q + Vector3(cos(wz) * .9, .1, sin(wz) * .9), _munpack())
 		nr += 1
+func _nicht_funkturm(q: Vector3) -> Vector3: # dort landet nur der Profi-Bot
+	var d := Vector2(q.x - Profi.ORT.x, q.z - Profi.ORT.z); if d.length() > 95: return q
+	d = (d if d.length() > 1 else Vector2(1, 1)).normalized() * 100; if d.x < -40: d.x = -d.x
+	if d.y < -40: d.y = -d.y
+	return Vector3(Profi.ORT.x + d.x, q.y, Profi.ORT.z + d.y)
+var profi: Profi
 func _munpack() -> Array: var m: String = Waffen.MUN.keys()[rng.randi() % 4]; return ["m:" + m, Waffen.MUN[m][1], 0]
 func _munkiste(nr: int, p: Vector3) -> void: # kleine Munitionskiste
 	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit("ammo_box"); mi.scale = Vector3.ONE * 2.0; mi.visibility_range_end = 60; n.add_child(mi); var ri := MeshInstance3D.new(); ri.mesh = _ring(1); ri.scale = Vector3(.8, 1, .8); ri.position.y = .02; ri.visibility_range_end = 40; n.add_child(ri); n.position = p; n.rotation.y = rng.randf() * TAU; add_child(n); kisten[nr] = {p = p, node = n, auf = false, w = 0.0, klein = true}
@@ -278,13 +285,14 @@ func netz_tat(von: int, a: Array) -> void:
 		"bau":
 			if not bau.setzen(a[1], a[2], a[3], 0, a[4] if a.size() > 4 else von): return
 			if Netz.meister(): _baeume_weg(a[1], a[2])
-			if a[1] != "w": _anheben(a[1], a[2])
+			if von_profi(a, 4): _profi_wand(a[1], a[2])
+			if a[1] != "w": _anheben(a[1], a[2], 0, von_profi(a, 4))
 			ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
 		"tuer": bau.tuer(a[1], a[2])
 		"form":
 			if not bau.teile.has(a[1]): return
 			var hing := bau._nachbarn(a[1]) if Netz.meister() else {}; bau.umbauen(a[1], a[2], a[3] if a.size() > 3 else -1); var tl: Dictionary = bau.teile[a[1]]; ton.da("bau", (tl.node as Node3D).global_position)
-			if tl.typ != "w" and ich: _anheben(tl.typ, [tl.i, tl.j, tl.y, tl.r], a[2])
+			if tl.typ != "w" and ich: _anheben(tl.typ, [tl.i, tl.j, tl.y, tl.r], a[2], von_profi(a, 4))
 			if Netz.meister(): var los := bau.nach_edit(a[1], hing); if los.size(): tat_alle(["teilweg", los])
 		"teilweg":
 			for k: String in a[1]:
@@ -293,6 +301,8 @@ func netz_tat(von: int, a: Array) -> void:
 				bau.entfernen(k)
 		"teilhp": bau.zeige(a[1], a[2], a[3])
 		"schuss": schuss_zeigen(von if a.size() < 4 else a[3], a[1], a[2])
+		"raster": _raster(a[1], a[2], a[3])
+		"phieb": if akt.has(a[1]): akt[a[1]].sol.hieb(); ton.da("hacke", akt[a[1]].global_position)
 		"hieb": if akt.has(von): akt[von].sol.hieb()
 		"schaden": if Netz.meister(): _schaden(a[1], a[2], von)
 		"teilsch": if Netz.meister(): _teilschaden(a[1], a[2], akt[von].global_position if akt.has(von) else Vector3.ZERO)
@@ -530,7 +540,37 @@ func _bau_takt(dt: float) -> void:
 			if u.size(): var h: Vector2i = Bauten.HOCH[u.r]; if bau._platz("r", u.i + h.x, u.j + h.y, u.y + 6) == "": continue
 		bau_folge[typ] = bau_folge.get(typ, 0.0) - dt
 		if bau_folge[typ] <= 0 and _setze(typ, true) == "": bau_folge[typ] = .04
-func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil steht, landet darauf
+func von_profi(a: Array, i: int) -> bool: return a.size() > i and a[i] is int and a[i] == Profi.ID
+func _profi_wand(typ: String, z: Array) -> void: # steht man genau auf der Kante, rutscht man neben die neue Wand
+	if typ != "w" or ich == null or ich.fz: return
+	var p := ich.global_position; var y: float = z[2] * Bauten.S; if p.y > y + G.H - .1 or p.y + 1.8 < y: return
+	var laengs: float = (p.x / G.T - z[0]) if z[3] == 0 else (p.z / G.T - z[1]); if laengs < 0 or laengs > 1: return
+	var e: float = z[1] * G.T if z[3] == 0 else z[0] * G.T; var d := (p.z if z[3] == 0 else p.x) - e; if absf(d) > .48: return
+	var neu := e + (.5 if d >= 0 else -.5); if z[3] == 0: ich.global_position.z = neu
+	else: ich.global_position.x = neu
+var rk: Array[MeshInstance3D] = []; var rk_t := 0.0; var rk_k := ""
+func _raster_weg() -> void:
+	for c in rk: c.visible = false
+	if bau.teile.has(rk_k) and (bau.teile[rk_k].node as Node3D).get_child_count(): ((bau.teile[rk_k].node as Node3D).get_child(0) as Node3D).visible = true
+	rk_k = ""
+func _raster(k: String, maske: int, dauer: float) -> void: # Edit-Felder des Profi-Bots kurz zeigen
+	if rk_k != "": _raster_weg()
+	if not bau.teile.has(k): return
+	var t: Dictionary = bau.teile[k]; var nd: Node3D = t.node; if nd.global_position.distance_squared_to(kam.global_position) > 4900: return
+	if rk.is_empty():
+		var sh: Shader = load("res://shaders/raster.gdshader"); var qm := QuadMesh.new(); var ms := []
+		for f: Array in [[Color(.42, .66, .88), .20], [Color(.70, .82, .92, .75), .03]]: var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("farbe", f[0]); m.set_shader_parameter("fuell", f[1]); ms.append(m)
+		for i in 9: var c := MeshInstance3D.new(); c.mesh = qm; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; c.set_meta("m", ms); add_child(c); rk.append(c)
+	var li: Array = Formen.felder(maske, 0) if t.typ == "r" else []; var o := Vector3(t.i * G.T, t.y * Bauten.S, t.j * G.T)
+	for i in 9:
+		var c := rk[i]; c.visible = i < (4 if t.typ == "b" else 9) and not (t.typ == "r" and i == 4); if not c.visible: continue
+		var an: bool = maske >> i & 1
+		if t.typ == "w": c.global_transform = nd.global_transform * Transform3D(Basis.from_scale(Vector3(G.T / 3 - .07, G.H / 3 - .07, 1)), Vector3((i % 3 - 1) * G.T / 3, (i / 3 + .5) * G.H / 3, .17 * signf((nd.global_transform.affine_inverse() * kam.global_position).z)))
+		elif t.typ == "r": an = not (i in li); c.global_transform = Transform3D(FLACH * Basis.from_scale(Vector3(G.T / 3 - .07, G.T / 3 - .07, 1)), o + Vector3((i % 3 + .5) * G.T / 3, .13, (i / 3 + .5) * G.T / 3))
+		else: c.global_transform = Transform3D(FLACH * Basis.from_scale(Vector3(G.T / 2 - .07, G.T / 2 - .07, 1)), o + Vector3(((i & 1) + .5) * G.T / 2, .19 if kam.global_position.y > o.y else -.19, ((i >> 1) + .5) * G.T / 2))
+		c.material_override = (c.get_meta("m") as Array)[1 if an else 0]
+	rk_k = k; rk_t = dauer; if nd.get_child_count(): (nd.get_child(0) as Node3D).visible = false
+func _anheben(typ: String, z: Array, form := 0, unter := false) -> void: # wer im neuen Bauteil steht, landet darauf
 	var p := ich.global_position; var u: float = p.x - z[0] * G.T; var v: float = p.z - z[1] * G.T; if u < 0 or v < 0 or u > G.T or v > G.T: return
 	var f := 0.0; if typ == "r": f = [G.T - v, G.T - u, v, u][z[3]] * G.H / G.T
 	if typ == "r" and form:
@@ -538,6 +578,7 @@ func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil 
 		var e := fposmod(u, G.T * .5) / G.T * 2; var g := fposmod(v, G.T * .5) / G.T * 2; f = (q[i][1] + (0.0 if q[i][0] < 0 else [1 - g, e, g, 1 - e][q[i][0]] * .5)) * G.H
 	if typ == "d": f = Formen.dachhoehe(form, u / G.T, v / G.T) * (G.H if form else G.H * .62)
 	var h: float = z[2] * Bauten.S + f + .08; var fuss: float = z[2] * Bauten.S - (.9 if typ != "b" else 1.2)
+	if unter and typ == "r" and h - p.y > 1.9: return # unter der hohen Seite ist Platz
 	if p.y < h and p.y > fuss: ich.global_position.y = h; ich.velocity.y = maxf(0, ich.velocity.y)
 # ---------- Editieren wie in Fortnite: Teil anvisieren, Felder ziehen, bestätigen
 var edit := {}               # leer oder {k, mask, r, path, an, sel, vorher, letzt}
@@ -799,7 +840,9 @@ func adm_zu_gegner() -> void:
 func im_sturm(p: Vector3) -> bool: return modus != "bau" and Vector2(p.x, p.z).distance_to(zone) > zr
 # ---------- Bots
 func _bot_neu(id: int, n: String, team: int, bew := true) -> Akteur:
-	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, [Nachlader.skin("s%02d" % ks) if ks > 0 and ks <= 20 else "", "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; return a
+	if id == Profi.ID: n = Profi.NAME; bew = true
+	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, [Nachlader.skin("s11") if id == Profi.ID else (Nachlader.skin("s%02d" % ks) if ks > 0 and ks <= 20 else ""), "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; if id == Profi.ID: a.set_meta("w", "flinte"); a.waffe = "flinte"; a.stufe = 4; a.sch = 100
+	return a
 func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munition, Heilung, Material
 	var li := []; var w: String = a.get_meta("w"); var id := absi(a.id); if modus != "br": return li
 	if a.waffe != "hacke":
@@ -808,8 +851,9 @@ func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munitio
 	li.append(["holz", 40 + id * 7 % 90, 0]); if id % 3 == 0: li.append(["ziegel", 30 + id % 40, 0])
 	return li
 func _absprung(b: Dictionary, id: int) -> void: # dieser Bot verlässt jetzt das Flugzeug
-	b.aus = t; b.von = auftakt.flieger.global_position + Vector3(rng.randf_range(-3, 3), -5, rng.randf_range(-3, 3)); var d: Vector3 = b.p - b.von; var w := Vector2(d.x, d.z); if w.length() > 250: w = w.normalized() * 250; b.p = _frei(Vector3(b.von.x + w.x, 0, b.von.z + w.y))
-	b.z = b.p; b.erde = t + 21.0; b.scharf = b.erde + rng.randf_range(8, 30); var _i := id
+	b.aus = t; b.von = auftakt.flieger.global_position + Vector3(rng.randf_range(-3, 3), -5, rng.randf_range(-3, 3)); var d: Vector3 = b.p - b.von; var w := Vector2(d.x, d.z); if w.length() > 250 and id != Profi.ID: w = w.normalized() * 250
+	b.p = _frei(Vector3(b.von.x + w.x, 0, b.von.z + w.y)); if id != Profi.ID: b.p = _frei(_nicht_funkturm(b.p))
+	b.z = b.p; b.erde = t + (21.0 if id != Profi.ID else maxf(21.0, w.length() / 13.0)); b.scharf = b.erde + rng.randf_range(8, 30)
 func _luftort(b: Dictionary) -> Vector3: # gerechnete Lage beim Fallen und Gleiten
 	var f := clampf((t - b.aus) / (b.erde - b.aus), 0, 1); var q: Vector3 = (b.von as Vector3).lerp(b.p, smoothstep(0.0, 1.0, f)); q.y = lerpf(b.von.y, b.p.y + 78, minf(1, f / .34)) if f < .34 else lerpf(b.p.y + 78, b.p.y, (f - .34) / .66); return q
 func _bots(dt: float) -> void:
@@ -833,10 +877,14 @@ func _bots(dt: float) -> void:
 			var b: Dictionary = ferne[id]; var d := 1e9; if b.has("ab") and not b.has("aus"): continue # sitzt noch im Flugzeug
 			if b.has("erde") and t < b.erde - .5: # in der Luft
 				var lp := _luftort(b); for m in mensch: d = minf(d, m.distance_to(lp))
-				if d < 230 and nah < grenze: var a := _bot_neu(id, b.name, 1000 - id, false); a.global_position = lp; a.hp = b.hp; a.modus = "fall" if lp.y > b.p.y + 77 else "gleit"; a.velocity = Vector3(0, -20, 0); a.ki.land = b.p; a.ki.ziel = b.z; a.gier = rng.randf() * TAU; a.neig = -.6; ferne.erase(id); nah += 1
+				if d < 230 and (nah < grenze or id == Profi.ID): var a := _bot_neu(id, b.name, 1000 - id, false); a.global_position = lp; a.hp = b.hp; a.modus = "fall" if lp.y > b.p.y + 77 else "gleit"; a.velocity = Vector3(0, -20, 0); a.ki.land = b.p; a.ki.ziel = b.z; a.gier = rng.randf() * TAU; a.neig = -.6; ferne.erase(id); nah += 1
 				continue
 			for m in mensch: d = minf(d, Vector2(m.x - b.p.x, m.z - b.p.z).length())
-			if d < 110 and nah < grenze and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id, t >= b.get("scharf", 0.0)); a.global_position = _frei(b.p); a.hp = b.hp; a.sch = b.get("sch", 0.0); a.ki.ziel = b.z; ferne.erase(id); nah += 1
+			if d < 110 and (nah < grenze or id == Profi.ID) and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id, t >= b.get("scharf", 0.0)); a.global_position = _frei(b.p); a.hp = b.hp; a.sch = b.get("sch", 0.0); a.ki.ziel = b.z; ferne.erase(id); nah += 1
+			elif id == Profi.ID and profi: # bleibt am Funkturm; hat er jemanden gejagt, kommt er hinterher
+				var pz := Vector3(b.p); if profi.gejagt or lebend < 8: for m in mensch: if pz == b.p or m.distance_to(b.p) < pz.distance_to(b.p): pz = m
+				if pz == b.p and im_sturm(b.p): pz = Vector3(ziel_z.x, 0, ziel_z.y)
+				var pv := Vector3(pz.x - b.p.x, 0, pz.z - b.p.z); b.p += pv.normalized() * minf(3.9, pv.length()); b.v = pv.normalized() * 7.8; b.p.y = welt.hoch(b.p.x, b.p.z)
 			else: # ferne Bots laufen gerechnet zur Zone
 				if b.get("scharf", 0.0) > 0 and t > b.scharf and not b.has("leer"): # hat inzwischen eine Kiste geöffnet
 					b.leer = true; var bk := 0; var bd := 70.0
@@ -845,7 +893,11 @@ func _bots(dt: float) -> void:
 				var z2: Vector3 = b.z; if Vector2(b.p.x - z2.x, b.p.z - z2.z).length() < 5 or Vector2(z2.x, z2.z).distance_to(ziel_z) > ziel_r: var w := rng.randf() * TAU; var r := sqrt(rng.randf()) * ziel_r * .85; b.z = Vector3(ziel_z.x + cos(w) * r, 0, ziel_z.y + sin(w) * r)
 				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.v = v * 2.0; b.p.y = welt.hoch(b.p.x, b.p.z)
 		# Kämpfe außer Sicht: Teilnehmerzahl folgt dem Sturm
-		var soll := 100.0 * pow(clampf(1 - kampf_t / 430.0, 0, 1), 1.25); if kampf_t > 12 and lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8: var ks := ferne.keys(); var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]; if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
+		var soll := 100.0 * pow(clampf(1 - kampf_t / 430.0, 0, 1), 1.25); if kampf_t > 12 and lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8:
+			var ks := ferne.keys(); ks.erase(Profi.ID)
+			if ks.size() > 1:
+				var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]
+				if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
 	if modus == "bau":
 		for id: int in akt.keys():
 			var a: Akteur = akt[id]
@@ -900,12 +952,15 @@ func _naechste_kiste(p: Vector3) -> Vector3:
 func _bot(a: Akteur, dt: float) -> void:
 	if a.modus != "boden": _bot_luft(a, dt); return
 	if G.a("freeze"): a.wunsch = Vector2.ZERO; a.spr = false; a.laufen(dt, welt.hoch(a.global_position.x, a.global_position.z)); return
+	if a.id == Profi.ID:
+		if profi == null: profi = Profi.new(self)
+		profi.takt(a, dt); return
 	var k: Dictionary = a.ki; a.takt -= dt; k.sicht -= dt; k.bt -= dt; k.wt -= dt; var p := a.global_position
 	if a.ladezeit > 0: a.ladezeit -= dt; if a.ladezeit <= 0: a.magazin[a.waffe] = Waffen.W[a.waffe].mag
 	if k.sicht <= 0:
 		k.sicht = rng.randf_range(.25, .45); var alt: int = k.feind; k.feind = 0; var b := 75.0 if modus != "duell" else 140.0
 		for id: int in akt:
-			var o: Akteur = akt[id]; if o == a or not o.lebt or o.team == a.team or o.modus == "fall": continue
+			var o: Akteur = akt[id]; if o == a or not o.lebt or o.team == a.team or o.modus == "fall" or id == Profi.ID: continue
 			var d := p.distance_to(o.global_position); if d > b: continue
 			var ri := (o.global_position - p).normalized(); var vorn: bool = ri.dot(a.blick()) > .1 or d < 12 or k.wt > 0 and k.wut == id; if not vorn: continue
 			if strahl(a.kopf(), (o.kopf() - a.kopf()).normalized(), a.kopf().distance_to(o.kopf()) - .5, a, 1).is_empty(): b = d; k.feind = id
@@ -976,7 +1031,7 @@ func _physics_process(dt: float) -> void:
 			sek = 0
 			for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.lebt and im_sturm(a.global_position) and a.modus in ["boden", "fahr"] and (auftakt == null or auftakt.phase == "spiel"): _schaden(id, [2.0, 3.0, 5.0, 8.0, 10.0, 12.0][mini(phase, 5)] if modus == "br" else 5.0, 0)
 			for id: int in akt: var a: Akteur = akt[id]; if not a.bot: Netz.alle(["hp", id, a.hp, a.sch])
-			if modus == "br": for id: int in ferne.keys(): if kampf_t > 5 and im_sturm(ferne[id].p) and rng.randf() < .06: ferne.erase(id); lebend -= 1; _pruefe_ende()
+			if modus == "br": for id: int in ferne.keys(): if id != Profi.ID and kampf_t > 5 and im_sturm(ferne[id].p) and rng.randf() < .06: ferne.erase(id); lebend -= 1; _pruefe_ende()
 		if pause > 0:
 			pause -= dt
 			if pause <= 0:
@@ -990,6 +1045,7 @@ func _physics_process(dt: float) -> void:
 	if Netz.sendbar() and send_t == 0: if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
 func _process(dt: float) -> void:
 	if ich == null: return
+	if rk_k != "": rk_t -= dt; if rk_t <= 0: _raster_weg()
 	ld_takt += 1; blitz.light_energy = maxf(0, blitz.light_energy - dt * 60)
 	for s in spuren: if s.visible: var z: float = s.get_meta("t") - dt; s.set_meta("t", z); if z < 0: s.visible = false
 	for fn: int in fahrz: if fahrz[fn].global_position.distance_squared_to(kam.global_position) < 180000: fahrz[fn].zeigen(dt)
