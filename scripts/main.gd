@@ -34,7 +34,7 @@ func _lobby_bauen() -> void:
 func _liste() -> void:
 	if lobby == null: return
 	for m: String in mk: _stil(mk[m], Color(.10, .11, .11, .72) if m != modus else Color(.26, .29, .22, .88), Color(1, 1, 1, .14 if m != modus else .8))
-	var re := raum_l.get_parent(); raum_l.text = Netz.code if Netz.an else ""; raum_l.visible = Netz.an; (re.get_node("wahl") as Control).visible = not Netz.an; (re.get_node("bei") as Control).visible = not Netz.an; (re.get_node("weg") as Control).visible = Netz.an; var s := ""; for id: int in Netz.namen: s += ("★ " if id == 1 else "• ") + str(Netz.namen[id]) + "\n"
+	var re := raum_l.get_parent(); raum_l.text = Netz.code if Netz.an else ""; raum_l.visible = Netz.an; (re.get_node("wahl") as Control).visible = not Netz.an; (re.get_node("bei") as Control).visible = not Netz.an; (re.get_node("weg") as Control).visible = Netz.an; var s := ""; for id: int in Netz.namen: s += ("Gastgeber: " if id == 1 else "Mitspieler: ") + str(Netz.namen[id]) + "\n"
 	namen.text = s; namen.visible = Netz.an; start_b.text = "SPIELEN" if not Netz.an or Netz.host else "WARTET AUF GASTGEBER"; start_b.disabled = Netz.an and not Netz.host
 func _start() -> void:
 	if spiel or Netz.an and not Netz.host: return

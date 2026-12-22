@@ -45,7 +45,7 @@ func _voll(a: Akteur) -> void:
 func _br_start(ids: Array) -> void:
 	var w := rng.randf() * TAU; var o: Array = Welt.ORTE[rng.randi() % 3]; var p := Vector3(o[1] + cos(w) * 95, 190, o[2] + sin(w) * 95); var k := 0
 	for id: int in ids: var a: Akteur = akt[id]; a.global_position = p + Vector3(k * 7, k * 3, 0); a.netz_ziel = a.global_position; a.modus = "fall"; a.gier = atan2(p.x - o[1], p.z - o[2]); a.neig = -.5; k += 1
-	for i in 100 - ids.size(): var q := Vector3.ZERO; var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; q = h + Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)) if i % 3 else Vector3(rng.randf_range(-230, 230), 0, rng.randf_range(-230, 230)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = NAMEN[i % NAMEN.size()] + (" %d" % (i / NAMEN.size() + 1) if i >= NAMEN.size() else ""), z = q}
+	for i in 100 - ids.size(): var q := Vector3.ZERO; var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; q = h + Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)) if i % 3 else Vector3(rng.randf_range(-230, 230), 0, rng.randf_range(-230, 230)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = botname(i), z = q}
 	lebend = 100; zone = Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60)); zr = 330; von_z = zone; von_r = zr; _neue_zone(); wand_ring.visible = true; var nr := 1
 	for q: Vector3 in welt.beute:
 		if rng.randf() < .82: _lege(nr, q + Vector3(0, .1, 0), _zufallsding()); nr += 1
@@ -61,6 +61,7 @@ func _zufallsding() -> Array:
 	if u < .82: return ["verband", 2]
 	if u < .91: return ["platte", 1]
 	return ["holz", 60]
+static func botname(i: int) -> String: return NAMEN[i % NAMEN.size()] + (" %d" % (i / NAMEN.size() + 1) if i >= NAMEN.size() else "")
 func _duell_runde() -> void:
 	for k: String in bau.teile.keys(): bau.entfernen(k)
 	var i := 0; var m := Vector3(-150, 0, 60)
@@ -135,7 +136,7 @@ func netz_bots(d: PackedFloat32Array) -> void:
 	lebend = int(d[0]); var da := {}
 	for i in range(2, d.size(), 8):
 		var id := int(d[i]); da[id] = true
-		if not akt.has(id): _bot_neu(id, "Bot", 1000 - id); akt[id].global_position = Vector3(d[i + 1], d[i + 2], d[i + 3]); akt[id].netz_ziel = akt[id].global_position
+		if not akt.has(id): _bot_neu(id, botname(-1 - id), 1000 - id); akt[id].global_position = Vector3(d[i + 1], d[i + 2], d[i + 3]); akt[id].netz_ziel = akt[id].global_position
 		var a: Akteur = akt[id]; var p := Vector3(d[i + 1], d[i + 2], d[i + 3]); a.netz_v = (p - a.netz_ziel) / .12 if a.stumm > .02 else a.netz_v; if a.netz_v.length() > 8: a.netz_v = a.netz_v.normalized() * 6
 		a.netz_ziel = p; a.gier = lerp_angle(a.gier, d[i + 4], .6); a.neig = d[i + 5]; var f := int(d[i + 6]); a.waffe = Waffen.W.keys()[f & 7]; a.lebt = f & 8; a.ducken = f & 16; a.hp = d[i + 7]; a.stumm = 0
 	for id: int in akt.keys(): if akt[id].bot and not da.has(id): akt[id].queue_free(); akt.erase(id)
@@ -157,7 +158,7 @@ func _tot(ziel: int, von: int, n: String) -> void:
 	var a: Akteur = akt[ziel]; if not a.lebt: return
 	a.lebt = false; a.hp = 0; a.collision_layer = 0; var vn := "Sturm"
 	if akt.has(von): akt[von].abschuesse += 1; vn = akt[von].anzeige
-	hud.meldung("%s  ▸  %s" % [vn, n]); if von == Netz.ich() and ziel != von: hud.hinweis("Ausgeschaltet: " + n, 2)
+	hud.meldung("%s  >  %s" % [vn, n]); if von == Netz.ich() and ziel != von: hud.hinweis("Ausgeschaltet: " + n, 2)
 	if modus == "br":
 		lebend -= 1
 		if Netz.meister(): var w := a.waffe if a.waffe != "hacke" else "pistole"; naechste_beute += 1; tat_alle(["leg", a.global_position + Vector3(.4, .1, 0), [w, Waffen.W[w].mag]]); tat_alle(["leg", a.global_position + Vector3(-.4, .1, .3), ["munition", 1] if rng.randf() < .6 else ["platte", 1]])
@@ -292,7 +293,7 @@ func _bots(dt: float) -> void:
 		# Kämpfe außer Sicht: Teilnehmerzahl folgt dem Sturm
 		var soll := 100.0 * pow(clampf(1 - t / 400.0, 0, 1), 1.25); if lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8: var ks := ferne.keys(); var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]; if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
 	for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.bot and a.lebt: _bot(a, dt)
-func tat_meld(a: String, b: String) -> void: if rng.randf() < .35: hud.meldung("%s  ▸  %s" % [a, b])
+func tat_meld(a: String, b: String) -> void: if rng.randf() < .35: hud.meldung("%s  >  %s" % [a, b])
 func _frei(p: Vector3) -> Vector3:
 	var q := Vector3(p.x, 0, p.z); for i in 8: if welt.bei_haus(q.x, q.z, .8): q += Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
 	q.y = welt.hoch(q.x, q.z) + .15; return q
@@ -360,7 +361,7 @@ func _physics_process(dt: float) -> void:
 			sek = 0
 			for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.lebt and im_sturm(a.global_position) and a.modus == "boden": _schaden(id, [2.0, 3.0, 5.0, 8.0, 10.0, 12.0][mini(phase, 5)] if modus == "br" else 5.0, 0)
 			for id: int in akt: var a: Akteur = akt[id]; if not a.bot: Netz.alle(["hp", id, a.hp, a.sch])
-			if modus == "br": for id: int in ferne.keys(): if im_sturm(ferne[id].p) and rng.randf() < .06: ferne.erase(id); lebend -= 1
+			if modus == "br": for id: int in ferne.keys(): if im_sturm(ferne[id].p) and rng.randf() < .06: ferne.erase(id); lebend -= 1; _pruefe_ende()
 		if pause > 0:
 			pause -= dt
 			if pause <= 0:
