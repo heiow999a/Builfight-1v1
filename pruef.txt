@@ -1,1 +1,1 @@
-ZEIT=1700; MOTOR="--fixed-fps 30"; BILDER="--qual=1 --fein=.85"; BILDTEST=film
+ZEIT=600; MOTOR="--fixed-fps 30"; BILDER="--qual=1 --fein=.85 --zeiten=-.1,.55,.85,1.2,1.4,1.62,1.9,2.2,2.5,3.1,3.35,3.75,4.5,4.75,5.0,5.4,5.68,5.78,6.02,6.3,6.7,7.08,7.13,7.3,7.4,7.52,7.9,10"; BILDTEST=film
