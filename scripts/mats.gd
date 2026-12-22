@@ -14,45 +14,32 @@ static func shader(n: String) -> Shader: # sparsame Fassung für 120fps-Performa
 static func std(t: String, scale: Vector2, tint := Color.WHITE, metal := 0.0, nstr := 1.0, sat := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/std.gdshader")
 	m.set_shader_parameter("c", tex(t + "_c")); m.set_shader_parameter("n", tex(t + "_n")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("tint", tint); m.set_shader_parameter("metal", metal); m.set_shader_parameter("nstr", nstr); m.set_shader_parameter("sat", sat * MATT); return m
-static func mixm(a: String, b: String, sa: Vector2, sb: Vector2, ta: Color, tb: Color, grenze: float, kante := .018, relief := 1.0, satt := 1.0, sattb := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = shader("mix")
-	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt * MATT], ["sattb", sattb * MATT]]: m.set_shader_parameter(k[0], k[1])
-	return m
+# Baustoffe im Textur-Array: Name -> [Lage, Wiederholungen je Meter, Tönung, Raumlicht]
+const RL := 1.7
+static var STOFF := {
+	putz = [0, Vector2(.4, .4), Color(1, .99, .97)], putz_warm = [0, Vector2(.4, .4), Color(.97, .92, .84)], putz_grau = [0, Vector2(.4, .4), Color(.70, .71, .72)], putz_dunkel = [0, Vector2(.4, .4), Color(.47, .48, .50)], akzent = [0, Vector2(.4, .4), Color(.47, .60, .62)],
+	lamelle = [1, Vector2(.5, .5), Color(1, 1, 1)], lamelle_hell = [1, Vector2(.5, .5), Color(1, 1, 1)], lamelle_dunkel = [1, Vector2(.5, .5), Color(.50, .50, .52)], falz = [2, Vector2(.5, .5), Color(.41, .43, .45)], falz_grau = [2, Vector2(.5, .5), Color(.58, .60, .62)], klinker = [3, Vector2(.5, .5), Color(1, 1, 1)], ziegelwand = [3, Vector2(.5, .5), Color(1, 1, 1)], ziegeldach = [3, Vector2(.5, .5), Color(.9, .85, .85)], klinker_sand = [3, Vector2(.5, .5), Color(1, .97, .90)],
+	beton = [4, Vector2(.4, .4), Color(1, .99, .97)], trapez = [8, Vector2(.5, .5), Color(.50, .53, .56)], trapez_hell = [8, Vector2(.5, .5), Color(.86, .87, .87)], platten = [9, Vector2(.4167, .4167), Color(1, 1, 1)], altholz = [10, Vector2(1, 1), Color(1, 1, 1)], bauholz = [10, Vector2(.8, .8), Color(1, 1, 1)], fels = [11, Vector2(.25, .25), Color(1, 1, 1)], solar = [12, Vector2(1, .588), Color(1, 1, 1)], kies = [14, Vector2(.833, .833), Color(1, .99, .97)], rost = [15, Vector2(.5, .5), Color(1, 1, 1)], rostblech = [7, Vector2(1, 1), Color(.52, .55, .57)], dachblech = [8, Vector2(.5, .5), Color(.62, .64, .65)],
+	metall = [7, Vector2(1, 1), Color(.55, .57, .59)], rahmen = [7, Vector2(1, 1), Color(.29, .30, .315)], latte = [6, Vector2(.667, .667), Color(.72, .70, .66)], dunkel = [7, Vector2(1, 1), Color(.16, .165, .17)], draht = [7, Vector2(1, 1), Color(.10, .10, .10)], weissholz = [7, Vector2(1, 1), Color(1, 1, .98)], olivlack = [7, Vector2(1, 1), Color(.44, .47, .36)], loch = [32, Vector2(1, 1), Color(.12, .15, .18)], fenster = [32, Vector2(1, 1), Color(.17, .21, .25)], lampe = [48, Vector2(1, 1), Color(1, .86, .62)],
+	innen = [0, Vector2(.4, .4), Color(.96, .95, .92), RL], innen2 = [0, Vector2(.4, .4), Color(.76, .81, .79), RL], innen_blech = [8, Vector2(.5, .5), Color(.78, .79, .79), RL], dach_innen = [8, Vector2(.5, .5), Color(.62, .63, .63), RL * .8], decke = [0, Vector2(.4, .4), Color(.98, .98, .96), RL], dielen = [5, Vector2(.5, .5), Color(1, 1, 1), RL], betonboden = [4, Vector2(.4, .4), Color(.92, .91, .89), RL], fliesen = [9, Vector2(.4167, .4167), Color(1, .99, .96), RL], holz = [6, Vector2(.667, .667), Color(.95, .93, .90), RL * .8],
+	m_holz = [6, Vector2(.667, .667), Color(.98, .96, .92), RL], m_dunkel = [6, Vector2(.667, .667), Color(.60, .55, .51), RL], m_weiss = [7, Vector2(1, 1), Color(.98, .98, .97), RL], m_grau = [13, Vector2(2, 2), Color(.50, .53, .56), RL], m_stoff = [13, Vector2(2, 2), Color(.86, .83, .77), RL], m_blau = [13, Vector2(2, 2), Color(.33, .44, .52), RL], m_metall = [7, Vector2(1, 1), Color(.34, .35, .36), RL], m_schirm = [32, Vector2(1, 1), Color(.05, .06, .07)]}
+const FEIN := ["innen", "innen2", "innen_blech", "dach_innen", "decke", "dielen", "betonboden", "fliesen", "holz", "m_holz", "m_dunkel", "m_weiss", "m_grau", "m_stoff", "m_blau", "m_metall", "m_schirm"]
+static func gruppe(m: String) -> String: # Netzfläche: "a" Hülle, "a#" nur aus der Nähe, sonst eigenes Material
+	var n := m.trim_suffix("#"); return m if not STOFF.has(n) else ("a#" if n in FEIN or m.ends_with("#") else "a")
 static func hol(n: String) -> Material:
 	if M.has(n): return M[n]
 	var m: Material
+	if STOFF.has(n) and n != "dunkel": return hol("a")
 	match n:
-		"putz": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(.93, .91, .86), Color(.92, .82, .74), .66, .016, 1.0, .8)
-		"putz2": m = mixm("putz", "ziegel", Vector2(.30, .30), Vector2(.55, .55), Color(.90, .84, .74), Color(.92, .82, .74), .64, .016, 1.0, 1.0)
-		"innen": m = mixm("putz", "ziegel", Vector2(.33, .33), Vector2(.55, .55), Color(.84, .84, .81), Color(.84, .78, .74), .655, .016, 1.0, .9)
-		"ziegelwand": m = mixm("ziegel", "putz", Vector2(.55, .55), Vector2(.30, .30), Color(1.0, .88, .80), Color(.93, .90, .84), .56, .03, .5, .85)
-		"decke": m = mixm("putz", "beton", Vector2(.28, .28), Vector2(.35, .35), Color(.78, .78, .75), Color(.70, .69, .66), .60, .02, .8, .8)
-		"dielen": m = mixm("dielen", "schutt", Vector2(.42, .42), Vector2(.55, .55), Color(.80, .76, .72), Color(.74, .72, .68), .59, .08, .15, .72)
-		"betonboden": m = mixm("beton", "schutt", Vector2(.3, .3), Vector2(.5, .5), Color(.95, .94, .9), Color(.8, .77, .7), .67, .08, .15)
-		"beton": m = std("beton", Vector2(.32, .32), Color(1.0, .98, .94))
-		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.92, .97, 1.0), Color(1.12, 1.0, .92), .56, .13, .1, .9, .55)
-		"rostblech_i": m = hol("rostblech").duplicate()
-		"dachblech_i": m = hol("dachblech").duplicate(); (m as ShaderMaterial).set_shader_parameter("raum", 1.7)
-		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.05, .96, .90), Color(.72, .72, .70), .52, .13, .1, .55)
-		"ziegeldach": m = mixm("dachziegel", "dachgrau", Vector2(.40, .40), Vector2(.40, .40), Color(.80, .66, .58), Color(.66, .62, .58), .60, .10, 0.0, .72)
-		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
-		"holz": m = std("holz", Vector2(.55, .55), Color(.62, .55, .49), 0.0, 1.2, .80)
-		"altholz": m = std("altholz", Vector2(.5, .5), Color(1.12, 1.0, .86), 0.0, 1.2)
-		"bauholz": m = std("altholz", Vector2(.6, .6), Color(1.06, .94, .80), 0.0, 1.2, .66)
-		"weissholz": m = std("holz", Vector2(.7, .7), Color(2.3, 2.25, 2.1), 0.0, .8, .25)
-		"metall": m = std("lack", Vector2(.6, .6), Color(.9, .9, .88), .2)
-		"olivlack": m = std("lack", Vector2(.35, .35), Color(.95, 1.0, .70), .05, .6, .55)
-		"dunkel": m = std("lack", Vector2(1, 1), Color(.22, .22, .22), .3, .5, .3)
-		"gold": m = std("lack", Vector2(1.2, 1.2), Color(1.75, 1.18, .36), .55, .5)
-		"fels": m = std("fels", Vector2(.25, .25), Color(.9, .9, .88))
+		"a":
+			var s := ShaderMaterial.new(); s.shader = shader("bau"); s.set_shader_parameter("c", load("res://tex/flaechen_c.jpg")); s.set_shader_parameter("n", load("res://tex/flaechen_n.jpg")); s.set_shader_parameter("rausch", rausch()); m = s
+		"dunkel":
+			var g := StandardMaterial3D.new(); g.albedo_color = Color(.09, .09, .095); g.roughness = .5; m = g
+		"gold":
+			var g := StandardMaterial3D.new(); g.albedo_color = Color(.95, .66, .22); g.metallic = .6; g.roughness = .32; m = g
 		"glas":
-			var g := StandardMaterial3D.new(); g.albedo_color = Color(.5, .56, .58, .22); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness = .12; g.metallic_specular = .8; m = g
-		"loch":
-			var g := StandardMaterial3D.new(); g.albedo_color = Color(.02, .02, .02); g.roughness = 1.0; m = g
+			var g := StandardMaterial3D.new(); g.albedo_color = Color(.10, .14, .17, .34); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.roughness = .04; g.metallic_specular = 1.0; m = g
 		"zaun":
 			var g := StandardMaterial3D.new(); g.albedo_texture = load("res://tex/zaun.png"); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; g.alpha_scissor_threshold = .35; g.cull_mode = BaseMaterial3D.CULL_DISABLED; g.roughness = .7; g.albedo_color = Color(.62, .58, .54); m = g
-		"draht":
-			var g := StandardMaterial3D.new(); g.albedo_color = Color(.06, .06, .06); g.roughness = .9; m = g
 		_: push_error("Material fehlt: " + n)
-	if n in ["innen", "decke", "dielen", "betonboden", "holz", "rostblech_i"]: (m as ShaderMaterial).set_shader_parameter("raum", 3.6 if n != "decke" else 3.8)
 	M[n] = m; return m

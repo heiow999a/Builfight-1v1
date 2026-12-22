@@ -34,6 +34,7 @@ jobs:
           set +e; G=/tmp/gd/godot; O=/tmp/out; mkdir -p $O ausgabe/web
           timeout 700 $G --headless --import . > $O/import.txt 2>&1
           timeout 600 $G --headless --path . --export-release Web ausgabe/web/index.html > $O/web.txt 2>&1
+          timeout 100 $G --headless --path . --script tools/extra.gd -- ausgabe/web/extra.pck > $O/extra.txt 2>&1; bash tools/web_packen.sh ausgabe/web > $O/packen.txt 2>&1
           gh release download 1.2.2-stable -R godotengine/webrtc-native -p 'godot-extension*.zip' -O /tmp/w.zip >> $O/ext0.txt 2>&1; unzip -l /tmp/w.zip | head -40 >> $O/ext0.txt; unzip -q /tmp/w.zip -d /tmp/w && cp -r /tmp/w/* . ; ls -d webrtc* > $O/ext.txt; find webrtc* -name '*.gdextension' -exec cat {} \; >> $O/ext.txt
           timeout 300 $G --headless --import . > $O/import2.txt 2>&1
           timeout 600 $G --headless --path . --export-release Android ausgabe/Sturmfront.apk > $O/android.txt 2>&1

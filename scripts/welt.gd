@@ -161,16 +161,26 @@ func gelaende_netz() -> void:
 	var m := ShaderMaterial.new(); m.shader = Mats.shader("gelaende")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
 	m.set_shader_parameter("groesse", GR); m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("karte", ImageTexture.create_from_image(karte))
-	var kc := 32
+	var kc := 48 # 8 x 8 Kacheln zu 192 m: nah in voller Dichte, fern jeder vierte Punkt, Schürzen verdecken die Fugen
 	for cj in (N - 1) / kc:
 		for ci in (N - 1) / kc:
-			var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var ix := PackedInt32Array()
-			for j in kc + 1:
-				for i in kc + 1:
-					var a := ci * kc + i; var b := cj * kc + j; v.append(Vector3(a * ZE - GR * .5, hoehe[b * N + a], b * ZE - GR * .5)); var l := hoehe[b * N + maxi(a - 1, 0)]; var r := hoehe[b * N + mini(a + 1, N - 1)]; var o := hoehe[maxi(b - 1, 0) * N + a]; var u := hoehe[mini(b + 1, N - 1) * N + a]; var nn := Vector3(l - r, ZE * 2, o - u).normalized(); n.append(nn); var tg := Vector3(nn.y, -nn.x, 0).normalized(); t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, -1.0]))
-			for j in kc:
-				for i in kc: var k := j * (kc + 1) + i; ix.append_array(PackedInt32Array([k, k + 1, k + kc + 1, k + 1, k + kc + 2, k + kc + 1]))
-			var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_TANGENT] = t; arr[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); am.surface_set_material(0, m); var mi := MeshInstance3D.new(); mi.mesh = am; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+			var mitte := Vector3((ci + .5) * kc * ZE - GR * .5, 0, (cj + .5) * kc * ZE - GR * .5); var grenze_: float = [150.0, 190.0, 260.0][G.qual]
+			for st in 2:
+				var sch: int = [1, 4][st]; var nn_ := kc / sch; var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var ix := PackedInt32Array()
+				var pk := func(i: int, j: int, tief: float) -> void:
+					var a := ci * kc + i * sch; var b := cj * kc + j * sch; v.append(Vector3(a * ZE - GR * .5, hoehe[b * N + a] - tief, b * ZE - GR * .5) - mitte); var l := hoehe[b * N + maxi(a - 1, 0)]; var r := hoehe[b * N + mini(a + 1, N - 1)]; var o := hoehe[maxi(b - 1, 0) * N + a]; var u := hoehe[mini(b + 1, N - 1) * N + a]; var nn := Vector3(l - r, ZE * 2, o - u).normalized(); n.append(nn); var tg := Vector3(nn.y, -nn.x, 0).normalized(); t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, -1.0]))
+				for j in nn_ + 1: for i in nn_ + 1: pk.call(i, j, 0.0)
+				for j in nn_:
+					for i in nn_: var k := j * (nn_ + 1) + i; ix.append_array(PackedInt32Array([k, k + 1, k + nn_ + 1, k + 1, k + nn_ + 2, k + nn_ + 1]))
+				if st:
+					for s in 4:
+						var b0 := v.size(); for i in nn_ + 1: pk.call([i, i, 0, nn_][s], [0, nn_, i, i][s], 5.0)
+						for i in nn_:
+							var a0: int = [i, nn_ * (nn_ + 1) + i, i * (nn_ + 1), i * (nn_ + 1) + nn_][s]; var a1: int = [i + 1, nn_ * (nn_ + 1) + i + 1, (i + 1) * (nn_ + 1), (i + 1) * (nn_ + 1) + nn_][s]; var q := [a0, b0 + i, a1, a1, b0 + i, b0 + i + 1]; if s in [0, 3]: q.reverse()
+							ix.append_array(PackedInt32Array(q))
+				var arr := []; arr.resize(Mesh.ARRAY_MAX); arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_NORMAL] = n; arr[Mesh.ARRAY_TANGENT] = t; arr[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr); am.surface_set_material(0, m); var mi := MeshInstance3D.new(); mi.mesh = am; mi.position = mitte; mi.set_meta("gr", "boden"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(mi)
+				if st: mi.visibility_range_begin = grenze_
+				else: mi.visibility_range_end = grenze_
 	var f := PackedVector3Array() # eigene Dreiecke, damit Sicht und Kollision exakt übereinstimmen
 	for j in N - 1:
 		for i in N - 1:
@@ -197,39 +207,54 @@ func bauen(fortschritt: Callable) -> void:
 		if not arten.has(key):
 			var v := Haus.new(h[0], 0, 0, h[3], 100 + arten.size() * 7); v.b.marke(""); v.fern.marke(""); arten[key] = fest.vorlage(v, [[v.b.netz(1), v.b.liste(1), v.b], [v.b.netz(2), v.b.liste(2), v.b], [v.fern.netz(), v.fern.liste(), v.fern, true]])
 		var va: Dictionary = arten[key]; var hs := Haus.kopie(va.h, h[1], h[2], i); haeuser.append(hs); _haus_dazu(hs); var nz := fest.netze_kopie(va, hs.ort)
-		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t]; add_child(mi); mi.visibility_range_end = [weit, sicht + 8, weit][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var fm := MeshInstance3D.new(); fm.mesh = _fernhaus(hs); fm.material_override = _fernstoff(); fm.visibility_range_begin = weit; fm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(fm); fest.aufstellen(va, hs, nz)
+		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t]; mi.set_meta("gr", ["haus_aussen", "haus_innen", "haus_loch"][t]); add_child(mi); mi.visibility_range_end = [weit, sicht + 8, weit][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_fernhaus(hs); fest.aufstellen(va, hs, nz)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
 		kisten.append_array(hs.kisten); i += 1
+	_fernhaeuser(weit)
 	for key: String in arten: var v: Haus = arten[key].h; v.b.s.clear(); v.b.kol.clear(); v.b.seg.clear(); v.fern.s.clear(); v.fern.seg.clear()
 	if G.args.has("test"): print("  BAUARTEN ", arten.size(), " für ", i, " Häuser")
 	_zeit("Häuser"); await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser(); _zeit("Straßen, Städte, Flüsse")
 	await fortschritt.call(.72, "Wald"); _wald(); _zeit("Wald")
 	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _rq.clear(); for h in haeuser: h.requ.clear()
 	_zeit("Requisiten"); _kraut_vorbereiten(); Fest.riss(.5); _zeit("Gras"); await fortschritt.call(.95, "Licht")
-static var _fst: StandardMaterial3D
-static func _fernstoff() -> Material:
-	if _fst == null: _fst = StandardMaterial3D.new(); _fst.vertex_color_use_as_albedo = true; _fst.roughness = .95; _fst.metallic_specular = .2
-	return _fst
-const FERNFARBE := {putz = Color(.33, .31, .28), putz2 = Color(.32, .28, .23), ziegelwand = Color(.24, .155, .125), rostblech = Color(.27, .25, .23), ziegeldach = Color(.27, .16, .12), dachblech = Color(.29, .27, .25), graudach = Color(.22, .22, .22), flach = Color(.34, .32, .30)}
-static func _fernhaus(h: Haus) -> ArrayMesh: # Haus für große Entfernung: Wände, Fenster, Dach in einem Zug
-	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
-	var fl := func(a: Vector3, u: Vector3, w: Vector3, no: Vector3, f: Color) -> void:
-		var k := v.size(); v.append_array(PackedVector3Array([a, a + u, a + w, a + u + w])); for i in 4: n.append(no); c.append(f)
-		ix.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2] if u.cross(w).dot(no) < 0 else [k, k + 2, k + 1, k + 1, k + 2, k + 3]))
-	var W := h.nx * G.T; var L := h.nz * G.T; var y := h.et * G.H; var o := h.ort - Vector3(0, .4, 0); var hw := y + (.5 if h.dach == "flach" else .15) + .4; var wf: Color = FERNFARBE.get(h.wand, Color(.45, .42, .38)); var df: Color = FERNFARBE.get(h.dach, Color(.28, .24, .22)); var e := .15
-	fl.call(o + Vector3(-e, 0, -e), Vector3(W + 2 * e, 0, 0), Vector3(0, hw, 0), Vector3.FORWARD, wf); fl.call(o + Vector3(-e, 0, L + e), Vector3(W + 2 * e, 0, 0), Vector3(0, hw, 0), Vector3.BACK, wf); fl.call(o + Vector3(-e, 0, -e), Vector3(0, 0, L + 2 * e), Vector3(0, hw, 0), Vector3.LEFT, wf); fl.call(o + Vector3(W + e, 0, -e), Vector3(0, 0, L + 2 * e), Vector3(0, hw, 0), Vector3.RIGHT, wf)
-	for q: Array in h.licht_f: # Fenster und Tore als dunkle Flächen
-		var no: Vector3 = -(q[1] as Vector3); var s: Vector3 = no.cross(Vector3.UP); var g := Vector2(1.3, 1.4) if q[2] < 3 else (Vector2(1.2, 2.2) if q[2] < 4.5 else (Vector2(4.0, .9) if q[2] < 5 else Vector2(3.8, 3.3))); var m: Vector3 = q[0] + no * (G.D * .5 + .22); fl.call(m - s * g.x * .5 - Vector3(0, g.y * .5, 0), s * g.x, Vector3(0, g.y, 0), no, Color(.10, .11, .12))
-	if h.dach == "flach": fl.call(o + Vector3(-e, hw - .25, -e), Vector3(W + 2 * e, 0, 0), Vector3(0, 0, L + 2 * e), Vector3.UP, df)
+# Fernhäuser: Fassaden in ihren Grundfarben, Fenster, Dach. Alle Häuser eines Gebiets in einem Netz; der Shader blendet nahe Häuser aus
+var _fh := {}
+static func _fernfarbe(m: String) -> Color:
+	var q: Array = Mats.STOFF[m]; var g: Color = [Color(.80, .80, .80), Color(.45, .32, .22), Color(.70, .70, .70), Color(.42, .25, .19), Color(.58, .575, .56), Color(.5, .4, .3), Color(.6, .47, .33), Color(.77, .77, .77), Color(.69, .69, .69), Color(.56, .56, .54), Color(.5, .4, .3), Color(.5, .48, .45), Color(.05, .06, .09), Color(.7, .7, .7), Color(.5, .5, .5), Color(.4, .3, .25)][mini(q[0], 15)]; return g * (q[2] as Color)
+func _fernhaus(h: Haus) -> void:
+	var gk := Vector2i(floori(h.ort.x / 320.0), floori(h.ort.z / 320.0)); if not _fh.has(gk): _fh[gk] = [PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedInt32Array(), PackedVector2Array(), PackedVector2Array()]
+	var F: Array = _fh[gk]; var W := h.nx * G.T; var L := h.nz * G.T; var y := h.et * G.H; var mitte := h.ort + Vector3(W * .5, y * .5, L * .5); var o := h.ort; var e := .15
+	var fl := func(a: Vector3, u: Vector3, w: Vector3, no: Vector3, f: Color, glanz := 0.0) -> void:
+		var k: int = F[0].size(); F[0].append_array(PackedVector3Array([a, a + u, a + w, a + u + w])); for i in 4: F[1].append(no); F[2].append(Color(f, 1.0 - glanz)); F[4].append(Vector2(mitte.x, mitte.z)); F[5].append(Vector2(mitte.y, 0))
+		F[3].append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2] if u.cross(w).dot(no) < 0 else [k, k + 2, k + 1, k + 1, k + 2, k + 3]))
+	var loecher := {}; for q: Array in h.licht_f: loecher[Vector3i((q[0] as Vector3 - o) * 4.0)] = q[3]
+	for et in h.et:
+		for si: String in "nswo":
+			var n := h.nx if si in "ns" else h.nz
+			for k in n:
+				var s := h._seite(si, k); var r: Vector3 = s[1]; var no: Vector3 = -(s[2] as Vector3); var m: Vector3 = o + (s[0] as Vector3) + no * e + Vector3(0, et * G.H, 0); var of := Rect2()
+				for a: String in Haus.OEFF: # Öffnung dieser Zelle an ihrem Lichtplatz erkennen
+					var c: Vector3 = (s[0] as Vector3) + Vector3(0, et * G.H + (Haus.OEFF[a] as Rect2).get_center().y, 0) - no * G.D * .5; if loecher.get(Vector3i(c * 4.0), "") == a: of = Haus.OEFF[a]
+				for f: Array in h._fassade(si, k, et, n, of): fl.call(m + r * (f[0] as float) + Vector3(0, -.4 if et == 0 else 0.0, 0), r * (f[1] - f[0]), Vector3(0, G.H + (.4 if et == 0 else 0.0), 0), no, _fernfarbe(f[2]))
+				if of.size.x > 0: fl.call(m + no * .06 + r * of.position.x + Vector3(0, of.position.y, 0), r * of.size.x, Vector3(0, of.size.y, 0), no, Color(.17, .21, .25), .9)
+	var df := _fernfarbe(h.dach)
+	if h.dachart in ["flach", "krag"]:
+		var u := 1.15 if h.dachart == "krag" else .2; var y0 := y + (.05 if u > 1 else 0.0); var ho := .6 if u > 1 else .74; var fa := _fernfarbe("falz" if u > 1 else "putz"); var A := o + Vector3(-u, y0, -u); var x := Vector3(W + 2 * u, 0, 0); var z := Vector3(0, 0, L + 2 * u); var v := Vector3(0, ho, 0)
+		fl.call(A, x, v, Vector3.FORWARD, fa); fl.call(A + z, x, v, Vector3.BACK, fa); fl.call(A, z, v, Vector3.LEFT, fa); fl.call(A + x, z, v, Vector3.RIGHT, fa); fl.call(A + v, x, z, Vector3.UP, df if u > 1 else _fernfarbe("platten"))
 	else:
-		var quer := W >= L and not (h.typ in ["halle", "lager"]); var ng: float = .5 if not h.typ in ["halle", "lager", "schuppen"] else (.2 if h.typ == "schuppen" else .30); var sp := L if quer else W; var lg := W if quer else L; var X := Vector3.RIGHT if quer else Vector3.BACK; var Z := Vector3.BACK if quer else Vector3.RIGHT; var hh := sp * .5 * ng; var mi := h.ort + Vector3(W * .5, y + G.OB + .1, L * .5); var u := .45
+		var hallig := h.typ in ["halle", "lager"]; var quer := W >= L and not hallig; var rp := .30 if h.dachart == "schief" else .5; var ng: float = {halle = .30, sattel = .62, schief = .52 if h.et > 1 else .46}[h.dachart]; if h.typ == "schuppen": ng = .2
+		var sp := L if quer else W; var lg := W if quer else L; var X := Vector3.RIGHT if quer else Vector3.BACK; var Z := Vector3.BACK if quer else Vector3.RIGHT; var hh := sp * .5 * ng; var mi := o + Vector3(W * .5, y + G.OB + .1, L * .5); var u := .5; var vz := (rp - .5) * sp * (1.0 if h.vorn in "nw" else -1.0); var gf := _fernfarbe("lamelle" if h.bauweise == "schwarz" else h.wand)
 		for s: float in [-1.0, 1.0]:
-			var ab := Z * s * (sp * .5 + u) + Vector3.DOWN * (hh + u * ng); var no := (Z * s * ng + Vector3.UP).normalized(); fl.call(mi + Vector3(0, hh, 0) - X * (lg * .5 + u), X * (lg + 2 * u), ab, no, df)
-			var k := v.size(); var g := mi + X * s * (lg * .5 + e); v.append_array(PackedVector3Array([g - Z * sp * .5 - Vector3(0, .1, 0), g + Z * sp * .5 - Vector3(0, .1, 0), g + Vector3(0, hh, 0)])); for i in 3: n.append(X * s); c.append(wf)
-			ix.append_array(PackedInt32Array([k, k + 1, k + 2] if (v[k + 1] - v[k]).cross(v[k + 2] - v[k]).dot(X * s) < 0 else [k, k + 2, k + 1]))
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return am
+			var run := sp * .5 - s * vz; var ab := Z * s * (run + u) + Vector3.DOWN * hh * (run + u) / run; var no := (Z * s * hh / run + Vector3.UP).normalized(); fl.call(mi + Vector3(0, hh, 0) + Z * vz - X * (lg * .5 + u), X * (lg + 2 * u), ab, no, df)
+			var k: int = F[0].size(); var g := mi + X * s * (lg * .5 + e); F[0].append_array(PackedVector3Array([g - Z * sp * .5 - Vector3(0, .1, 0), g + Z * sp * .5 - Vector3(0, .1, 0), g + Vector3(0, hh, 0) + Z * vz])); for i in 3: F[1].append(X * s); F[2].append(gf); F[4].append(Vector2(mitte.x, mitte.z)); F[5].append(Vector2(mitte.y, 0))
+			F[3].append_array(PackedInt32Array([k, k + 1, k + 2] if (F[0][k + 1] - F[0][k]).cross(F[0][k + 2] - F[0][k]).dot(X * s) < 0 else [k, k + 2, k + 1]))
+func _fernhaeuser(weit: float) -> void:
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/fernhaus.gdshader"); m.set_shader_parameter("weit", weit)
+	for k: Vector2i in _fh:
+		var F: Array = _fh[k]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = F[0]; a[Mesh.ARRAY_NORMAL] = F[1]; a[Mesh.ARRAY_COLOR] = F[2]; a[Mesh.ARRAY_INDEX] = F[3]; a[Mesh.ARRAY_TEX_UV] = F[4]; a[Mesh.ARRAY_TEX_UV2] = F[5]; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var mi := MeshInstance3D.new(); mi.mesh = am; mi.material_override = m; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("gr", "haus_fern"); add_child(mi)
+	_fh.clear()
 # ---------- Städte: Laternen, Deckung auf den Straßen und in den Höfen
 func _staedte() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 61
@@ -309,7 +334,7 @@ func _strassenrand() -> void:
 	for k in 26: var o: Array = ORTE[r.randi() % 3]; var x: float = r.randf_range(-1, 1) * o[3] * .9 + o[1]; var z: float = r.randf_range(-1, 1) * o[4] * .9 + o[2]; if not bei_haus(x, z, 1) and strasse(x, z) > 1: stell("old_tyre", x, z, r.randf() * 6, .02); if k % 3 == 0: stell("utility_box_01", x + 1.4, z, 0)
 	# Strommasten mit Leitung
 	var b := Bauer.new(); b.ton = Color(1, 1, 1)
-	for li: Array in [[[-118, 9], [-86, 5], [-56, 5.5], [-22, 9.5], [14, 9], [46, 9.5], [78, 5], [104, -18], [126, -56], [138.6, -90], [138.9, -126], [138.9, -164], [139, -204]], [[14, 9], [14, -28], [12.5, -62], [-12, -108]], [[138.9, -126], [176, -118], [214, -111]]]:
+	for li: Array in [[[126, -56], [138.6, -90], [138.9, -126], [138.9, -164], [139, -204]], [[138.9, -126], [176, -118], [214, -111]]]:
 		var vor: Array = []
 		for p: Array in li:
 			b.marke("M%d_%d" % [p[0] * 10, p[1] * 10]); var g := Vector3(p[0], hoch(p[0], p[1]), p[1]); var k := li.find(p); var nn: Array = li[mini(k + 1, li.size() - 1)] if k < li.size() - 1 else li[k - 1]; var d := Vector3(nn[0] - p[0], 0, nn[1] - p[1]).normalized(); var q := d.cross(Vector3.UP); b.rohr("altholz", g + Vector3(0, -.5, 0), g + Vector3(0, 8.2, 0), .15, .10, 7, true); b.balken("altholz", g + Vector3(0, 7.5, 0) - q * 1.1, g + Vector3(0, 7.5, 0) + q * 1.1, .1, .12); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) + q * .8, .03); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) - q * .8, .03); var at: Array = []
@@ -330,22 +355,27 @@ func _setzen(b: Bauer, bis := 0.0) -> void: # Mauern, Zäune, Masten: jedes Feld
 	b.marke(""); var m := MeshInstance3D.new(); m.mesh = b.netz(); m.visibility_range_end = bis; add_child(m); var d := {}
 	for k: String in b.seg: d[k] = {typ = "O", art = {M = "holz", Z = "metall", W = "metall"}.get(k[0], "ziegel"), hp = {M = 300.0, Z = 120.0, W = 1200.0}.get(k[0], 200.0)}
 	fest.bauer(b, [[m.mesh, b.liste(), b]], d); b.s.clear()
-func _mauer(b: Bauer, x0: float, z0: float, x1: float, z1: float, h: float) -> void: # Hofmauer aus Betonplatten zwischen Pfosten
-	var A := Vector3(x0, 0, z0); var B := Vector3(x1, 0, z1); var l := A.distance_to(B); var n := maxi(1, roundi(l / 2.56)); var w := atan2(B.x - A.x, B.z - A.z); var bs := Basis(Vector3.UP, w)
+func _mauer(b: Bauer, x0: float, z0: float, x1: float, z1: float, h: float) -> void: # Gartenzaun: Sichtbetonpfeiler, waagrechte Holzlatten
+	var A := Vector3(x0, 0, z0); var B := Vector3(x1, 0, z1); var l := A.distance_to(B); var n := maxi(1, roundi(l / 2.56)); var w := atan2(B.x - A.x, B.z - A.z); var bs := Basis(Vector3.UP, w); h += .12
 	_nw += 1; var nr := _nw
-	for i in n + 1: b.marke("P%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .1, 0), Vector3(.24, h + .3, .24), bs, 1, 0, true, Color(.86, .85, .8)); b.box("beton", p + Vector3(0, h + .08, 0), Vector3(.3, .07, .3), bs)
-	for i in n: b.marke("P%d_%d" % [nr, i]); var p := A.lerp(B, (i + .5) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .15, 0), Vector3(.12, h + .1, l / n - .2), bs, 2, 0, true, Color(.95, .94, .9)); b.box("beton", p + Vector3(0, h - .08, 0), Vector3(.2, .08, l / n - .2), bs, 2)
+	for i in n + 1: b.marke("P%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .1, 0), Vector3(.26, h + .3, .26), bs, 1, 8, true, Color(.88, .88, .88)); b.box("rahmen", p + Vector3(0, h + .065, 0), Vector3(.30, .035, .30), bs)
+	for i in n:
+		b.marke("P%d_%d" % [nr, i]); var p := A.lerp(B, (i + .5) / n); p.y = hoch(p.x, p.z); b.kbox(p + Vector3(0, h * .5 - .1, 0), Vector3(.12, h + .1, l / n - .2), bs); b.box("beton", p + Vector3(0, .05, 0), Vector3(.16, .30, l / n - .26), bs, 2, 0b111000, false, Color(.72, .72, .72))
+		for k in 5: b.box("latte", p + Vector3(0, .32 + k * (h - .32) / 5.0, 0), Vector3(.035, (h - .32) / 5.0 - .035, l / n - .26), bs, 2, 0b110000)
 func _zaun(b: Bauer, x0: float, z0: float, x1: float, z1: float) -> void:
 	var A := Vector3(x0, 0, z0); var B := Vector3(x1, 0, z1); var l := A.distance_to(B); var n := maxi(1, roundi(l / 2.8)); var d := (B - A) / l; var qn := d.cross(Vector3.UP); var bs := Basis(Vector3.UP, atan2(d.x, d.z))
 	_nw += 1; var nr := _nw
 	for i in n + 1:
-		b.marke("Z%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.rohr("rostblech", p + Vector3(0, -.3, 0), p + Vector3(0, 2.15, 0), .04, .04, 6, true); b.balken("rostblech", p + Vector3(0, 2.12, 0), p + Vector3(0, 2.5, 0) + qn * .28, .04)
+		b.marke("Z%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.rohr("rahmen", p + Vector3(0, -.3, 0), p + Vector3(0, 2.15, 0), .04, .04, 6, true); b.balken("rostblech", p + Vector3(0, 2.12, 0), p + Vector3(0, 2.5, 0) + qn * .28, .04)
 		if i < n: var q := A.lerp(B, float(i + 1) / n); q.y = hoch(q.x, q.z); b.kbox((p + q) * .5 + Vector3(0, 1.05, 0), Vector3(.1, 2.1, l / n), bs); b.face("zaun", p + Vector3(0, .04, 0), q - p, Vector3(0, 2.0, 0), qn, Vector2(0, 0), 1, 1, Color(1, 1, 1)); b.balken("rostblech", p + Vector3(0, 2.06, 0), q + Vector3(0, 2.06, 0), .035); b.balken("rostblech", p + Vector3(0, .1, 0), q + Vector3(0, .1, 0), .02); for s: float in [.33, .66, 1.0]: b.balken("draht", p + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, q + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, .014)
 func _bauwerke() -> void:
-	var b := Bauer.new(); b.ton = Color(1, 1, 1)
-	for z: Array in [[100, -44, 100, -98], [100, -98, 80, -98], [80, -98, 80, -192], [80, -192, 128, -192], [139, -192, 200, -192], [200, -192, 200, -118], [200, -106, 200, -72], [200, -72, 140, -72], [100, -44, 112, -40], [131, -60, 140, -72]]: _zaun(b, z[0], z[1], z[2], z[3])
-	for m: Array in [[-50, -7, -44, -7], [-28, -7, -21, -7], [-3, -6.5, 5, -6.5], [14, -7, 16, -7], [31, -7, 41, -7], [-50, -7, -50, -28], [-28, -7, -28, -21], [14, -7, 14, -24], [36, -7, 36, -28], [58, -9, 58, -28], [-52, 8, -52, 30], [-30, 13, -30, 24], [-4, 13, 13, 13], [-4, 13, -4, 30], [38, 12, 38, 30], [64, 9, 64, 26], [-58, 9, -52, 8], [33, 9, 45, 9], [-50, -28, -24, -28], [14, -30, 40, -30], [-22, 28, -4, 30], [13, 30, 38, 30]]: if not bei_haus((m[0] + m[2]) * .5, (m[1] + m[3]) * .5, .5): _mauer(b, m[0], m[1], m[2], m[3], 1.05)
-	_wasserturm(b, Vector3(-58, 0, -36)); _wasserturm(b, Vector3(178, 0, -160)); _wasserturm(b, Vector3(-306, 0, -292)); _wasserturm(b, Vector3(300, 0, 44)); _setzen(b)
+	var fe := {}; var b := func(x: float, z: float) -> Bauer: # je 128-m-Feld ein Netz, sonst wird immer die ganze Karte gezeichnet
+		var q := Vector2i(floori(x / 128.0), floori(z / 128.0)); if not fe.has(q): fe[q] = Bauer.new()
+		return fe[q]
+	for z: Array in [[100, -44, 100, -98], [100, -98, 80, -98], [80, -98, 80, -192], [80, -192, 128, -192], [139, -192, 200, -192], [200, -192, 200, -118], [200, -106, 200, -72], [200, -72, 140, -72], [100, -44, 112, -40], [131, -60, 140, -72]]: _zaun(b.call((z[0] + z[2]) * .5, (z[1] + z[3]) * .5), z[0], z[1], z[2], z[3])
+	for m: Array in [[-50, -7, -44, -7], [-28, -7, -21, -7], [-3, -6.5, 5, -6.5], [14, -7, 16, -7], [31, -7, 41, -7], [-50, -7, -50, -28], [-28, -7, -28, -21], [14, -7, 14, -24], [36, -7, 36, -28], [58, -9, 58, -28], [-52, 8, -52, 30], [-30, 13, -30, 24], [-4, 13, 13, 13], [-4, 13, -4, 30], [38, 12, 38, 30], [64, 9, 64, 26], [-58, 9, -52, 8], [33, 9, 45, 9], [-50, -28, -24, -28], [14, -30, 40, -30], [-22, 28, -4, 30], [13, 30, 38, 30]]: if not bei_haus((m[0] + m[2]) * .5, (m[1] + m[3]) * .5, .5): _mauer(b.call((m[0] + m[2]) * .5, (m[1] + m[3]) * .5), m[0], m[1], m[2], m[3], 1.05)
+	_wasserturm(b.call(-58, -36), Vector3(-58, 0, -36)); _wasserturm(b.call(178, -160), Vector3(178, 0, -160)); _wasserturm(b.call(-306, -292), Vector3(-306, 0, -292)); _wasserturm(b.call(300, 44), Vector3(300, 0, 44))
+	for q: Vector2i in fe: _setzen(fe[q], [150.0, 190.0, 300.0][G.qual])
 	for a: Array in [[141.5, -136.5, PI], [-150.0, 112.0, .4], [30.0, -12.0, 1.7], [125.0, -170.0, 0.1]]: _laster(Vector3(a[0], hoch(a[0], a[1]), a[1]), a[2])
 func _wasserturm(b: Bauer, p: Vector3) -> void:
 	b.marke("W%d" % int(p.x)); p.y = hoch(p.x, p.z); var y := 11.0
@@ -375,18 +405,18 @@ func _platzfrei(x: float, z: float) -> bool: # Landeplätze bleiben frei von Bä
 	return false
 func _wald() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 21; var arten := []
-	# [Nahnetz, Fernnetz, Stammradius]
-	for a: Array in [["f", 15.5, .20, .20], ["f", 19.0, .28, .165], ["f", 11.0, .10, .21], ["k", 15.0, .34, .19], ["k", 12.0, .2, .22]]: arten.append([Natur.nadelbaum("fichte" if a[0] == "f" else "kiefer", a[1], arten.size() + 3, a[2], a[3]), Natur.fernbaum(["ffichte0", "ffichte1", "ffichte3", "fkiefer0", "fkiefer1"][arten.size()], a[1] * [.36, .33, .42, .46, .56][arten.size()], a[1]), .24])
-	for a: Array in [[true, 12.0], [true, 9.5], [false, 11.0], [false, 8.5]]: arten.append([Natur.laubbaum(a[0], a[1], arten.size() + 5), Natur.fernbaum("flaub1" if a[0] else "flaub0", a[1] * (.70 if a[0] else .85), a[1]), .2])
+	# [Nahnetz, Bild des Fernbaums, Breite, Höhe]
+	for a: Array in [["f", 15.5, .20, .20], ["f", 19.0, .28, .165], ["f", 11.0, .10, .21], ["k", 15.0, .34, .19], ["k", 12.0, .2, .22]]: arten.append([Natur.nadelbaum("fichte" if a[0] == "f" else "kiefer", a[1], arten.size() + 3, a[2], a[3]), ["ffichte0", "ffichte1", "ffichte3", "fkiefer0", "fkiefer1"][arten.size()], a[1] * [.36, .33, .42, .46, .56][arten.size()], a[1]])
+	for a: Array in [[true, 12.0], [true, 9.5], [false, 11.0], [false, 8.5]]: arten.append([Natur.laubbaum(a[0], a[1], arten.size() + 5), "flaub1" if a[0] else "flaub0", a[1] * (.70 if a[0] else .85), a[1]])
 	for a: Array in arten: baum_netze.append(a[0])
 	var b1 := []; for k in 3: b1.append(Natur.busch(k, 2.1, 1.75))
 	var ka := {}; var fe := {}; var baeume: Array = []; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
-		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 40.0), art, floori(z / 40.0)); if not ka.has(key): ka[key] = []
-		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector3i(floori(x / 192.0), art, floori(z / 192.0))
+		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 56.0), art, floori(z / 56.0)); if not ka.has(key): ka[key] = []
+		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector2i(floori(x / 192.0), floori(z / 192.0))
 		if art < 100:
 			if not fe.has(fk): fe[fk] = []
-			(fe[fk] as Array).append(tr)
+			(fe[fk] as Array).append([tr * Transform3D(Basis.from_scale(Vector3(arten[art][2], arten[art][3], arten[art][2])), Vector3.ZERO), arten[art][1]])
 		if art < 100 and absf(x) < RAND + 25 and absf(z) < RAND + 25: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
 		if art < 100 and absf(x) < RAND + 25 and absf(z) < RAND + 25:
 			baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; var bn := "T%d" % baeume.size(); var ob := fest.objekt(bn, Vector3(x, y, z), "holz", 220.0, s, Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z))); ob.tr = tr; ob.netz = arten[art][0]; baeume.append([bn, key, nr, fk, fe[fk].size() - 1, tr])
@@ -401,8 +431,8 @@ func _wald() -> void:
 			if s < 2.2 or (d < 3 and bei_haus(x, z, 3.2)): continue
 			if d < 0 and _platzfrei(x, z): continue
 			if d < 0:
-				if u < .10 and s > 2.6: lege.call([5, 6, 7, 8, 5, 3][r.randi() % 6], x, z, k * .85)
-				elif u < .27: lege.call(100 + r.randi() % 3, x, z, r.randf_range(.45, 1.0))
+				if u < .085 and s > 2.6: lege.call([5, 6, 7, 8, 5, 3][r.randi() % 6], x, z, k * .85)
+				elif u < .16: lege.call(100 + r.randi() % 3, x, z, r.randf_range(.30, .55))
 				continue
 			if w > .16 and u < clampf((w - .1) * 2.4, .12, .74): lege.call((r.randi() % 5) if v < .86 else 5 + r.randi() % 4, x, z, k)
 			elif s < 14 and u < .16: lege.call([5, 6, 7, 3, 0, 2][r.randi() % 6], x, z, k * .95)
@@ -413,18 +443,22 @@ func _wald() -> void:
 	for a: Array in [[116.0, -74.0, 3], [112.0, -80.0, 0], [118.5, -88.0, 3], [111.0, -90.0, 1], [146.0, -84.0, 5], [147.0, -104.0, 5], [123.0, -94.0, 5]]: lege.call(a[2], a[0], a[1], 1.0)
 	var mk := {}
 	for k: Vector3i in ka:
-		var li: Array = ka[k]; var mitte := Vector3((k.x + .5) * 40, 0, (k.z + .5) * 40)
+		var li: Array = ka[k]; var mitte := Vector3((k.x + .5) * 56, 0, (k.z + .5) * 56)
 		if k.y >= 100: _mm(b1[k.y - 100], li, mitte, 0, [55.0, 85.0, 130.0][G.qual], false, true); continue
-		var nah: float = [34.0, 52.0, 78.0][G.qual]; mk[k] = _mm(arten[k.y][0], li, mitte, 0, nah + 28, true, true)
-	var mf := {}
-	for k: Vector3i in fe: mf[k] = _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 192, 0, (k.z + .5) * 192), 0, 0, false, true)
+		var nah: float = [34.0, 52.0, 78.0][G.qual]; mk[k] = _mm(arten[k.y][0], li, mitte, 0, nah + 40, true, true)
+	var mf := {}; var fn := Natur.fernnetz()
+	for k: Vector2i in fe:
+		var li := []; var cu := []; for q: Array in fe[k]: li.append(q[0]); var u := Natur.uv(q[1]); cu.append(Color(u.position.x, u.position.y, u.size.x, u.size.y))
+		mf[k] = _mm(fn, li, Vector3((k.x + .5) * 192, 0, (k.y + .5) * 192), 0, 0, false, true, [], cu)
+	for k in mk: mk[k].set_meta("gr", "baum_nah")
+	for k in mf: mf[k].set_meta("gr", "baum_fern")
 	for b: Array in baeume:
-		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
-	Natur.mat(true, .4, .74, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
-func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = []) -> MultiMeshInstance3D:
-	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
+		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5] if q[0] == mk[b[1]] else fe[b[3]][b[4]][0]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
+	Natur.mat(true, .4, .58, .2).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
+func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = [], bild: Array = []) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.use_custom_data = bild.size() > 0; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
 	for i in li.size():
-		var t: Transform3D = li[i]; t.origin -= mitte; mm.set_instance_transform(i, t)
+		var t: Transform3D = li[i]; t.origin -= mitte; mm.set_instance_transform(i, t); if bild.size(): mm.set_instance_custom_data(i, bild[i])
 		if farbe: var l: float = lichtw[i] if lichtw.size() else .86 + .28 * fposmod(t.origin.x * 1.7 + t.origin.z * 2.3, 1.0); mm.set_instance_color(i, Color(l, l * (1.0 if lichtw.size() else .97), l * (1.0 if lichtw.size() else .9)))
 	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = mitte; n.visibility_range_begin = von; n.visibility_range_end = bis; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
 static func paletten_netz() -> ArrayMesh:
@@ -449,13 +483,14 @@ static func _requisit(n: String) -> Mesh:
 		a[Mesh.ARRAY_INDEX] = neu; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(0, m.surface_get_material(0)); return am
 	return m
 func _requisiten_netze() -> void:
-	var fest_ := {concrete_road_barrier_02 = 1, wooden_military_crate = 1, wooden_crate_02 = 1, barrel_03 = 1, Barrel_01 = 1, covered_car = 1, painted_wooden_table = 1, painted_wooden_cabinet = 1, Shelf_01 = 1, old_bed_frame = 1, barrel_stove = 1, utility_box_01 = 1, namaqualand_boulder_05 = 1, WoodenTable_01 = 1, palette = 1, dead_tree_trunk = 1}
+	var fest_ := {concrete_road_barrier_02 = 1, wooden_military_crate = 1, wooden_crate_02 = 1, barrel_03 = 1, Barrel_01 = 1, covered_car = 1, utility_box_01 = 1, namaqualand_boulder_05 = 1, palette = 1, dead_tree_trunk = 1}
 	for n: String in _rq:
 		var m := requisit(n); var bb := m.get_aabb(); var gross := bb.size.length() > 1.4
 		for k: Vector2i in _rq[n]:
 			var li: Array = _rq[n][k]; var tr := []; var l := []
 			for e: Array in li: tr.append(e[0]); l.append(clampf(e[1], .12, 1.0))
 			var mn := _mm(m, tr, Vector3((k.x + .5) * 48, 0, (k.y + .5) * 48), 0, ([70.0, 110.0, 160.0] if gross else [38.0, 55.0, 80.0])[G.qual], gross, true, l)
+			mn.set_meta("gr", "requisiten")
 			for i in li.size():
 				var t: Transform3D = li[i][0]; var stk: String = li[i][2]; var gk := t.basis.get_scale().x
 				if stk == "":
@@ -464,23 +499,21 @@ func _requisiten_netze() -> void:
 					var ob := fest.objekt(stk, t.origin, stoff, hp, s, Transform3D(t.basis.orthonormalized(), t * bb.get_center())); ob.gr = bb.size * gk; ob.stark = n == "namaqualand_boulder_05" and gk > 3.2
 				t.origin -= mn.position; fest.st[stk].obj.append([mn.multimesh, i, t])
 # --- Gras folgt der Kamera in Kacheln
-const GK := 12.0
-func _geroell() -> ArrayMesh: # Steinbrocken für Straßenränder und Wege
-	var b := Bauer.new(); b.ton = Color(1, 1, 1); var r := RandomNumberGenerator.new(); r.seed = 4
-	for i in 14: var w := r.randf() * TAU; var l := sqrt(r.randf()) * .85; var g := r.randf_range(.018, .062) * (1.6 if i == 0 else 1.0); b.box("fels", Vector3(cos(w) * l, g * .25, sin(w) * l), Vector3(g * r.randf_range(.9, 1.6), g * .8, g), Basis(Vector3(r.randf(), r.randf(), r.randf()).normalized(), r.randf() * 3), 1, 0, false, Color(.86, .84, .80) * r.randf_range(.7, 1.1))
-	return b.netz()
-func _kraut_vorbereiten() -> void:
-	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, .96, Color(.84, .84, .64)), Natur.horst("gras1", false, 1.1, .66, 2, .96, Color(.78, .82, .60)), Natur.horst("gras2", false, 1.2, 1.02, 2, .94, Color(.88, .84, .66)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, .92, Color(.90, .82, .66)), _geroell()]
+const GK := 16.0
+var _gmat: ShaderMaterial
+func _kraut_vorbereiten() -> void: _gras_n = [Natur.grasnetz()]; _gmat = (_gras_n[0] as ArrayMesh).surface_get_material(0)
+func _gdichte(k: Vector2i, c: Vector2i) -> float: var r := maxi(absi(k.x - c.x), absi(k.y - c.y)); return [1.0, 1.0, .62, .42, .30, .24, .2][mini(r, 6)] # weiter weg genügen weniger Büschel
 var _job := {} # Kachel, die gerade über mehrere Bilder entsteht
-func gras_weite() -> int: return maxi(1, [3, 4, 5][G.qual] - G.sparen)
+func gras_weite() -> int: return maxi(1, [2, 3, 4][G.qual] - (G.sparen + 1) / 2)
 func gras_um(p: Vector3, alles := false) -> void:
 	if _gras_n.is_empty(): return
 	if alles: # nur für Aufnahmen
 		while _job.size(): _gras_weiter(100000)
-	elif _job.size(): _gras_weiter(700); return
+	elif _job.size(): _gras_weiter(600); return
 	var R := gras_weite(); var c := Vector2i(floori(p.x / GK), floori(p.z / GK))
 	if c != _gmitte or R != _gr:
-		_gmitte = c; _gr = R; _gfertig = false
+		_gmitte = c; _gr = R; _gfertig = false; _gmat.set_shader_parameter("weit", GK * R + 4.0)
+		for k: Vector2i in _gras: for n: MultiMeshInstance3D in _gras[k]: n.multimesh.visible_instance_count = int(n.multimesh.instance_count * _gdichte(k, c))
 		for k: Vector2i in _gras.keys():
 			if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
 				for n: Node in _gras[k]: n.queue_free()
@@ -496,34 +529,29 @@ func gras_um(p: Vector3, alles := false) -> void:
 	_gfertig = true
 var _gmitte := Vector2i(99999, 0); var _gr := 0; var _gfertig := false
 func _gras_kachel(k: Vector2i) -> void:
-	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < int(RAND) + 50; _gras[k] = []
-	if not ring: return
-	var dicht: int = [120, 230, 360][G.qual]; var mh: Array = []
-	for h: Haus in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
-	_job = {k = k, r = r, li = li, mh = mh, q = 0, n = dicht, x0 = x0, z0 = z0, a = 0, h = absi(k.x * 31 + k.y * 17)}
+	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50: return
+	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
+	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 1150][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
-	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var li: Array = _job.li; var mh: Array = _job.mh; var x0: float = _job.x0; var z0: float = _job.z0; var hs: int = _job.h; var sorte := [hs % 2, 2 if hs % 3 else 6, 3 + hs % 3]
+	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
 		if Time.get_ticks_usec() > bis: return
-		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + HK), 0, HK * 2 - 1), clampi(int(z + HK), 0, HK * 2 - 1)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false; var stein := false
-		for h: Haus in mh:
-			if x > h.ort.x - .2 and x < h.ort.x + h.nx * G.T + .2 and z > h.ort.z - .2 and z < h.ort.z + h.nz * G.T + .2: drin = true
-			elif x > h.ort.x - 1.1 and x < h.ort.x + h.nx * G.T + 1.1 and z > h.ort.z - 1.1 and z < h.ort.z + h.nz * G.T + 1.1: am = true
-		if drin or hoch(x, z) < -.45: continue
-		if c.r > .45:
-			if u > (.085 if c.r > .9 else .20): continue
-			gr *= .60; stein = u < .02
-		elif c.g > .55 and not am:
-			if u > .16: continue
-			gr *= .6; stein = u < .06
-		elif fl < -.18 and u > .35: continue
-		var v := r.randf()
-		art = sorte[0] if v < .74 else (sorte[1] if v < .89 else sorte[2])
-		if fl > .12 and art < 2 and u < .5: art = sorte[1]
-		if stein or c.r > .06 and c.r <= .45 and u < .22: art = 7; gr = r.randf_range(.7, 1.3)
-		var y := hoch(x, z); var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .08)) * Basis.from_scale(Vector3(gr, gr * r.randf_range(.75, 1.2), gr)), Vector3(x, y, z)); li[art].append(t)
-	var ende: float = GK * (gras_weite() + .5)
-	while _job.a < li.size(): # je Bild ein Netz übergeben
-		var a: int = _job.a; _job.a += 1
-		if li[a].size(): _gras[_job.k].append(_mm(_gras_n[a], li[a], Vector3(x0 + GK * .5, 0, z0 + GK * .5), 0, ende, false, true)); if us < 5000: return
+		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + HK), 0, HK * 2 - 1), clampi(int(z + HK), 0, HK * 2 - 1)); var u := r.randf(); var v := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var g := r.randf_range(.72, 1.15) * (1.0 + fl * .4); var drin := false
+		for h: Haus in _job.mh:
+			if x > h.ort.x - 1.25 and x < h.ort.x + h.nx * G.T + 1.25 and z > h.ort.z - 1.25 and z < h.ort.z + h.nz * G.T + 1.25: drin = true; break
+			for q: Array in h.tueren: # Plattenweg vor der Tür frei halten
+				var tv: Vector3 = q[0] - q[1]; var td := tv.normalized(); var dx := Vector3(x, 0, z) - (q[0] as Vector3); var la := dx.dot(td); if la > -1.0 and la < 4.0 and absf(dx.x * td.z - dx.z * td.x) < 1.2: drin = true
+		if drin or c.r > .36 or hoch(x, z) < -.45: continue
+		if c.g > .62: # Trampelpfad: nur einzelne, niedrige Halme
+			if u > .12: continue
+			g *= .55
+		elif c.g > .25: g *= .78; if u > .60: continue
+		elif fl < -.28 and u > .6: continue
+		var w := .5 + .5 * nk.get_noise_2d(x * 3.1 + 70, z * 3.1); var ton := Color(.62, .68, .50).lerp(Color(.80, .75, .56), clampf(w * 1.3 - .25, 0, 1)) * (.88 + .20 * v)
+		_job.li.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(g * 1.05, g * r.randf_range(.62, .95), g * 1.05)), Vector3(x, hoch(x, z), z))); _job.fa.append(ton); _job.cu.append(Color(r.randi() % 2, r.randi() % 2, 0, 0))
+	if (_job.li as Array).size():
+		var li: Array = _job.li; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _gras_n[0]; mm.instance_count = li.size(); var mi := Vector3(x0 + GK * .5, (li[0] as Transform3D).origin.y, z0 + GK * .5)
+		for i in li.size(): var t: Transform3D = li[i]; t.origin -= mi; mm.set_instance_transform(i, t); mm.set_instance_color(i, _job.fa[i]); mm.set_instance_custom_data(i, _job.cu[i])
+		mm.visible_instance_count = int(li.size() * _gdichte(_job.k, _gmitte)); var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = mi; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; n.set_meta("gr", "gras"); add_child(n); _gras[_job.k].append(n)
 	_job = {}

@@ -20,6 +20,9 @@ func _lauf(was: String) -> void:
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
 	elif was == "steuer": await steuern(); return
+	elif was == "karten": await karten()
+	elif was == "haeuser": await haeuser()
+	elif was == "last": await PruefLast.new(self).lauf()
 	elif was == "fahrt": await PruefFahrt.new(self).lauf()
 	elif was == "karte6": await PruefFahrt.new(self).bilder()
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
@@ -68,6 +71,22 @@ func bilder() -> void:
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
 	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")
+func karten() -> void: # Bilder für die Modus-Auswahl
+	m.get_viewport().scaling_3d_scale = 1.0; m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true); m.hud.visible = false; var a := s.ich
+	hin(Vector3(28, 0, 2.6), 1.45); await warte(3); s.modus = "bau"; for k: String in m.welt.fest.in_der_naehe(Vector3(25, 0, 5)): if m.welt.fest.st[k].netz and Vector2(m.welt.fest.st[k].p.x - 25, m.welt.fest.st[k].p.z - 5).length() < 12: m.welt.fest.brich(k, false)
+	for z: Array in [["w", [4, 0, 0, 0], "holz"], ["r", [3, 0, 0, 0], "holz"], ["w", [4, -1, 0, 0], "holz"], ["r", [3, -1, 6, 0], "holz"], ["w", [4, 0, 6, 0], "ziegel"]]: s.bau.setzen(z[0], z[1], z[2])
+	hin(Vector3(25, 0, 9), .35); s.kpos = a.kopf(); await warte(8); gras(); await warte(14); m.hud.visible = false; await bild("m_bau")
+	hin(Vector3(-389, 0, -80), 0.0); s.kpos = a.kopf(); await warte(8); gras(); await warte(12); m.hud.visible = false; await bild("m_duell")
+	a.sol.geraet("", "g02"); a.modus = "gleit"; a.global_position = Vector3(24, 48, 52); a.gier = .35; a.neig = -.18; a.sol.schirm_auf(true); await warte(4); a.global_position = Vector3(24, 46, 52); await warte(20); m.hud.visible = false; await bild("m_br")
+func haeuser() -> void: # die vier Bauweisen von vorn, seitlich und innen
+	m.get_viewport().scaling_3d_scale = 1.0; m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true); var da := {}; var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false)
+	for h: Haus in m.welt.haeuser:
+		if da.has(h.typ) or nur.size() and not h.typ in nur: continue
+		da[h.typ] = 1; var v: Vector3 = {n = Vector3.FORWARD, s = Vector3.BACK, w = Vector3.LEFT, o = Vector3.RIGHT}[h.vorn]; var W := Vector3(h.nx * G.T, 0, h.nz * G.T); var mi := h.ort + W * .5; var q := v.cross(Vector3.UP)
+		m.spiel.set_process(false); m.hud.visible = false; s.ich.global_position = mi + v * 30 + q * 20; m.kam.fov = 62
+		for i in 2:
+			m.kam.global_position = mi + v * ((W * v).length() * .5 + 10.5) + q * [8.5, -9.0][i] + Vector3(0, 2.2, 0); m.kam.look_at(mi + Vector3(0, h.et * 1.7 + .3, 0)); await warte(6); gras(); await warte(4); await bild("h_%s%d" % [h.typ, i])
+		var l := h.ort + Vector3(W.x - 1.2, .06 + 1.7, W.z - 1.0); m.kam.global_position = l; m.kam.look_at(h.ort + Vector3(W.x * .25, 1.2, W.z * .2)); await warte(6); await bild("h_%s2" % h.typ)
 func editieren() -> void: # alle Formen bauen, Wege über Felder ziehen, Türen, Waffenwechsel, Admin
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0); await warte(3); var n := 0; var t0 := Time.get_ticks_msec()
 	for t: String in ["w", "b", "r", "d"]: for f in (512 if t == "w" else (25 if t == "r" else 15)): if Formen.name(t, f) != "": n += 1; for art: String in Bauten.ARTEN: s.bau.netz(t, art, f)

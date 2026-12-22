@@ -27,7 +27,7 @@ func _insel() -> void:
 	# Rollbahn, Beflaggung, Kisten, Bäume, wartende Mitspieler
 	var bb := Bauer.new(); bb.ton = Color(1, 1, 1); bb.face("beton", Vector3(-9, .03, -58), Vector3(18, 0, 0), Vector3(0, 0, 78), Vector3.UP, Vector2.ZERO, 2, 6); for i in 9: bb.box("weissholz", Vector3(0, .045, -52 + i * 8.0), Vector3(.35, .01, 3.2), Basis.IDENTITY, 2)
 	for s: float in [-1.0, 1.0]: for i in 8: bb.rohr("metall", Vector3(s * 9.6, 0, -50 + i * 9.0), Vector3(s * 9.6, .55, -50 + i * 9.0), .05, .05, 6, true); bb.box("weissholz", Vector3(s * 9.6, .6, -50 + i * 9.0), Vector3(.16, .12, .16))
-	for i in 3: var x := -16.0 + i * 16.0; bb.rohr("metall", Vector3(x, 0, 47), Vector3(x, 6.4, 47), .06, .05, 8, true); bb.box(["ziegeldach", "olivlack", "dachblech"][i], Vector3(x + .95, 5.6, 47), Vector3(1.8, 1.1, .03))
+	for i in 3: var x := -16.0 + i * 16.0; bb.rohr("metall", Vector3(x, 0, 47), Vector3(x, 6.4, 47), .06, .05, 8, true); bb.box(["falz", "olivlack", "dachblech"][i], Vector3(x + .95, 5.6, 47), Vector3(1.8, 1.1, .03))
 	var bn := MeshInstance3D.new(); bn.mesh = bb.netz(); insel.add_child(bn); var r := RandomNumberGenerator.new(); r.seed = 12
 	for q: Array in [["wooden_crate_02", -8.5, 33.0], ["wooden_military_crate", -9.6, 34.2], ["wooden_crate_02", 9.0, 31.0], ["barrel_03", 10.2, 32.0], ["Barrel_01", 10.8, 31.2], ["covered_car", -20.0, 26.0], ["wooden_crate_02", 14.0, 44.0], ["palette", 13.0, 43.0]]: var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit(q[0]); mi.position = Vector3(q[1], 0, q[2]); mi.rotation.y = r.randf() * TAU; insel.add_child(mi)
 	for i in sp.welt.baum_netze.size(): # Bäume am Rand
@@ -35,7 +35,7 @@ func _insel() -> void:
 		for k in 7: var w := (i * 7 + k) * 2.399; var l := 30.0 + fposmod(k * 7.3 + i * 3.1, 23.0); var p := Vector3(cos(w) * l, -.05, sin(w) * l); if absf(p.x) < 25: p.x = 25.0 * (1 if p.x >= 0 else -1) + p.x * .8; mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP, w * 3) * .8, p)); mm.set_instance_color(k, Color(.95, .95, .9))
 		var mn := MultiMeshInstance3D.new(); mn.multimesh = mm; insel.add_child(mn)
 	for i: int in int([5, 7, 9][G.qual]): # andere Teilnehmer vertreiben sich die Zeit
-		var id := (i * 5 + int(sp.saat)) % 20 + 1; var g := Soldat.new(Color.WHITE, "s%02d" % id); insel.add_child(g); var w := -1.25 + i * 2.5 / 8.0; g.position = Vector3(sin(w) * 11.0, 0, 19 + cos(w) * 5.0 - (i % 3) * 2.4); g.rotation.y = r.randf() * TAU; g.nimm("hacke" if i % 4 == 3 else "gewehr"); if i % 4 != 3: g.tanze("t%02d" % ((i * 7 + int(sp.saat)) % 10 + 1))
+		var id := (i * 5 + int(sp.saat)) % 20 + 1; var g := Soldat.new(Color.WHITE, Nachlader.skin("s%02d" % id)); insel.add_child(g); var w := -1.25 + i * 2.5 / 8.0; g.position = Vector3(sin(w) * 11.0, 0, 19 + cos(w) * 5.0 - (i % 3) * 2.4); g.rotation.y = r.randf() * TAU; g.nimm("hacke" if i % 4 == 3 else "gewehr"); if i % 4 != 3: g.tanze("t%02d" % ((i * 7 + int(sp.saat)) % 10 + 1))
 		gaeste.append(g)
 	var bd := StaticBody3D.new(); var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = R * 1.02; cy.height = 4; cs.shape = cy; cs.position.y = -2; bd.add_child(cs); insel.add_child(bd); var zb := StaticBody3D.new() # unsichtbarer Rand: niemand fällt ins Wasser
 	for i in 24: var z := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(17, 6, 1); z.shape = bx; var w := TAU * i / 24; z.position = Vector3(sin(w) * (R - 4), 3, cos(w) * (R - 4)); z.rotation.y = w; zb.add_child(z)

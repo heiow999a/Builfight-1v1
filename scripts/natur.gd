@@ -10,11 +10,12 @@ static func mat(fern: bool, wind: float, hell: float, durch := .35, ton := Color
 	if LM.has(k): return LM[k]
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/laub.gdshader"); m.set_shader_parameter("c", load("res://tex/fern.png" if fern else "res://tex/laub.png")); m.set_shader_parameter("wind", wind); m.set_shader_parameter("hell", hell); m.set_shader_parameter("durch", durch); m.set_shader_parameter("ton", ton); LM[k] = m; return m
 class Karten:
+	var tn := Color.WHITE
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var i := PackedInt32Array(); var c := PackedColorArray(); var x := PackedFloat32Array()
 	func bild(p: Vector3, b: float, h: float, dr: float, a: Rect2, kern: Vector3, ao: float, ton: float) -> void: # Büschel, wird im Shader zur Kamera gedreht
 		var o := v.size(); var nn := (p - kern); nn.y += .35 * nn.length() + .01; nn = nn.normalized()
 		for q: Vector2 in [Vector2(-.5, -.5), Vector2(.5, -.5), Vector2(-.5, .5), Vector2(.5, .5)]:
-			var e := Vector2(q.x * b, q.y * h).rotated(dr); v.append(p); n.append((nn + Vector3(q.x, q.y, 0) * .3).normalized()); u.append(Vector2(a.position.x + a.size.x * (q.x + .5), a.end.y - a.size.y * (q.y + .5))); w.append(Vector2(.05, ao * (.85 + .15 * (q.y + .5)))); c.append(Color(ton, ton, ton)); x.append_array(PackedFloat32Array([e.x, e.y, 0, 0]))
+			var e := Vector2(q.x * b, q.y * h).rotated(dr); v.append(p); n.append((nn + Vector3(q.x, q.y, 0) * .3).normalized()); u.append(Vector2(a.position.x + a.size.x * (q.x + .5), a.end.y - a.size.y * (q.y + .5))); w.append(Vector2(.05, ao * (.85 + .15 * (q.y + .5)))); c.append(Color(ton * tn.r, ton * tn.g, ton * tn.b).clamp()); x.append_array(PackedFloat32Array([e.x, e.y, 0, 0]))
 		i.append_array(PackedInt32Array([o, o + 1, o + 2, o + 1, o + 3, o + 2]))
 	# Karte: Fußpunkt, Richtung rechts/hoch, Kugelnormale um "kern", Wind unten/oben, Verdeckung unten/oben
 	func karte(p: Vector3, r: Vector3, h: Vector3, a: Rect2, kern: Vector3, w0: float, w1: float, ao0: float, ao1: float, knick := 0.0, ton := 1.0, nh := .35) -> void:
@@ -22,24 +23,25 @@ class Karten:
 		for j in seg + 1:
 			var f := float(j) / seg
 			for s in 2:
-				var x := p + r * (s - .5) + h * f + q * knick * f * f; v.append(x); var nn := (x - kern); nn.y += nh * nn.length() + .01; n.append(nn.normalized()); u.append(Vector2(a.position.x + a.size.x * s, a.end.y - a.size.y * f)); w.append(Vector2(lerpf(w0, w1, f), lerpf(ao0, ao1, f))); c.append(Color(ton, ton, ton))
+				var x := p + r * (s - .5) + h * f + q * knick * f * f; v.append(x); var nn := (x - kern); nn.y += nh * nn.length() + .01; n.append(nn.normalized()); u.append(Vector2(a.position.x + a.size.x * s, a.end.y - a.size.y * f)); w.append(Vector2(lerpf(w0, w1, f), lerpf(ao0, ao1, f))); c.append(Color(ton * tn.r, ton * tn.g, ton * tn.b).clamp())
 		for j in seg: var k := b + j * 2; i.append_array(PackedInt32Array([k, k + 1, k + 2, k + 1, k + 3, k + 2]))
 	func in_netz(am: ArrayMesh, m: Material) -> void:
 		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TEX_UV2] = w; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = i; var fl := 0
+		if x.size(): while x.size() < v.size() * 4: x.append(0.0)
 		if x.size(): a[Mesh.ARRAY_CUSTOM0] = x; fl = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, fl); am.surface_set_material(am.get_surface_count() - 1, m)
-static func rinde(n: String) -> Material:
-	if not Mats.M.has(n): Mats.M[n] = Mats.std(n, Vector2(.7, .35) if n == "rinde" else Vector2(1.2, .5), Color(1.0, .92, .82) if n == "rinde" else Color(1.15, 1.15, 1.12))
-	return Mats.M[n]
-static func stamm(am: ArrayMesh, m: String, punkte: Array, aeste: Array = []) -> void:
-	var b := Bauer.new(); b.ton = Color(1, 1, 1)
-	for k in punkte.size() - 1: b.rohr("x", punkte[k][0], punkte[k + 1][0], punkte[k][1], punkte[k + 1][1], 8 if k == 0 else 6)
-	for a: Array in aeste: b.rohr("x", a[0], a[1], a[2], a[3], 5)
-	var d: Dictionary = b.s["x"]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d.v; a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(am.get_surface_count() - 1, rinde(m))
+static func stamm(kt: Karten, birke: bool, punkte: Array, aeste: Array = []) -> void: # Stamm im selben Netz und Bild wie das Laub
+	var b := Bauer.new(); var li := []; var n9 := []
+	for k in punkte.size() - 1: li.append([punkte[k][0], punkte[k + 1][0], punkte[k][1], punkte[k + 1][1], 7 if k == 0 else 6])
+	for a: Array in aeste: li.append([a[0], a[1], a[2], a[3], 4])
+	for q: Array in li: b.rohr("x", q[0], q[1], q[2], q[3], q[4]); n9.append(q[4])
+	var d: Dictionary = b.s["x"]; var o := kt.v.size(); kt.v.append_array(d.v); kt.n.append_array(d.n); var z := Rect2(.252, .752, .121, .246) if birke else Rect2(.002, .752, .246, .246); var f := Color(.95, .95, .93) if birke else Color(.60, .58, .54)
+	for s: int in n9: for i in s + 1: for e in 2: kt.u.append(Vector2(z.position.x + z.size.x * float(i) / s, z.end.y - z.size.y * e)); kt.w.append(Vector2(0, .75)); kt.c.append(f); kt.x.append_array(PackedFloat32Array([0, 0, 0, 0]))
+	for i: int in d.i: kt.i.append(i + o)
 static func nadelbaum(art: String, h: float, seed_: int, tief: float, breit: float) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var fi := art == "fichte"; var p := [[Vector3(0, -.3, 0), h * .017 + .06]]
 	for k in range(1, 5): p.append([Vector3(r.randfn(0, .05), h * k / 4.0 * .97, r.randfn(0, .05)), lerpf(h * .014 + .03, .015, k / 4.0)])
-	stamm(am, "rinde", p); var kt := Karten.new(); var y := h * tief; var q := 0
+	var kt := Karten.new(); kt.tn = Color(.86, .92, .80) if fi else Color(.90, .94, .78); var y := h * tief; var q := 0
 	while y < h * .965:
 		var f := (y / h - tief) / (1 - tief); var l := breit * h * (1.0 - pow(f, 1.25)) * (.5 + .5 * smoothstep(0, .16, f)) + .35; var na := 5 if f < .75 else 4
 		for k in na:
@@ -47,27 +49,26 @@ static func nadelbaum(art: String, h: float, seed_: int, tief: float, breit: flo
 			kt.karte(Vector3(0, y + r.randf_range(-.2, .2), 0) + dir * .02, rt, h0, uv("%s%d" % [art, r.randi() % 3]), Vector3(0, y - l * .5, 0), .01, .10 * ln * .3, .32 + .3 * f, .85 + .15 * f, -.12 * ln, r.randf_range(.82, 1.15))
 		y += lerpf(.62, .34, f) * (h / 14.0 + .25) * (.95 if fi else 1.12); q += 1
 	kt.karte(Vector3(0, h * .84, 0), Vector3(h * .085, 0, 0), Vector3(0, h * .16, 0), uv(art + "0"), Vector3(0, h * .8, 0), .02, .06, .8, 1); kt.karte(Vector3(0, h * .84, 0), Vector3(0, 0, h * .085), Vector3(0, h * .16, 0), uv(art + "1"), Vector3(0, h * .8, 0), .02, .06, .8, 1)
-	kt.in_netz(am, mat(false, 1.0, .88 if fi else .86, .25)); return am
+	stamm(kt, false, p); kt.in_netz(am, mat(false, 1.0, 1.0, .22)); return am
 static func laubbaum(birke: bool, h: float, seed_: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var g := h * (.30 if birke else .26); var p := [[Vector3(0, -.3, 0), h * (.014 if birke else .024) + .05]]; var x := Vector3.ZERO
 	for k in range(1, 6): x += Vector3(r.randfn(0, .12), h * .17, r.randfn(0, .12)); p.append([x, lerpf(h * (.012 if birke else .02) + .03, .02, k / 5.0)])
-	var ae := []; var kt := Karten.new(); var kern := Vector3(x.x * .5, h * .60, x.z * .5); var rad := h * (.21 if birke else .31); var N := 62 if birke else 58
+	var ae := []; var kt := Karten.new(); kt.tn = Color(.74, .90, .56) if birke else Color(.78, .92, .66); var kern := Vector3(x.x * .5, h * .60, x.z * .5); var rad := h * (.21 if birke else .31); var N := 62 if birke else 58
 	for k in N:
 		var t := (k + .5) / N; var yy := 1.0 - 2.0 * t; var ph := k * 2.39996; var ra := sqrt(1 - yy * yy); var s := pow(r.randf(), .4); var pos := kern + Vector3(cos(ph) * ra * rad, yy * h * (.40 if birke else .30), sin(ph) * ra * rad) * lerpf(.4, 1.0, s)
 		if birke: var fy := (pos.y - h * .2) / (h * .8); pos.x = kern.x + (pos.x - kern.x) * lerpf(1.1, .45, clampf(fy, 0, 1)); pos.z = kern.z + (pos.z - kern.z) * lerpf(1.1, .45, clampf(fy, 0, 1))
 		if k % 5 == 0: var q := clampf((pos.y - h * .12) / h, .2, .8); var st: Vector3 = (p[clampi(int(q * 5.5), 1, 5)][0] as Vector3); ae.append([st, pos, .035 if birke else .07, .012])
 		var gr := rad * (r.randf_range(.62, .95) if birke else r.randf_range(.62, .92)); var w := r.randf() * TAU; var rt := Vector3(cos(w), r.randfn(0, .25), sin(w)).normalized() * gr; var up := Vector3(r.randfn(0, .35), 1, r.randfn(0, .35)).normalized() * gr * (1.25 if birke else 1.0); var ao := lerpf(.38, 1.0, s) * lerpf(.6, 1.0, clampf((pos.y - kern.y) / rad * .5 + .5, 0, 1))
 		kt.bild(pos, gr, gr * (1.15 if birke else 1.0), r.randf_range(-.5, .5) if birke else r.randf() * TAU, uv("laub%d" % (r.randi() % 2 + (2 if birke else 0))), kern, ao, r.randf_range(.8, 1.15))
-	stamm(am, "birke" if birke else "rinde", p, ae); var lm := mat(false, 1.0, .84, .4, Color(.80, .96, .66) if birke else Color(.88, 1.0, .80)); lm.set_shader_parameter("bild", 1.0); kt.in_netz(am, lm); var _g := g; return am
-static func fernbaum(n: String, b: float, h: float) -> ArrayMesh:
-	var am := ArrayMesh.new(); var k := Karten.new(); var K := Vector3(0, h * .45, 0)
-	for w: float in [0.3, 0.3 + PI / 2]: var r := Vector3(cos(w), 0, sin(w)) * b; k.karte(Vector3(0, -.1, 0), r, Vector3(0, h, 0), uv(n), K, 0, .05, .6, 1.0, .001, 1.0, .5)
-	k.in_netz(am, mat(true, .4, .74, .25)); return am
+	stamm(kt, birke, p, ae); var lm := mat(false, 1.0, 1.0, .35, Color(1, 1, .999)); lm.set_shader_parameter("bild", 1.0); kt.in_netz(am, lm); var _g := g; return am
+static func fernnetz() -> ArrayMesh: # ein gekreuztes Baumbild für alle Arten, Größe und Bild kommen je Baum
+	var am := ArrayMesh.new(); var k := Karten.new()
+	for w: float in [0.3, 0.3 + PI / 2]: k.karte(Vector3(0, -.006, 0), Vector3(cos(w), 0, sin(w)), Vector3(0, 1, 0), Rect2(0, 0, 1, 1), Vector3(0, .45, 0), 0, .003, .6, 1.0, .0001, 1.0, .5)
+	var m := mat(true, .4, .58, .2); m.set_shader_parameter("art", 1.0); k.in_netz(am, m); return am
 static func busch(i: int, b: float, h: float) -> ArrayMesh:
 	var am := ArrayMesh.new(); var k := Karten.new(); var r := RandomNumberGenerator.new(); r.seed = i
 	for j in 5: var w := PI * j / 5.0 + .2; var d := Vector3(cos(w), 0, sin(w)); k.karte(Vector3(-d.z, 0, d.x) * r.randfn(0, .12) + Vector3(0, -.12, 0), d * b * r.randf_range(.85, 1.1), Vector3(r.randfn(0, .12), h * r.randf_range(.8, 1.1), r.randfn(0, .12)), uv("busch%d" % ((i + j) % 4)), Vector3(0, h * .2, 0), 0, .08, .35, 1.0, .001, r.randf_range(.9, 1.1), .5)
 	k.in_netz(am, mat(false, 1.0, .98, .4)); return am
-static func horst(n: String, fern: bool, b: float, h: float, karten := 2, hell := 1.35, ton := Color.WHITE) -> ArrayMesh:
-	var am := ArrayMesh.new(); var k := Karten.new()
-	for j in karten: var w := PI * j / karten + .4; k.karte(Vector3(0, -.03, 0), Vector3(cos(w), 0, sin(w)) * b, Vector3(0, h, 0), uv(n), Vector3(0, -2.5, 0), 0, .10, .42, 1.0, 0.0, 1.0, 1.5)
-	k.in_netz(am, mat(fern, 1.0, hell, .45, ton)); return am
+static func grasnetz() -> ArrayMesh: # zwei gekreuzte Karten, 1 m breit, 0,5 m hoch, vor dem Skalieren
+	var am := ArrayMesh.new(); var k := Karten.new(); for j in 2: var w := PI * j / 2 + .4; k.karte(Vector3(0, -.02, 0), Vector3(cos(w), 0, sin(w)), Vector3(0, .5, 0), Rect2(0, 0, 1, 1), Vector3(0, -2.5, 0), 0, 0, 1, 1)
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/gras.gdshader"); m.set_shader_parameter("c", load("res://tex/gras.png")); k.in_netz(am, m); return am

@@ -45,7 +45,7 @@ static func skelett() -> void:
 			for k in q.size() / 4: o.append(Quaternion(q[k * 4], q[k * 4 + 1], q[k * 4 + 2], q[k * 4 + 3]).normalized())
 			t[BI[b]] = o
 		KL[c] = {d = float(SK.clips[c].d), t = t}
-var farbe := Color.WHITE; var skin_id := ""; var hacke_id := ""; var gleiter_id := ""; var _haut: ShaderMaterial
+var ersatz := ""; var farbe := Color.WHITE; var skin_id := ""; var hacke_id := ""; var gleiter_id := ""; var _haut: ShaderMaterial
 func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void:
 	farbe = f_; hacke_id = hacke_; gleiter_id = gleiter_; skelett(); add_child(sk); var n := PAR.size()
 	for i in n: sk.add_bone(SK.bones[i][0])
@@ -60,7 +60,8 @@ func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void
 	if skin_ != "": kleide(skin_)
 	add_child(waffe); waffe.visibility_range_end = 120; add_child(ruecken); ruecken.visibility_range_end = 45
 func kleide(id: String) -> void: # Skin wechseln; "" ist der Rekrut
-	skin_id = id
+	skin_id = id; ersatz = ""
+	if not Nachlader.da(id): Nachlader.warten(self); id = Nachlader.skin(id); ersatz = id
 	if id == "":
 		m1.mesh = NM["soldat"]; m2.mesh = NM["soldat_fern"]; m1.material_override = _mat; m2.material_override = _mat2; _haut = null; return
 	m1.mesh = teil(id); m2.mesh = teil(id + "f"); _haut = haut(id).duplicate(); m1.material_override = _haut; m2.material_override = _haut; _haut.set_shader_parameter("licht", licht)
@@ -331,14 +332,18 @@ static func schirmnetz() -> ArrayMesh:
 	for s: float in [-1.0, 1.0]: b2.rohr("dunkel", Vector3(s * .19, 2.383, .02), Vector3(s * .35, 2.383, .02), .025, .025, 10, true)
 	var bn := b2.netz(); for i in bn.get_surface_count(): am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bn.surface_get_arrays(i)); am.surface_set_material(am.get_surface_count() - 1, bn.surface_get_material(i))
 	return am
+func _schirmnetz() -> Mesh:
+	if gleiter_id != "" and Nachlader.da(gleiter_id): return teil(gleiter_id)
+	if not NM.has("schirm"): NM["schirm"] = schirmnetz()
+	return NM["schirm"]
 const STANGE := 2.383 # Höhe der Griffstange in jedem Gleitermodell
 func _entfalten(f: float) -> void: # Flügel klappt auf, die Stange bleibt dabei in den Händen
 	if schirm == null or not is_instance_valid(schirm): return
 	var k := Vector3(lerpf(.74, 1.0, f), lerpf(.32, 1.0, f), lerpf(.35, 1.0, f)); schirm.scale = k; schirm.position = Vector3(0, STANGE - .39 - STANGE * k.y, 0)
 func schirm_auf(an: bool) -> void:
 	if an and schirm == null:
-		if gleiter_id == "" and not NM.has("schirm"): NM["schirm"] = schirmnetz()
-		schirm = MeshInstance3D.new(); schirm.mesh = NM["schirm"] if gleiter_id == "" else teil(gleiter_id); add_child(schirm); schirm.set_meta("g", gleiter_id); schirm.visible = false # erst unsichtbar, damit auch das erste Öffnen die Stange an die Hände setzt
+		pass
+		schirm = MeshInstance3D.new(); schirm.mesh = _schirmnetz(); add_child(schirm); schirm.set_meta("g", gleiter_id); schirm.visible = false # erst unsichtbar, damit auch das erste Öffnen die Stange an die Hände setzt
 	if schirm and schirm.visible != an or an and gleit < .5:
 		schirm.visible = an
 		if an: # aufklappen, kurz überschwingen

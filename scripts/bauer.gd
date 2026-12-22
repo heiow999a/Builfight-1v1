@@ -1,7 +1,5 @@
 class_name Bauer
 # Sammelt Flächen je Material und macht daraus Netze; "kol" sind die Kollisionsdreiecke.
-const MISCH := ["putz", "putz2", "innen", "ziegelwand", "decke", "dielen", "betonboden", "rostblech", "dachblech", "ziegeldach", "rostblech_i", "dachblech_i"]
-const FEIN := ["innen", "decke", "dielen", "betonboden", "holz", "glas", "loch", "olivlack", "rostblech_i", "dachblech_i"]
 var s := {}
 var kol := PackedVector3Array()
 var licht := Callable()      # func(p, n) -> float: vorberechneter Himmelsanteil
@@ -23,19 +21,22 @@ func marke(k: String) -> void: # alles ab hier gehört zu Stück k ("" = unzerst
 		_kz = kol.size()
 	stk = k
 func liste(teil := 0) -> Array: # Materialien in der Reihenfolge der Netzflächen
-	var a := []; for m: String in s: if not (teil and (m.trim_suffix("#") in FEIN or m.ends_with("#")) != (teil == 2)): a.append(m)
+	var a := []; for m: String in s: if not (teil and (m.ends_with("#") or m == "glas") != (teil == 2)): a.append(m)
 	return a
+var sk := Vector2.ONE; var l2 := Vector2.ZERO; var tn := Color.WHITE # Skalierung, Lage und Tönung des gerade benutzten Baustoffs
 func _s(m: String) -> Dictionary:
-	if not s.has(m): s[m] = {v = PackedVector3Array(), n = PackedVector3Array(), t = PackedFloat32Array(), u = PackedVector2Array(), c = PackedColorArray(), i = PackedInt32Array()}
+	var q: Variant = Mats.STOFF.get(m.trim_suffix("#")); if q == null: sk = Vector2.ONE; l2 = Vector2.ZERO; tn = Color.WHITE
+	else: sk = q[1]; l2 = Vector2(q[0], 0.0 if (q as Array).size() < 4 else (q[3] if licht.is_valid() else .22)); tn = q[2]; m = Mats.gruppe(m)
+	if not s.has(m): s[m] = {w = PackedVector2Array(), v = PackedVector3Array(), n = PackedVector3Array(), t = PackedFloat32Array(), u = PackedVector2Array(), c = PackedColorArray(), i = PackedInt32Array()}
 	return s[m]
 # Rechteck: Ecke o, Kanten u/v, Normale n; UV in Metern ab uv0; Unterteilung für das vorberechnete Licht
 func face(m: String, o: Vector3, u: Vector3, v: Vector3, n: Vector3, uv0 := Vector2.ZERO, nu := 1, nv := 1, farbe := Color(-1, 0, 0)) -> void:
-	var d := _s(m); var b: int = d.v.size(); var lu := u.length(); var lv := v.length(); var tg := u / maxf(lu, .0001); var f := (ton if m.trim_suffix("#") in MISCH else Color.WHITE) if farbe.r < 0 else farbe
+	var d := _s(m); var b: int = d.v.size(); var lu := u.length(); var lv := v.length(); var tg := u / maxf(lu, .0001); var f := tn if farbe.r < 0 else (tn * farbe).clamp()
 	var w := 1.0 if n.cross(tg).dot(v) < 0 else -1.0
 	for j in nv + 1:
 		for i in nu + 1:
 			var a := float(i) / nu; var e := float(j) / nv; var p := o + u * a + v * e
-			d.v.append(p); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, w])); d.u.append(Vector2(uv0.x + a * lu, uv0.y - e * lv)); f.a = licht.call(p, n) if licht.is_valid() else 1.0; d.c.append(f)
+			d.v.append(p); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, w])); d.u.append(Vector2(uv0.x + a * lu, uv0.y - e * lv) * sk); d.w.append(l2); f.a = licht.call(p, n) if licht.is_valid() else 1.0; d.c.append(f)
 	var cw := u.cross(v).dot(n) < 0
 	for j in nv:
 		for i in nu:
@@ -44,7 +45,7 @@ func face(m: String, o: Vector3, u: Vector3, v: Vector3, n: Vector3, uv0 := Vect
 func tri(m: String, a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc: Vector2) -> void:
 	var d := _s(m); var k: int = d.v.size(); var tg := (b - a).normalized(); var ps := [a, b, c]; var us := [ua, ub, uc]
 	for i in 3:
-		d.v.append(ps[i]); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, 1.0])); d.u.append(us[i]); var f := ton if m.trim_suffix("#") in MISCH else Color.WHITE; f.a = licht.call(ps[i], n) if licht.is_valid() else 1.0; d.c.append(f)
+		d.v.append(ps[i]); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, 1.0])); d.u.append(us[i] * sk); d.w.append(l2); var f := tn; f.a = licht.call(ps[i], n) if licht.is_valid() else 1.0; d.c.append(f)
 	d.i.append_array(PackedInt32Array([k, k + 1, k + 2] if (b - a).cross(c - a).dot(n) < 0 else [k, k + 2, k + 1]))
 # Quader (Mitte, Größe, Drehung). laengs: Achse, der die Holzmaserung folgt (0 x, 1 y, 2 z)
 func box(m: String, c: Vector3, g: Vector3, b := Basis.IDENTITY, laengs := 1, weg := 0, fest := false, farbe := Color(-1, 0, 0)) -> void:
@@ -70,7 +71,7 @@ func rohr(m: String, a: Vector3, b: Vector3, r1: float, r2: float, seiten := 8, 
 	for i in seiten + 1:
 		var t := TAU * i / seiten; var n := x * cos(t) + y * sin(t); var tg := -x * sin(t) + y * cos(t)
 		for e in 2:
-			d.v.append((a if e == 0 else b) + n * (r1 if e == 0 else r2)); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, 1.0])); d.u.append(Vector2(t * (r1 + r2) * .5, -l * e)); var f := ton if m.trim_suffix("#") in MISCH else Color.WHITE; f.a = licht.call(d.v[-1], n) if licht.is_valid() else 1.0; d.c.append(f)
+			d.v.append((a if e == 0 else b) + n * (r1 if e == 0 else r2)); d.n.append(n); d.t.append_array(PackedFloat32Array([tg.x, tg.y, tg.z, 1.0])); d.u.append(Vector2(t * (r1 + r2) * .5, -l * e) * sk); d.w.append(l2); var f := tn; f.a = licht.call(d.v[-1], n) if licht.is_valid() else 1.0; d.c.append(f)
 	for i in seiten: var q := k + i * 2; d.i.append_array(PackedInt32Array([q, q + 1, q + 2, q + 2, q + 1, q + 3]))
 	if deckel:
 		for i in seiten:
@@ -79,8 +80,8 @@ func rohr(m: String, a: Vector3, b: Vector3, r1: float, r2: float, seiten := 8, 
 func netz(teil := 0) -> ArrayMesh: # 0 alles, 1 Hülle, 2 Innenleben
 	var am := ArrayMesh.new()
 	for m: String in s:
-		if teil and (m.trim_suffix("#") in FEIN or m.ends_with("#")) != (teil == 2): continue
-		var d: Dictionary = s[m]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d.v; a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i
+		if teil and (m.ends_with("#") or m == "glas") != (teil == 2): continue
+		var d: Dictionary = s[m]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = d.v; a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_TEX_UV2] = d.w; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(am.get_surface_count() - 1, Mats.hol(m.trim_suffix("#")))
 	return am
 func koerper() -> StaticBody3D:

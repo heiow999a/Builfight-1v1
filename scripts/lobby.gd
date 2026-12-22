@@ -97,6 +97,7 @@ func _frisch() -> void:
 	l_stufe.text = Waffen.STUFE[e[3]][0]; l_stufe.add_theme_color_override("font_color", (Waffen.STUFE[e[3]][1] as Color).lightened(.25)); l_name.text = e[1]; var hat := Profil.hat(art, wahl)
 	if not hat: var geht: bool = Profil.royals >= int(e[2]); kn_tat.text = "KAUFEN  %d" % e[2] if geht else "%d ROYALS FEHLEN" % (int(e[2]) - Profil.royals); kn_tat.disabled = not geht; l_info.text = "Royals gibt es für Abschüsse und Siege." if not geht else ""
 	else: kn_tat.disabled = _angelegt(wahl) and (art != "tanz" or Profil.tz.size() < 2); kn_tat.text = ("ABLEGEN" if art == "tanz" and not kn_tat.disabled else "ANGELEGT") if _angelegt(wahl) else "ANLEGEN"; l_info.text = "%d von 6 Tänzen angelegt" % Profil.tz.size() if art == "tanz" else ""
+	if art in ["skin", "gleiter"] and not Nachlader.da(wahl): l_info.text = "Modell wird noch geladen …" # Vorschau zeigt so lange einen Ersatz
 	for z: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: kn_tat.add_theme_color_override(z, Color(.14, .09, .02))
 	kn_tat.add_theme_color_override("font_disabled_color", Color(1, 1, 1, .55)); kn_tat.add_theme_font_size_override("font_size", 21 if kn_tat.text.length() < 14 else 16)
 func _tat() -> void:

@@ -85,7 +85,7 @@ func netze_kopie(v: Dictionary, o: Vector3) -> Array[ArrayMesh]:
 	var l: Array[ArrayMesh] = []; var t := Transform3D(Basis.IDENTITY, o)
 	for x: Array in v.netze:
 		var m := ArrayMesh.new()
-		for q: Array in x: var d: Dictionary = q[0]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = t * (d.v as PackedVector3Array); a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(m.get_surface_count() - 1, q[1])
+		for q: Array in x: var d: Dictionary = q[0]; var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = t * (d.v as PackedVector3Array); a[Mesh.ARRAY_NORMAL] = d.n; a[Mesh.ARRAY_TANGENT] = d.t; a[Mesh.ARRAY_TEX_UV] = d.u; a[Mesh.ARRAY_TEX_UV2] = d.w; a[Mesh.ARRAY_COLOR] = d.c; a[Mesh.ARRAY_INDEX] = d.i; m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.surface_set_material(m.get_surface_count() - 1, q[1])
 		l.append(m)
 	return l
 func aufstellen(v: Dictionary, h: Haus, netze: Array[ArrayMesh]) -> void:
@@ -139,11 +139,11 @@ func _loesen(k: String) -> void: # beschädigtes Hausteil bekommt ein eigenes Ne
 		je[key].append(v)
 	var am := ArrayMesh.new()
 	for key: Array in je:
-		var d: Array = _daten(key[0], key[1]); var a := []; a.resize(Mesh.ARRAY_MAX); var V := PackedVector3Array(); var N := PackedVector3Array(); var T := PackedFloat32Array(); var U := PackedVector2Array(); var C := PackedColorArray(); var I := PackedInt32Array()
+		var d: Array = _daten(key[0], key[1]); var a := []; a.resize(Mesh.ARRAY_MAX); var V := PackedVector3Array(); var N := PackedVector3Array(); var T := PackedFloat32Array(); var U := PackedVector2Array(); var W2 := PackedVector2Array(); var C := PackedColorArray(); var I := PackedInt32Array()
 		for v: Array in je[key]:
-			var o: int = V.size() - v[2]; V.append_array((d[Mesh.ARRAY_VERTEX] as PackedVector3Array).slice(v[2], v[3])); N.append_array((d[Mesh.ARRAY_NORMAL] as PackedVector3Array).slice(v[2], v[3])); T.append_array((d[Mesh.ARRAY_TANGENT] as PackedFloat32Array).slice(v[2] * 4, v[3] * 4)); U.append_array((d[Mesh.ARRAY_TEX_UV] as PackedVector2Array).slice(v[2], v[3])); C.append_array((d[Mesh.ARRAY_COLOR] as PackedColorArray).slice(v[2], v[3]))
+			var o: int = V.size() - v[2]; V.append_array((d[Mesh.ARRAY_VERTEX] as PackedVector3Array).slice(v[2], v[3])); N.append_array((d[Mesh.ARRAY_NORMAL] as PackedVector3Array).slice(v[2], v[3])); T.append_array((d[Mesh.ARRAY_TANGENT] as PackedFloat32Array).slice(v[2] * 4, v[3] * 4)); U.append_array((d[Mesh.ARRAY_TEX_UV] as PackedVector2Array).slice(v[2], v[3])); W2.append_array((d[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).slice(v[2], v[3])); C.append_array((d[Mesh.ARRAY_COLOR] as PackedColorArray).slice(v[2], v[3]))
 			for i in (d[Mesh.ARRAY_INDEX] as PackedInt32Array).slice(v[4], v[5]): I.append(i + o)
-		a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TANGENT] = T; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = I; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(am.get_surface_count() - 1, (key[0] as ArrayMesh).surface_get_material(key[1]))
+		a[Mesh.ARRAY_VERTEX] = V; a[Mesh.ARRAY_NORMAL] = N; a[Mesh.ARRAY_TANGENT] = T; a[Mesh.ARRAY_TEX_UV] = U; a[Mesh.ARRAY_TEX_UV2] = W2; a[Mesh.ARRAY_COLOR] = C; a[Mesh.ARRAY_INDEX] = I; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(am.get_surface_count() - 1, (key[0] as ArrayMesh).surface_get_material(key[1]))
 	if am.get_surface_count() == 0: return
 	var m := MeshInstance3D.new(); m.mesh = am; add_child(m); s.node = m; _leeren(s, false)
 func _leeren(s: Dictionary, fern: bool) -> void: # Eckpunkte des Stücks im großen Netz zusammenfallen lassen

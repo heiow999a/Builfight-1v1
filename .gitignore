@@ -5,3 +5,7 @@ ausgabe/
 webrtc*/
 node_modules/
 __pycache__/
+!tex/flaechen_*.import
+!himmel/*.import
+!bilder/*.import
+requisiten/*.jpg
