@@ -38,6 +38,7 @@ func laufen(dt: float, boden: float) -> void:
 	if wunsch.y > .3: v *= .80 # rückwärts langsamer
 	elif absf(wunsch.x) > .7: v *= .92
 	if heilzeit > 0: v = minf(v, 2.2)
+	if boden < Welt.WASSER - .25 and global_position.y < Welt.WASSER - .30: v *= .62 # im Fluss waten
 	if schwer > 0: v *= 1.0 - .45 * minf(1, schwer / .3); schwer -= dt # nach hartem Aufkommen kurz abfangen
 	var z := w * v * tempo_f; var h := Vector3(velocity.x, 0, velocity.z); var kraft := 7.0 # in der Luft nur wenig Einfluss, der Schwung bleibt
 	if bod: kraft = 44.0 if z.length() < .1 else (52.0 if h.dot(z) < 0 else lerpf(34.0, 13.0, clampf(h.length() / 6.5, 0, 1))) # bremsen, umkehren, anlaufen

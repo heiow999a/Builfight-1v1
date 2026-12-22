@@ -49,7 +49,7 @@ func takt(dt: float) -> void:
 	if herr != Netz.ich(): # Lage aus dem Netz glätten
 		stumm += dt; if stumm < .35: ziel.origin += ziel_v * dt
 		if global_position.distance_to(ziel.origin) > 12: global_transform = ziel
-		else: global_position = global_position.lerp(ziel.origin, minf(1, dt * 12)); global_basis = global_basis.slerp(ziel.basis.orthonormalized(), minf(1, dt * 11)).orthonormalized()
+		else: global_position = global_position.lerp(ziel.origin, minf(1, dt * 12)); global_basis = Basis(global_basis.get_rotation_quaternion().slerp(ziel.basis.get_rotation_quaternion(), minf(1, dt * 11)).normalized())
 		velocity = ziel_v; gier = global_basis.get_euler().y
 	else:
 		if fahrer() == 0: gas = 0; stick = Vector2.ZERO; steig = 0; bremse = true
@@ -79,7 +79,7 @@ func _quad(dt: float) -> void:
 		if bremse: a = -signf(fs) * minf(absf(fs) / dt, 9.0); halt *= .28
 		elif gas > .05 and fs > -.5: a = gas * 12.0 * maxf(0.0, 1.0 - fs / vmax)
 		elif gas < -.05 and fs < .5: a = gas * 7.0 * maxf(0.0, 1.0 + fs / 6.5)
-		elif absf(gas) > .05: a = gas * 21.0
+		elif absf(gas) > .05: a = gas * 13.5
 		else: a = -signf(fs) * minf(absf(fs) / dt, 2.2)
 		if fs > vmax: a -= (fs - vmax) * 2.5
 		a -= fs * absf(fs) * .006; var hang := Vector3(n.x, 0, n.z) * 9.0 if besetzt() or n.y < .9 else Vector3.ZERO; velocity += (fw * a + hang * .5) * dt * tr; velocity -= re * ls * minf(1, halt * dt) * tr
@@ -104,7 +104,7 @@ func _kopter(dt: float) -> void:
 	else:
 		velocity.y = maxf(v.y - 9.8 * (1.15 - dreh * .6) * dt, -9.0 if dreh > .2 else -26.0); if am_grund: velocity.x *= 1 - minf(1, dt * 5); velocity.z *= 1 - minf(1, dt * 5); velocity.y = maxf(velocity.y, -1.0)
 	var ab := b.inverse() * a_v; var vb := b.inverse() * velocity; var nick := clampf(vb.z * .011 + ab.z * .022, -.42, .42); var ro := clampf(-vb.x * .014 - ab.x * .022 + gier_v * Vector2(vb.x, vb.z).length() * .012, -.45, .45); if am_grund: nick = 0; ro = 0
-	var zb := b * Basis(Vector3.RIGHT, nick) * Basis(Vector3.BACK, ro); hoch = hoch.slerp(zb.y, minf(1, dt * 3.4)).normalized(); global_basis = global_basis.slerp((Basis(Quaternion(Vector3.UP, hoch)) * b).orthonormalized(), minf(1, dt * 9)).orthonormalized(); move_and_slide(); _rand()
+	var zb := b * Basis(Vector3.RIGHT, nick) * Basis(Vector3.BACK, ro); hoch = hoch.slerp(zb.y, minf(1, dt * 3.4)).normalized(); var vo := b * Vector3.FORWARD; var x := vo.cross(hoch).normalized(); global_basis = Basis(global_basis.get_rotation_quaternion().slerp(Basis(x, hoch, x.cross(hoch)).orthonormalized().get_rotation_quaternion(), minf(1, dt * 9)).normalized()); move_and_slide(); _rand()
 	if dreh > .8 and hoehe() < 7 and Engine.get_physics_frames() % 9 == 0: var w := randf() * TAU; var l := randf_range(2.5, 6.0); var p := global_position + Vector3(cos(w) * l, 0, sin(w) * l); p.y = sp.welt.hoch(p.x, p.z) + .1; sp.staub(p, 1.1)
 func _anprall(vor: Vector3) -> void: # Zusammenstoß: Schaden am Hindernis, am Fahrzeug und an Gegnern
 	for i in get_slide_collision_count():

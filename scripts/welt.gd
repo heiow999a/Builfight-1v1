@@ -19,7 +19,7 @@ var _gras := {}; var _gras_n: Array = []
 var _rq := {}                # Requisiten: Name -> {Kachel -> [[Transform, Licht]]}
 var nk := FastNoiseLite.new()
 const STR := [ # [Art 0 Asphalt/1 Erde, Breite, Punkte]
-	[1, 6.2, [[-256, 40], [-190, 22], [-120, 2], [-66, -3], [-10, 2], [40, 3], [74, -4], [100, -30]]], [0, 8.0, [[100, -30], [122, -62], [133, -92], [133, -250]]], [0, 7.0, [[133, -112], [190, -112], [262, -96]]], [0, 6.0, [[133, -112], [84, -112]]],
+	[1, 6.2, [[-190, 22], [-120, 2], [-66, -3], [-10, 2], [40, 3], [74, -4], [100, -30]]], [0, 8.0, [[100, -30], [122, -62], [133, -92], [133, -250]]], [0, 7.0, [[133, -112], [190, -112], [262, -96]]], [0, 6.0, [[133, -112], [84, -112]]],
 	[1, 5.0, [[8, 2], [9, -40], [6, -66], [-20, -110], [-30, -180], [-10, -262]]], [1, 5.0, [[-26, 1], [-27, 34], [-20, 66], [4, 90], [20, 150], [60, 262]]], [1, 4.6, [[-120, 2], [-134, 40], [-132, 92], [-138, 150]]], [1, 4.6, [[74, -4], [120, 40], [160, 96], [170, 150]]], [1, 4.6, [[20, 150], [100, 140], [170, 150], [262, 170]]], [1, 4.4, [[-30, -180], [-110, -150], [-170, -140]]],
 	[1, 5.4, [[-70, -235], [70, -235]]], [1, 5.4, [[-318, 12], [-265, 12], [-215, 20], [-190, 22]]], [0, 6.0, [[74, -4], [160, 8], [215, 20], [318, 20]]], [0, 6.0, [[-50, 235], [80, 235]]], [1, 5.0, [[-138, 150], [-152, 222], [-207, 227], [-214, 235], [-312, 235]]], [1, 5.0, [[170, 150], [212, 215], [212, 262], [312, 262]]], [1, 5.0, [[-170, -140], [-215, -200], [-215, -265], [-312, -265]]],
 	[0, 6.0, [[-318, 12], [-360, 2], [-389.1, -20], [-389.1, -45]]], [1, 5.4, [[-389.1, -168], [-389.1, -240], [-380, -262], [-312, -265]]], [0, 7.0, [[133, -250], [130, -300], [117.8, -334]]], [1, 5.0, [[50, -394.2], [4, -350], [-10, -262]]], [0, 6.5, [[262, -96], [296, -150], [326, -189.4]]], [0, 6.5, [[394.2, -128], [394.2, 88]]], [0, 6.0, [[318, 20], [394.2, 20]]], [1, 5.0, [[394.2, 210], [380, 255], [312, 262]]], [1, 5.0, [[-50, 235], [-92, 290], [-128, 334]]], [1, 5.0, [[-60, 394.2], [20, 376], [60, 262]]]]
@@ -183,8 +183,13 @@ func req(n: String, tr: Transform3D, l := 1.0, stk := "") -> void: # stk: gehör
 	if not _rq[n].has(k): _rq[n][k] = []
 	_rq[n][k].append([tr, l, stk])
 func stell(n: String, x: float, z: float, w := 0.0, dy := 0.0, k := 1.0, l := 1.0) -> void: if not bei_haus(x, z, .2): req(n, Transform3D(Basis(Vector3.UP, w) * k, Vector3(x, hoch(x, z) + dy, z)), l)
+var _uhr := 0
+func _zeit(n: String) -> void:
+	var z := Time.get_ticks_msec(); if G.args.has("test"): print("  LADEZEIT ", n, " ", z - _uhr, " ms")
+	_uhr = z
 func bauen(fortschritt: Callable) -> void:
-	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); add_child(fest); var i := 0
+	_uhr = Time.get_ticks_msec()
+	await fortschritt.call(.05, "Gelände"); gelaende(); _zeit("Gelände"); gelaende_netz(); _zeit("Geländenetz"); add_child(fest); var i := 0
 	for h: Array in plan():
 		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / plan().size(), "Häuser")
 		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); _haus_dazu(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]; var weit: float = [125.0, 185.0, 260.0][G.qual]
@@ -196,14 +201,14 @@ func bauen(fortschritt: Callable) -> void:
 		for q: Vector3 in hs.beute: beute.append(q)
 		kisten.append_array(hs.kisten)
 		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
-	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser()
-	await fortschritt.call(.72, "Wald"); _wald()
-	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _kraut_vorbereiten(); Fest.riss(.5); await fortschritt.call(.95, "Licht")
+	_zeit("Häuser"); await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke(); _staedte(); _gewaesser(); _zeit("Straßen, Städte, Flüsse")
+	await fortschritt.call(.72, "Wald"); _wald(); _zeit("Wald")
+	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _zeit("Requisiten"); _kraut_vorbereiten(); Fest.riss(.5); _zeit("Gras"); await fortschritt.call(.95, "Licht")
 static var _fst: StandardMaterial3D
 static func _fernstoff() -> Material:
 	if _fst == null: _fst = StandardMaterial3D.new(); _fst.vertex_color_use_as_albedo = true; _fst.roughness = .95; _fst.metallic_specular = .2
 	return _fst
-const FERNFARBE := {putz = Color(.50, .47, .42), putz2 = Color(.50, .44, .36), ziegelwand = Color(.36, .22, .17), rostblech = Color(.36, .33, .30), ziegeldach = Color(.27, .16, .12), dachblech = Color(.29, .27, .25), graudach = Color(.22, .22, .22), flach = Color(.42, .40, .37)}
+const FERNFARBE := {putz = Color(.33, .31, .28), putz2 = Color(.32, .28, .23), ziegelwand = Color(.24, .155, .125), rostblech = Color(.27, .25, .23), ziegeldach = Color(.27, .16, .12), dachblech = Color(.29, .27, .25), graudach = Color(.22, .22, .22), flach = Color(.34, .32, .30)}
 static func _fernhaus(h: Haus) -> ArrayMesh: # Haus für große Entfernung: Wände, Fenster, Dach in einem Zug
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var c := PackedColorArray(); var ix := PackedInt32Array()
 	var fl := func(a: Vector3, u: Vector3, w: Vector3, no: Vector3, f: Color) -> void:
@@ -361,6 +366,7 @@ func _laster(p: Vector3, w: float) -> void: # Lkw, Front nach -z
 	for z: float in [-2.72, 1.6, 2.72]:
 		for s: float in [-1.0, 1.0]: req("rad", Transform3D(bs, p + bs * Vector3(s * .95, .5, z)), 1.0, lk)
 func _platzfrei(x: float, z: float) -> bool: # Landeplätze bleiben frei von Bäumen
+	if Vector2(x - STADT["Seebrück"][0] * G.T + 23, z - STADT["Seebrück"][1] * G.T - 20).length() < 11: return true
 	for n: String in STADT: if landeplatz(n).distance_to(Vector2(x, z)) < 9.5: return true
 	return false
 func _wald() -> void:

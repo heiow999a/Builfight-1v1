@@ -300,6 +300,12 @@ func netz(was: String) -> void:
 		if i == 14 and was == "gast": s.ich.mat.holz = 100; s.tat_alle(["bau", "w", s.bau.ziel("w", s.ich.global_position, 0, 0), "holz"])
 		if i == 20 and was == "host": Netz.alle(["schuss", Vector3(0, 1, -20), "gewehr"]); s.lebend = 42
 		if i == 24 and was == "gast": Netz.chef(["schaden", 1, 0.0]); s.ich.slots[4] = {art = "verband", n = 1}; s.waehlen(5); s.heilen("verband")
+	var fq: Fahrzeug = s.fahrz[16] # Gastgeber fährt, Gast sieht zu und steigt danach hinten auf
+	if was == "host": s.ich.global_position = fq.global_position + Vector3(1.5, .2, 0); s.ich.modus = "boden"; await phys(3); s.einsteigen(16)
+	for i in 6: await m.get_tree().create_timer(.5).timeout; if was == "host": s.ich.wunsch = Vector2(0, -1)
+	print(was, " FAHRT Quad bei ", fq.global_position.snapped(Vector3.ONE * .1), " Fahrer=", fq.fahrer(), " Tempo %.1f" % fq.velocity.length(), " Mitspieler sitzt=", s.akt[1].fz == fq); if was == "host": s.ich.wunsch = Vector2.ZERO; s.aussteigen(); await phys(5)
+	else: await m.get_tree().create_timer(.6).timeout
+	print(was, " FAHRT danach Fahrer=", fq.fahrer(), " modus=", s.akt[1].modus)
 	for id: int in s.akt: if not s.akt[id].bot: print(was, " sieht ", s.akt[id].anzeige, " bei ", s.akt[id].global_position.snapped(Vector3.ONE * .1), " hp=", s.akt[id].hp)
 	print(was, " teile=", s.bau.teile.keys(), " lebend=", s.lebend, " akteure=", s.akt.size()); if DisplayServer.get_name() != "headless": await bild("netz_" + was)
 	await m.get_tree().create_timer(3 if was == "gast" else 1).timeout

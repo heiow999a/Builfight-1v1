@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=500; ARGS="--test=fahrt --qual=0"; BILDER="--qual=1 --fein=.7"; BILDTEST=karte6
+KOPFLOS=1; ZEIT=100; ARGS="--test=leer --qual=0"

@@ -30,14 +30,14 @@ func _ready() -> void:
 	mo.stream = st.motor; wi.stream = st.wind; add_child(mo); add_child(wi); add_child(mu)
 	for k in 14: var p := AudioStreamPlayer3D.new(); p.unit_size = 9; p.max_distance = 260; p.attenuation_filter_cutoff_hz = 6000; add_child(p); pool.append(p)
 	add_child(flach); add_child(fuss)
-	for k: String in ["gras", "holz", "stein", "kies", "diele"]:
+	for k: String in ["gras", "holz", "stein", "kies", "diele", "wasser"]:
 		schr[k] = []
 		for n in [0, 2, 4, 6, 7]: var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 22050; w.data = FileAccess.get_file_as_bytes("res://toene/%s%d.dat" % [k, n]); schr[k].append(w)
 	for k in 5: var p := AudioStreamPlayer3D.new(); p.unit_size = 5.0; p.max_distance = 34; p.attenuation_filter_cutoff_hz = 9000; add_child(p); fusse.append(p)
 var schr := {}; var fuss := AudioStreamPlayer.new(); var fusse: Array[AudioStreamPlayer3D] = []; var _fi := 0; var _fn := 0
 func schritt(p: Vector3, grund: String, eigen: bool, laut: float) -> void: # grund: gras, stein, holz. Gegner klingen anders: Kies draußen, Dielen drinnen
 	if G.E.schritt <= .01 or laut <= .01: return
-	_fn += 1; var art := grund if eigen else ("diele" if grund == "holz" else "kies"); var li: Array = schr[art]; var w: AudioStreamWAV = li[(_fn * 2 + randi() % 2) % li.size()]; var db := linear_to_db(laut * G.E.schritt) + randf_range(-1.5, 1.0)
+	_fn += 1; var art := grund if eigen or grund == "wasser" else ("diele" if grund == "holz" else "kies"); var li: Array = schr[art]; var w: AudioStreamWAV = li[(_fn * 2 + randi() % 2) % li.size()]; var db := linear_to_db(laut * G.E.schritt) + randf_range(-1.5, 1.0)
 	if eigen: fuss.stream = w; fuss.volume_db = db - 21.0; fuss.pitch_scale = randf_range(.93, 1.04) * (1.03 if _fn % 2 else .97); fuss.play()
 	else: var a := fusse[_fi]; _fi = (_fi + 1) % fusse.size(); a.stream = w; a.global_position = p; a.volume_db = db - 5.0; a.pitch_scale = randf_range(.84, .96); a.play()
 func _k(l: float, f: Callable) -> AudioStreamWAV:

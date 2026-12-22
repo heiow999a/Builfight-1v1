@@ -19,7 +19,7 @@ static func kartenbild(w: Welt) -> ImageTexture: # Straßen, Häuser, Wald und H
 	for y in 512:
 		for x in 512:
 			var wx := (x + .5) * k - 500; var wz := (y + .5) * k - 500; var c := w.karte.get_pixel(int(wx) + Welt.HK, int(wz) + Welt.HK); var h := w.hoch(wx, wz); var h2 := w.hoch(wx + 4, wz + 4); var g := clampf(.5 + (h - h2) * .16, .25, .85); var b := Color(.23, .27, .18) * (.55 + g * .8); b = b.lerp(Color(.50, .46, .36), clampf(c.g, 0, 1) * .75); b = b.lerp(Color(.66, .66, .62), clampf(c.r * 1.3 - .2, 0, 1)); if absf(fposmod(h, 6.0) - 3.0) < .3: b = b.darkened(.18)
-			if h < Welt.WASSER + .25: b = Color(.20, .38, .48)
+			if h < Welt.WASSER + .25 and Welt.fluss(wx, wz) < 9.5: b = Color(.20, .38, .48)
 			im.set_pixel(x, y, b)
 	for ck: Vector2i in w.baum_ort: for p: Vector3 in w.baum_ort[ck]: im.fill_rect(Rect2i(int((p.x + 500) / k), int((p.z + 500) / k), 1, 2), Color(.13, .18, .10))
 	for p: Vector2 in w.bruecken: im.fill_rect(Rect2i(int((p.x + 500) / k) - 2, int((p.y + 500) / k) - 2, 5, 5), Color(.72, .70, .64))

@@ -49,7 +49,7 @@ func beginnen(m: String, s: int) -> void:
 		"bau":
 			ich.global_position = Vector3(8, .3, 40); _voll(ich); ich.gier = 0; zr = 9999; hud.hinweis("Übung: frei bauen, unbegrenzt Material", 4)
 	if m != "duell": _fahrzeuge_setzen()
-	if m == "bau": _fz_neu(901, "quad", Vector3(12, 0, 47), .4); _fz_neu(902, "kopter", Vector3(-84, 0, 40), .2)
+	if m == "bau": _fz_neu(901, "quad", Vector3(12, 0, 47), .4); _fz_neu(902, "kopter", Vector3(-150, 0, 46), .2)
 	kpos = ich.kopf(); hud.start(self)
 func _voll(a: Akteur) -> void:
 	a.slots = [{art = "gewehr", st = 2, mag = 30}, {art = "flinte", st = 2, mag = 5}, {art = "smg", st = 1, mag = 32}, {art = "praezision", st = 2, mag = 1}, {art = "platte", n = 3}]; a.vorrat = {leicht = 160, mittel = 180, schwer = 20, schrot = 40}; a.platz = 1; a.waffe = "gewehr"; a.stufe = 2; a.mat = {holz = 500, ziegel = 300, metall = 300}; a.hp = 100; a.sch = 50; a.lebt = true
@@ -1008,7 +1008,8 @@ func _schritte(a: Akteur) -> void: # ein Geräusch je Fußaufsatz, im Takt der B
 	if a.modus != "boden" or not a.lebt or v < 1.0 or a.luft_z > .08: return
 	var p := a.global_position; var d := p.distance_to(ich.global_position); if a != ich and d > 34: return
 	var grund := "gras"; var auf := bau.rampe_unter(p).size() > 0 or p.y > welt.hoch(p.x, p.z) + .25
-	if auf or welt.haus_an(p + Vector3(0, .5, 0)): grund = "holz"
+	if p.y < Welt.WASSER - .15 and p.z < 900: grund = "wasser"
+	elif auf or welt.haus_an(p + Vector3(0, .5, 0)): grund = "holz"
 	elif p.z < 900 and welt.karte.get_pixel(clampi(int(p.x) + Welt.HK, 0, welt.karte.get_width() - 1), clampi(int(p.z) + Welt.HK, 0, welt.karte.get_height() - 1)).r > .5: grund = "stein"
 	var laut := .30 if a.ducken else (1.0 if v > 5.2 else .62); ton.schritt(p, grund, a == ich, laut)
 	if not a.ducken: hud.laut_da(a, p, "schritt")

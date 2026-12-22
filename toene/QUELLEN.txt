@@ -3,3 +3,4 @@ Schrittgeraeusche (bearbeitet: gekuerzt, gefiltert, Pegel angeglichen)
 - diele zusaetzlich: ceberation, freesound.org Sound 235524, CC BY 3.0
 - kies: Ali_6868, freesound.org Pack 21608, CC0
 Zusammenstellung aus C-Dogs SDL (github.com/cxong/cdogs-sdl)
+- wasser: EminYILDIRIM, freesound.org Sound 608663, CC BY 4.0 (creativecommons.org/licenses/by/4.0/), und swuing (siehe oben)
