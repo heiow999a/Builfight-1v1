@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=100; ARGS="--test=leer --qual=0"
+NURFILM=1; ZEIT=600; MOTOR="--fixed-fps 30"; BILDER="--qual=1 --fein=.85 --zeiten=.5,1.1,1.9,2.2,3.3,3.7,4.2,4.6,5.2,5.5,6.7,6.9,7.3,7.5,7.7,8.3,9.8"; BILDTEST=film
