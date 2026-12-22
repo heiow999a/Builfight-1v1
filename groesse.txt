@@ -1,0 +1,77 @@
+ausgabe:
+total 128388
+drwxr-xr-x  3 runner runner      4096 Dec 22 21:53 .
+drwxr-xr-x 17 runner runner      4096 Dec 22 21:53 ..
+-rw-r--r--  1 runner runner 130418700 Dec 22 21:53 Sturmfront.apk
+-rw-r--r--  1 runner runner   1034079 Dec 22 21:53 Sturmfront.apk.idsig
+drwxr-xr-x  2 runner runner      4096 Dec 22 21:53 web
+
+ausgabe/web:
+total 135684
+drwxr-xr-x 2 runner runner      4096 Dec 22 21:53 .
+drwxr-xr-x 3 runner runner      4096 Dec 22 21:53 ..
+-rw-r--r-- 1 runner runner     57996 Dec 22 21:53 index.apple-touch-icon.png
+-rw-r--r-- 1 runner runner      1242 Dec 22 21:53 index.apple-touch-icon.png.import
+-rw-r--r-- 1 runner runner      2973 Dec 22 21:53 index.audio.position.worklet.js
+-rw-r--r-- 1 runner runner      7298 Dec 22 21:53 index.audio.worklet.js
+-rw-r--r-- 1 runner runner      7816 Dec 22 21:53 index.html
+-rw-r--r-- 1 runner runner     50694 Dec 22 21:53 index.icon.png
+-rw-r--r-- 1 runner runner      1182 Dec 22 21:53 index.icon.png.import
+-rw-r--r-- 1 runner runner    315759 Dec 22 21:53 index.js
+-rw-r--r-- 1 runner runner 100622756 Dec 22 21:53 index.pck
+-rw-r--r-- 1 runner runner    131452 Dec 22 21:53 index.png
+-rw-r--r-- 1 runner runner      1156 Dec 22 21:53 index.png.import
+-rw-r--r-- 1 runner runner  37700666 Dec 22 21:53 index.wasm
+/tmp/out:
+total 132388
+drwxr-xr-x  3 runner runner      4096 Dec 22 22:03 .
+drwxrwxrwt 17 root   root        4096 Dec 22 22:03 ..
+-rw-r--r--  1 runner runner 130418700 Dec 22 22:03 Sturmfront.apk
+-rw-r--r--  1 runner runner      5960 Dec 22 21:53 android.txt
+-rw-r--r--  1 runner runner         0 Dec 22 21:53 ext.txt
+-rw-r--r--  1 runner runner      3944 Dec 22 21:53 ext0.txt
+-rw-r--r--  1 runner runner      1275 Dec 22 21:53 groesse.txt
+-rw-r--r--  1 runner runner     86914 Dec 22 21:52 import.txt
+-rw-r--r--  1 runner runner      2263 Dec 22 21:53 import2.txt
+-rw-r--r--  1 runner runner      1915 Dec 22 21:54 netz_gast.txt
+-rw-r--r--  1 runner runner      1923 Dec 22 21:54 netz_host.txt
+-rw-r--r--  1 runner runner      3877 Dec 22 22:02 steuer.txt
+-rw-r--r--  1 runner runner     60493 Dec 22 22:02 steuer_admin.png
+-rw-r--r--  1 runner runner     52638 Dec 22 22:03 steuer_code.png
+-rw-r--r--  1 runner runner    197289 Dec 22 22:01 steuer_karte.png
+-rw-r--r--  1 runner runner    247526 Dec 22 22:02 steuer_pad.png
+-rw-r--r--  1 runner runner    265867 Dec 22 22:01 steuer_touch.png
+drwxr-xr-x  2 runner runner      4096 Dec 22 22:03 web
+-rw-r--r--  1 runner runner    121190 Dec 22 21:53 web.txt
+-rw-r--r--  1 runner runner     52836 Dec 22 21:54 web_0.png
+-rw-r--r--  1 runner runner    248049 Dec 22 21:56 web_10.png
+-rw-r--r--  1 runner runner    361682 Dec 22 21:58 web_17.png
+-rw-r--r--  1 runner runner    368217 Dec 22 21:58 web_18.png
+-rw-r--r--  1 runner runner    367969 Dec 22 21:58 web_19.png
+-rw-r--r--  1 runner runner    368499 Dec 22 21:59 web_20.png
+-rw-r--r--  1 runner runner    367932 Dec 22 21:59 web_21.png
+-rw-r--r--  1 runner runner    419004 Dec 22 21:55 web_4.png
+-rw-r--r--  1 runner runner    393192 Dec 22 21:55 web_5.png
+-rw-r--r--  1 runner runner    402796 Dec 22 21:56 web_6.png
+-rw-r--r--  1 runner runner    208639 Dec 22 21:56 web_7.png
+-rw-r--r--  1 runner runner    202823 Dec 22 21:56 web_8.png
+-rw-r--r--  1 runner runner    269480 Dec 22 21:56 web_9.png
+-rw-r--r--  1 runner runner      2644 Dec 22 22:00 web_gast.txt
+-rw-r--r--  1 runner runner      1928 Dec 22 21:57 web_host.txt
+
+/tmp/out/web:
+total 135684
+drwxr-xr-x 2 runner runner      4096 Dec 22 22:03 .
+drwxr-xr-x 3 runner runner      4096 Dec 22 22:03 ..
+-rw-r--r-- 1 runner runner     57996 Dec 22 22:03 index.apple-touch-icon.png
+-rw-r--r-- 1 runner runner      1242 Dec 22 22:03 index.apple-touch-icon.png.import
+-rw-r--r-- 1 runner runner      2973 Dec 22 22:03 index.audio.position.worklet.js
+-rw-r--r-- 1 runner runner      7298 Dec 22 22:03 index.audio.worklet.js
+-rw-r--r-- 1 runner runner      7816 Dec 22 22:03 index.html
+-rw-r--r-- 1 runner runner     50694 Dec 22 22:03 index.icon.png
+-rw-r--r-- 1 runner runner      1182 Dec 22 22:03 index.icon.png.import
+-rw-r--r-- 1 runner runner    315759 Dec 22 22:03 index.js
+-rw-r--r-- 1 runner runner 100622756 Dec 22 22:03 index.pck
+-rw-r--r-- 1 runner runner    131452 Dec 22 22:03 index.png
+-rw-r--r-- 1 runner runner      1156 Dec 22 22:03 index.png.import
+-rw-r--r-- 1 runner runner  37700666 Dec 22 22:03 index.wasm

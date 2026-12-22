@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+  LADEZEIT Gelände 841 ms
+  LADEZEIT Geländenetz 704 ms
+  BAUARTEN 57 für 150 Häuser
+  LADEZEIT Häuser 7756 ms
+  LADEZEIT Straßen, Städte, Flüsse 275 ms
+  LADEZEIT Wald 863 ms
+  LADEZEIT Requisiten 158 ms
+  LADEZEIT Gras 39 ms
+Welt fertig nach 10642 ms
+Netz: Raum wird geöffnet …
+  WS< {"type":"OPEN"}
+Netz: Raum offen. Code: JMKQR
+  WS< {"dst":"sturmfront-g2-jmkqr","payload":{"connectionId":"dc_ybgt79wz55","label":"dc_ybgt79wz55","metadata":{"nr":14656425
+  WS< {"dst":"sturmfront-g2-jmkqr","payload":{"candidate":{"candidate":"candidate:1 1 UDP 2114977791 10.1.0.118 51481 typ host
+WARNING: rtc::impl::IceTransport::LogCallback@391: juice: Address resolution failed for us-0.turn.peerjs.com:3478
+     at: LogCallback (src/WebRTCLibPeerConnection.cpp:56)
+ERROR: rtc::impl::IceTransport::LogCallback@391: juice: TURN address resolution failed
+   at: LogCallback (src/WebRTCLibPeerConnection.cpp:53)
+  WS< {"dst":"sturmfront-g2-jmkqr","payload":{"candidate":{"candidate":"candidate:2 1 UDP 1678769919 52.179.88.115 39952 typ s
+WARNING: rtc::impl::IceTransport::LogCallback@391: juice: Address resolution failed for eu-0.turn.peerjs.com:3478
+     at: LogCallback (src/WebRTCLibPeerConnection.cpp:56)
+ERROR: rtc::impl::IceTransport::LogCallback@391: juice: TURN address resolution failed
+   at: LogCallback (src/WebRTCLibPeerConnection.cpp:53)
+Netz: Mitspieler verbunden
+WARNING: rtc::impl::IceTransport::LogCallback@391: juice: Send failed, errno=101
+     at: LogCallback (src/WebRTCLibPeerConnection.cpp:56)
+host namen={ 1: "Anna", 146564251: "Ben" } nach 5.0 s
+host FAHRT Quad bei (-44.4, 0.0, 4.0) Fahrer=1 Tempo 13.3 Mitspieler sitzt=true
+host FAHRT danach Fahrer=0 modus=boden
+host sieht Anna bei (-45.1, 0.0, 5.6) hp=60.0
+host sieht Ben bei (-3.8, -0.2, 1825.0) hp=84.0
+host teile=["w,0,356,0,0"] lebend=42 akteure=2
+PRUEFUNG FERTIG

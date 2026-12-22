@@ -1,0 +1,35 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+WARNING: Image format ASTC_4x4_HDR not supported by hardware, converting to RGBAHalf.
+   at: _get_gl_image_and_format (drivers/gles3/storage/texture_storage.cpp:897)
+  LADEZEIT Gelände 1223 ms
+  LADEZEIT Geländenetz 1206 ms
+  BAUARTEN 57 für 150 Häuser
+  LADEZEIT Häuser 11057 ms
+  LADEZEIT Straßen, Städte, Flüsse 382 ms
+  LADEZEIT Wald 1321 ms
+  LADEZEIT Requisiten 349 ms
+  LADEZEIT Gras 54 ms
+Welt fertig nach 15624 ms
+START  LAGE x=-150.0 z=60.0 gier=0.00 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=false marken=0
+STICK vor (Finger -7)   LAGE x=-150.0 z=55.5 gier=0.00 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=true karte=false marken=0
+losgelassen              LAGE x=-150.1 z=48.6 gier=0.00 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=false marken=0
+Blick gedreht (Finger -9) LAGE x=-150.1 z=48.6 gier=0.00 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=false marken=0
+KARTE angetippt          LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=true marken=0
+KARTE markiert           LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=true marken=1
+KARTE daneben: zu        LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=true marken=1
+danach  LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=true marken=1
+PAD linker Stick         LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=false touch=true stick=false karte=false marken=1
+PAD rechter Stick        LAGE x=-150.2 z=48.2 gier=-1.16 waffe=gewehr baut=false teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD Touchpad Karte auf   LAGE x=-150.2 z=48.2 gier=-3.49 waffe=gewehr baut=false teile=0 edit=false pad=true touch=false stick=false karte=true marken=1
+PAD Kreuz markiert       LAGE x=-150.2 z=48.2 gier=-3.49 waffe=gewehr baut=false teile=0 edit=false pad=true touch=false stick=false karte=true marken=1
+PAD Touchpad Karte zu    LAGE x=-150.2 z=48.2 gier=-3.49 waffe=gewehr baut=false teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD RB Waffe vor         LAGE x=-150.2 z=48.2 gier=-3.49 waffe=flinte baut=false teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD Y Hacke              LAGE x=-150.2 z=48.2 gier=-3.49 waffe=flinte baut=false teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD B Baumodus           LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=true teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD RT Wand setzen       LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=true teile=0 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD L3 Editieren         LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=false teile=1 edit=true pad=true touch=false stick=false karte=false marken=1
+PAD RB Feld wählen       LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=true teile=1 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD L3 Fertig            LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=true teile=1 edit=false pad=true touch=false stick=false karte=false marken=1
+PAD L3+R3 Admin          LAGE x=-150.2 z=48.2 gier=-3.49 waffe=hacke baut=false teile=1 edit=true pad=true touch=false stick=false karte=false marken=1
