@@ -27,7 +27,7 @@
   #lview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   #v_play { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; align-items: flex-start; }
   #v_play h1 { font-size: clamp(26px, 4.4vw, 56px); margin-bottom: auto; text-shadow: 0 3px 0 #0d0a2c; } #mstats { display: none; }
-  .mlist { display: none; gap: 7px; width: min(380px, 100%); overflow: auto; padding: 3px; } #menu.mopen .mlist { display: grid; } #menu.mopen h1 { display: none; }
+  .mlist { touch-action: pan-y; display: none; gap: 7px; width: min(380px, 100%); overflow: auto; padding: 3px; } #menu.mopen .mlist { display: grid; } #menu.mopen h1 { display: none; }
   .mode { display: flex; align-items: center; gap: 13px; text-align: left; background: #120e36e6; color: var(--cream); border-radius: 12px; padding: 8px 15px; min-height: 54px; width: min(380px, 100%); } .mode.on { background: var(--cream); color: var(--ink); } .mode.off { opacity: .5; }
   .mode svg { width: 32px; height: 32px; flex: none; } .mode b { display: block; font: 400 18px/1.15 "Bowlby One", Outfit, sans-serif; } .mode span { font-size: 14px; font-weight: 400; } .mode input { width: 100%; margin-top: 4px; }
   .play { background: var(--coral); color: #fff !important; font: 400 clamp(24px, 3.4vw, 38px)/1 "Bowlby One", Outfit, sans-serif !important; border-radius: 14px; padding: 14px 20px; width: min(380px, 100%); box-shadow: 0 5px 0 #9c3526; } .play:active { transform: translateY(4px); box-shadow: 0 1px 0 #9c3526; }
@@ -35,7 +35,7 @@
   .lpan { width: min(540px, 54%); height: 100%; flex-direction: column; gap: 9px; background: #120e36d9; border-radius: 16px; padding: 12px; box-sizing: border-box; }
   .cats { display: flex; gap: 6px; align-items: center; flex: none; } .cats small { margin-left: auto; color: #cfc8ff; font-weight: 400; font-size: 13px; }
   .btn.cat { background: #ffffff1c; border: 0; border-radius: 10px; padding: 8px 14px; } .btn.cat.on { background: var(--cream); color: var(--ink); }
-  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow: auto; flex: 1; min-height: 0; align-content: start; padding: 4px; }
+  .lgrid { touch-action: pan-y; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow: auto; flex: 1; min-height: 0; align-content: start; padding: 4px; }
   .it { background: linear-gradient(#4d45a8, #2c2566); border-radius: 12px; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 3px solid #0000; font-size: 13px; line-height: 1.15; text-align: center; cursor: pointer; } .it i { width: 100%; height: 34px; border-radius: 8px; box-shadow: inset 0 -6px 0 #0002; } .it b { font-weight: 800; } .it span { color: var(--glow); font-weight: 800; } .it.on { border-color: var(--glow); } .it.eq span { color: #8be08a; }
   .lfoot { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; } .lfoot small { display: block; font-size: 13px; font-weight: 400; } .lfoot b { font: 400 18px/1.2 "Bowlby One", Outfit, sans-serif; }
   .btn.buy { background: var(--coral); color: #fff; border: 0; font: 400 17px/1 "Bowlby One", Outfit, sans-serif; padding: 12px 18px; border-radius: 12px; box-shadow: 0 4px 0 #9c3526; } .btn.buy.ok { background: #3f9f5a; box-shadow: 0 4px 0 #23663a; } .btn.buy:disabled { opacity: .45; }
@@ -110,7 +110,7 @@
   .phead { display: flex; align-items: center; gap: 10px; } .phead h2 { flex: 1; } #l_coins { color: #ffd45a; }
   .btn.big { font-size: 17px; padding: 12px; } .btn.warn { background: #5a1f1f; border-color: #ff8a7a55; }
   .tabs { display: flex; gap: 6px; } .tabs .btn { flex: 1; padding: 8px 6px; }
-  #s_body { overflow-y: auto; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
+  #s_body { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; padding-right: 4px; }
   .srow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 4px; border-bottom: 1px solid #ffffff0f; } .srow small { display: block; color: #8b96a6; font-size: 11px; font-weight: 500; }
   .sctl { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; } .rv { min-width: 34px; text-align: right; font-size: 12px; color: #ffd45a; }
   .sctl input[type=range] { width: 150px; } #admcode { width: 90px; background: #0b0f16; color: #fff; border: 1px solid #ffffff33; border-radius: 10px; padding: 8px; font: inherit; }
@@ -186,6 +186,6 @@
   const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
   addEventListener('error', e => showErr(e.message || e.error)); addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
 </script>
-<script type="module" src="lib/game.js?v=8"></script>
+<script type="module" src="lib/game.js?v=9"></script>
 </body>
 </html>
