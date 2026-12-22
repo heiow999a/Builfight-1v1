@@ -4,7 +4,7 @@ uniform sampler2D gc : source_color, repeat_enable, filter_linear_mipmap_anisotr
 uniform sampler2D wc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D wn : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ec : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D en : repeat_enable, filter_linear_mipmap;
 uniform sampler2D tc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D tn : repeat_enable, filter_linear_mipmap;
-uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float groesse = 768.;
+uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float groesse = 1024.;
 varying vec3 w; varying float steil;
 void vertex() { w = VERTEX; UV = VERTEX.xz / groesse + .5; steil = NORMAL.y; }
 void fragment() {

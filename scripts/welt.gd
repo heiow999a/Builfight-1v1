@@ -1,14 +1,16 @@
 class_name Welt
 extends Node3D
-# Karte 768 m (spielbar 520 m): Dorf, Werk, Hof, Weiler. Alles liegt auf dem Raster aus G.
-const GR := 768.0
+# Karte 1024 m (spielbar 632 m): 10 Städte und 2 weitere benannte Orte. Alles liegt auf dem Raster aus G.
+const GR := 1024.0
+const RAND := 316.0         # spielbar von -RAND bis RAND
 const ZE := 4.0
-const N := 193
+const N := 257
 var hoehe := PackedFloat32Array()
 var haeuser: Array[Haus] = []
 var karte: Image
 var beute: Array = []        # [Ort, Haus?]
-var kisten: Array = []
+var kisten: Array = []       # [Ort, Drehung] in den Häusern
+var baum_netze: Array = []
 var baum_ort := {}           # Zelle -> Array[Vector3] (zum Abbauen und für Bots)
 var fest := Fest.new()
 var gras_ref: Node3D
@@ -17,8 +19,24 @@ var _rq := {}                # Requisiten: Name -> {Kachel -> [[Transform, Licht
 var nk := FastNoiseLite.new()
 const STR := [ # [Art 0 Asphalt/1 Erde, Breite, Punkte]
 	[1, 6.2, [[-256, 40], [-190, 22], [-120, 2], [-66, -3], [-10, 2], [40, 3], [74, -4], [100, -30]]], [0, 8.0, [[100, -30], [122, -62], [133, -92], [133, -250]]], [0, 7.0, [[133, -112], [190, -112], [262, -96]]], [0, 6.0, [[133, -112], [84, -112]]],
-	[1, 5.0, [[8, 2], [9, -40], [6, -66], [-20, -110], [-30, -180], [-10, -262]]], [1, 5.0, [[-26, 1], [-27, 34], [-20, 66], [4, 90], [20, 150], [60, 262]]], [1, 4.6, [[-120, 2], [-134, 40], [-132, 92], [-138, 150]]], [1, 4.6, [[74, -4], [120, 40], [160, 96], [170, 150]]], [1, 4.6, [[20, 150], [100, 140], [170, 150], [262, 170]]], [1, 4.4, [[-30, -180], [-110, -150], [-170, -140]]]]
-const ORTE := [["Dorf", 0, 2, 78, 66], ["Werk", 133, -122, 70, 80], ["Hof", -134, 100, 40, 48], ["Weiler", 172, 150, 34, 34], ["Forsthaus", -172, -140, 26, 26]]
+	[1, 5.0, [[8, 2], [9, -40], [6, -66], [-20, -110], [-30, -180], [-10, -262]]], [1, 5.0, [[-26, 1], [-27, 34], [-20, 66], [4, 90], [20, 150], [60, 262]]], [1, 4.6, [[-120, 2], [-134, 40], [-132, 92], [-138, 150]]], [1, 4.6, [[74, -4], [120, 40], [160, 96], [170, 150]]], [1, 4.6, [[20, 150], [100, 140], [170, 150], [262, 170]]], [1, 4.4, [[-30, -180], [-110, -150], [-170, -140]]],
+	[1, 5.4, [[-70, -235], [70, -235]]], [1, 5.4, [[-318, 12], [-265, 12], [-215, 20], [-190, 22]]], [0, 6.0, [[74, -4], [160, 8], [215, 20], [318, 20]]], [0, 6.0, [[-50, 235], [100, 235]]], [1, 5.0, [[-138, 150], [-190, 200], [-205, 235], [-312, 235]]], [1, 5.0, [[170, 150], [212, 215], [212, 262], [312, 262]]], [1, 5.0, [[-170, -140], [-215, -200], [-215, -265], [-312, -265]]]]
+const ORTE := [["Ziegelhausen", 0, 2, 78, 66], ["Stahlwerk", 133, -122, 70, 80], ["Kornhof", -134, 100, 40, 48], ["Sonnenfeld", 172, 150, 34, 34], ["Wolfsruh", -172, -140, 26, 26],
+	["Nordhafen", 0, -235, 52, 38], ["Kiesgrube", -265, 12, 46, 38], ["Tannberg", 265, 20, 50, 38], ["Südstadt", 25, 235, 52, 38], ["Altmarkt", -255, 235, 48, 38], ["Bergwacht", 260, 262, 48, 38], ["Funkturm", -265, -265, 48, 36]]
+const MUSTER := { # Siedlungen: [Typ, Zelle x, Zelle z, Drehung] um die Ortsmitte, Straße verläuft dazwischen
+	a = [["dorfhaus", -8, -4, 2], ["backstein", -3, -4, 2], ["kate", 3, -3, 2], ["blechhaus", -8, 2, 0], ["kontor", -3, 2, 0], ["kate", 3, 2, 0], ["schuppen", 7, -4, 2]],
+	b = [["lager", -8, -5, 3], ["flach", -3, -4, 2], ["flach", 2, -4, 2], ["halle", -8, 2, 3], ["schuppen", -3, 2, 0], ["huette", 0, 2, 0], ["blechhaus", 4, 2, 0]],
+	c = [["kate", -7, -3, 2], ["huette", -3, -3, 2], ["dorfhaus", 1, -4, 2], ["kate", -7, 2, 0], ["backstein", -2, 2, 0], ["schuppen", 4, 2, 0]]}
+const SIEDLUNG := {"Nordhafen": "b", "Kiesgrube": "c", "Tannberg": "a", "Südstadt": "a", "Altmarkt": "a", "Bergwacht": "c", "Funkturm": "b"}
+static var _hs: Array = []
+static func plan() -> Array: # alle Häuser der Karte
+	if _hs.is_empty():
+		_hs = HS.duplicate()
+		for o: Array in ORTE:
+			if not SIEDLUNG.has(o[0]): continue
+			var ci := roundi(o[1] / G.T); var cj := roundi(o[2] / G.T)
+			for h: Array in MUSTER[SIEDLUNG[o[0]]]: _hs.append([h[0], ci + h[1], cj + h[2], h[3]])
+	return _hs
 const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West, 1 Ost)]
 	["dorfhaus", -9, -5, 2], ["blechhaus", -4, -4, 2], ["backstein", 3, -4, 2], ["dorfhaus", 8, -5, 2], ["backstein", -10, 2, 0], ["dorfhaus", -4, 3, 0], ["kontor", 3, 3, 0], ["blechhaus", 9, 2, 0], ["kate", -8, -10, 2], ["blechhaus", 3, -10, 3], ["kate", -2, -11, 1], ["backstein", -9, 8, 0], ["kate", -3, 8, 3], ["dorfhaus", 2, 9, 0], ["kate", 9, 8, 0], ["huette", -13, -2, 2], ["schuppen", 0, -6, 2], ["schuppen", 13, -5, 2], ["huette", 13, 3, 0], ["schuppen", -6, 6, 0],
 	["halle", 28, -30, 3], ["halle", 28, -22, 3], ["lager", 21, -31, 1], ["flach", 21, -26, 1], ["kontor", 21, -21, 1], ["flach", 28, -36, 3], ["flach", 34, -25, 2], ["halle", 34, -20, 0], ["lager", 16, -25, 1], ["huette", 22, -36, 1], ["flach", 28, -16, 3],
@@ -26,6 +44,7 @@ const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West,
 func _ready() -> void:
 	nk.seed = 7; nk.frequency = .006; nk.fractal_octaves = 4
 func hoch(x: float, z: float) -> float:
+	if z > 1100: return 0.0 if Vector2(x, z - 1800).length() < Auftakt.R * 1.1 else -5.0 # Spawninsel
 	var a := (x + GR * .5) / ZE; var b := (z + GR * .5) / ZE; var i := clampi(floori(a), 0, N - 2); var j := clampi(floori(b), 0, N - 2); var u := clampf(a - i, 0, 1); var v := clampf(b - j, 0, 1); var k := j * N + i
 	var p := hoehe[k]; var q := hoehe[k + 1]; var r := hoehe[k + N]; var s := hoehe[k + N + 1]
 	return p + (q - p) * u + (r - p) * v if u + v <= 1.0 else s + (r - s) * (1 - u) + (q - s) * (1 - v)
@@ -52,28 +71,28 @@ func gelaende() -> void:
 	for j in N:
 		for i in N:
 			var x := i * ZE - GR * .5; var z := j * ZE - GR * .5; var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var h := nk.get_noise_2d(x, z) * 26.0 + 5.0 + nk.get_noise_2d(x * 4 + 900, z * 4) * 2.2
-			h = maxf(h, -1.0) if h > 0 else h * .5; h *= smoothstep(6, 95, d); h *= lerpf(.22, 1.0, smoothstep(2, 34, s)); h += smoothstep(255, 380, rd) * (34.0 + nk.get_noise_2d(x * 1.7, z * 1.7 + 400) * 40.0); hoehe[j * N + i] = h if d > 1 else 0.0
-	karte = Image.create(768, 768, false, Image.FORMAT_RGBA8); karte.fill(Color(0, 0, 0, 1))
+			h = maxf(h, -1.0) if h > 0 else h * .5; h *= smoothstep(6, 95, d); h *= lerpf(.22, 1.0, smoothstep(2, 34, s)); h += smoothstep(326, 470, rd) * (40.0 + nk.get_noise_2d(x * 1.7, z * 1.7 + 400) * 40.0); hoehe[j * N + i] = h if d > 1 else 0.0
+	karte = Image.create(1024, 1024, false, Image.FORMAT_RGBA8); karte.fill(Color(0, 0, 0, 1))
 	for s: Array in STR:
 		var q: Array = s[2]
 		for k in q.size() - 1:
 			var a := Vector2(q[k][0], q[k][1]); var b := Vector2(q[k + 1][0], q[k + 1][1]); var br: float = s[1] * .5 + 3.0
-			for x in range(maxi(0, int(minf(a.x, b.x) - br + 384)), mini(767, int(maxf(a.x, b.x) + br + 384)) + 1):
-				for y in range(maxi(0, int(minf(a.y, b.y) - br + 384)), mini(767, int(maxf(a.y, b.y) + br + 384)) + 1):
+			for x in range(maxi(0, int(minf(a.x, b.x) - br + 512)), mini(1023, int(maxf(a.x, b.x) + br + 512)) + 1):
+				for y in range(maxi(0, int(minf(a.y, b.y) - br + 512)), mini(1023, int(maxf(a.y, b.y) + br + 512)) + 1):
 					var p := Vector2(x - 383.5, y - 383.5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
 					if f > 0 or d < 2.5:
 						var c := karte.get_pixel(x, y)
 						if s[0] == 0: c.r = maxf(c.r, f); c.g = maxf(c.g, clampf(1.0 - d / 3.0, 0, .8))
 						else: c.g = maxf(c.g, f)
 						karte.set_pixel(x, y, c)
-	for h: Array in HS: # Höfe und Trampelpfade um Häuser
+	for h: Array in plan(): # Höfe und Trampelpfade um Häuser
 		var sp := {halle = [3, 5], lager = [3, 4], kontor = [3, 3], kate = [2, 2], huette = [2, 1], schuppen = [1, 2]}.get(h[0], [3, 2]) as Array; var x0: float = h[1] * G.T; var z0: float = h[2] * G.T; var w: float = sp[0] * G.T; var l: float = sp[1] * G.T; var werk: bool = x0 > 75 and z0 < -70
 		for x in range(int(x0) - 6, int(x0 + w) + 7):
 			for z in range(int(z0) - 6, int(z0 + l) + 7):
-				var dx := maxf(maxf(x0 - x, x - x0 - w), 0); var dz := maxf(maxf(z0 - z, z - z0 - l), 0); var d := sqrt(dx * dx + dz * dz); var c := karte.get_pixel(x + 384, z + 384); var f := clampf(1.0 - d / 5.5, 0, 1)
+				var dx := maxf(maxf(x0 - x, x - x0 - w), 0); var dz := maxf(maxf(z0 - z, z - z0 - l), 0); var d := sqrt(dx * dx + dz * dz); var c := karte.get_pixel(x + 512, z + 512); var f := clampf(1.0 - d / 5.5, 0, 1)
 				c.g = maxf(c.g, f * .8)
 				if werk: c.r = maxf(c.r, f * .75)
-				c.a = clampf(.45 + d * .3, .45, 1.0) if d < 2 else c.a; karte.set_pixel(x + 384, z + 384, c)
+				c.a = clampf(.45 + d * .3, .45, 1.0) if d < 2 else c.a; karte.set_pixel(x + 512, z + 512, c)
 func gelaende_netz() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/gelaende.gdshader")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
@@ -102,14 +121,15 @@ func req(n: String, tr: Transform3D, l := 1.0, stk := "") -> void: # stk: gehör
 func stell(n: String, x: float, z: float, w := 0.0, dy := 0.0, k := 1.0, l := 1.0) -> void: if not bei_haus(x, z, .2): req(n, Transform3D(Basis(Vector3.UP, w) * k, Vector3(x, hoch(x, z) + dy, z)), l)
 func bauen(fortschritt: Callable) -> void:
 	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); add_child(fest); var i := 0
-	for h: Array in HS:
-		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / HS.size(), "Häuser")
+	for h: Array in plan():
+		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / plan().size(), "Häuser")
 		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]
 		hs.b.marke(""); hs.fern.marke(""); var nz := [[hs.b.netz(1), hs.b.liste(1), hs.b], [hs.b.netz(2), hs.b.liste(2), hs.b], [hs.fern.netz(), hs.fern.liste(), hs.fern, true]]
 		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t][0]; add_child(mi); mi.visibility_range_end = [0.0, sicht + 8, 0.0][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		fest.haus(hs, nz)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
+		kisten.append_array(hs.kisten)
 		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
 	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke()
 	await fortschritt.call(.72, "Wald"); _wald()
@@ -166,7 +186,7 @@ func _bauwerke() -> void:
 	var b := Bauer.new(); b.ton = Color(1, 1, 1)
 	for z: Array in [[100, -44, 100, -98], [100, -98, 80, -98], [80, -98, 80, -192], [80, -192, 128, -192], [139, -192, 200, -192], [200, -192, 200, -118], [200, -106, 200, -72], [200, -72, 140, -72], [100, -44, 112, -40], [131, -60, 140, -72]]: _zaun(b, z[0], z[1], z[2], z[3])
 	for m: Array in [[-50, -7, -44, -7], [-28, -7, -21, -7], [-3, -6.5, 5, -6.5], [14, -7, 16, -7], [31, -7, 41, -7], [-50, -7, -50, -28], [-28, -7, -28, -21], [14, -7, 14, -24], [36, -7, 36, -28], [58, -9, 58, -28], [-52, 8, -52, 30], [-30, 13, -30, 24], [-4, 13, 13, 13], [-4, 13, -4, 30], [38, 12, 38, 30], [64, 9, 64, 26], [-58, 9, -52, 8], [33, 9, 45, 9], [-50, -28, -24, -28], [14, -30, 40, -30], [-22, 28, -4, 30], [13, 30, 38, 30]]: if not bei_haus((m[0] + m[2]) * .5, (m[1] + m[3]) * .5, .5): _mauer(b, m[0], m[1], m[2], m[3], 1.05)
-	_wasserturm(b, Vector3(-58, 0, -36)); _wasserturm(b, Vector3(178, 0, -160)); _setzen(b)
+	_wasserturm(b, Vector3(-58, 0, -36)); _wasserturm(b, Vector3(178, 0, -160)); _wasserturm(b, Vector3(-306, 0, -292)); _wasserturm(b, Vector3(300, 0, 44)); _setzen(b)
 	for a: Array in [[141.5, -136.5, PI], [-150.0, 112.0, .4], [30.0, -12.0, 1.7], [125.0, -170.0, 0.1]]: _laster(Vector3(a[0], hoch(a[0], a[1]), a[1]), a[2])
 func _wasserturm(b: Bauer, p: Vector3) -> void:
 	b.marke("W%d" % int(p.x)); p.y = hoch(p.x, p.z); var y := 11.0
@@ -195,6 +215,7 @@ func _wald() -> void:
 	# [Nahnetz, Fernnetz, Stammradius]
 	for a: Array in [["f", 15.5, .20, .20], ["f", 19.0, .28, .165], ["f", 11.0, .10, .21], ["k", 15.0, .34, .19], ["k", 12.0, .2, .22]]: arten.append([Natur.nadelbaum("fichte" if a[0] == "f" else "kiefer", a[1], arten.size() + 3, a[2], a[3]), Natur.fernbaum(["ffichte0", "ffichte1", "ffichte3", "fkiefer0", "fkiefer1"][arten.size()], a[1] * [.36, .33, .42, .46, .56][arten.size()], a[1]), .24])
 	for a: Array in [[true, 12.0], [true, 9.5], [false, 11.0], [false, 8.5]]: arten.append([Natur.laubbaum(a[0], a[1], arten.size() + 5), Natur.fernbaum("flaub1" if a[0] else "flaub0", a[1] * (.70 if a[0] else .85), a[1]), .2])
+	for a: Array in arten: baum_netze.append(a[0])
 	var b1 := []; for k in 3: b1.append(Natur.busch(k, 2.1, 1.75))
 	var ka := {}; var fe := {}; var baeume: Array = []; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
@@ -203,13 +224,14 @@ func _wald() -> void:
 		if art < 100:
 			if not fe.has(fk): fe[fk] = []
 			(fe[fk] as Array).append(tr)
-		if art < 100 and absf(x) < 290 and absf(z) < 290: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
-		if art < 100 and absf(x) < 290 and absf(z) < 290:
+		if art < 100 and absf(x) < 345 and absf(z) < 345: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
+		if art < 100 and absf(x) < 345 and absf(z) < 345:
 			baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; var bn := "T%d" % baeume.size(); var ob := fest.objekt(bn, Vector3(x, y, z), "holz", 220.0, s, Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z))); ob.tr = tr; ob.netz = arten[art][0]; baeume.append([bn, key, nr, fk, fe[fk].size() - 1, tr])
 	var st := 5.4; var n := int(GR / st)
 	for j in n:
 		for i in n:
-			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(230, 330, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
+			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(300, 390, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
+			if rd > 360 and u > .45 + .3 * v: continue
 			if s < 2.2 or (d < 3 and bei_haus(x, z, 3.2)): continue
 			if d < 0:
 				if u < .10 and s > 2.6: lege.call([5, 6, 7, 8, 5, 3][r.randi() % 6], x, z, k * .85)
@@ -219,8 +241,8 @@ func _wald() -> void:
 			elif s < 14 and u < .16: lege.call([5, 6, 7, 3, 0, 2][r.randi() % 6], x, z, k * .95)
 			elif u < .035: lege.call(r.randi() % 9, x, z, k)
 			elif u > .885: lege.call(100 + r.randi() % 3, x, z, r.randf_range(.5, 1.15))
-			elif u > .872 and rd < 300: stell("namaqualand_boulder_05", x, z, r.randf() * TAU, -.1, r.randf_range(.8, 3.4))
-			elif u > .868 and rd < 300: stell("dead_tree_trunk", x, z, r.randf() * TAU, 0, r.randf_range(1.0, 1.8))
+			elif u > .872 and rd < 340: stell("namaqualand_boulder_05", x, z, r.randf() * TAU, -.1, r.randf_range(.8, 3.4))
+			elif u > .868 and rd < 340: stell("dead_tree_trunk", x, z, r.randf() * TAU, 0, r.randf_range(1.0, 1.8))
 	for a: Array in [[116.0, -74.0, 3], [112.0, -80.0, 0], [118.5, -88.0, 3], [111.0, -90.0, 1], [146.0, -84.0, 5], [147.0, -104.0, 5], [123.0, -94.0, 5]]: lege.call(a[2], a[0], a[1], 1.0)
 	var mk := {}
 	for k: Vector3i in ka:
@@ -288,7 +310,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var dicht: int = [120, 230, 360][G.qual]; var mh: Array = []
 	for h in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
 	for q in dicht:
-		var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 384), 0, 767), clampi(int(z + 384), 0, 767)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false
+		var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false
 		for h: Haus in mh:
 			if x > h.ort.x - .2 and x < h.ort.x + h.nx * G.T + .2 and z > h.ort.z - .2 and z < h.ort.z + h.nz * G.T + .2: drin = true
 			elif x > h.ort.x - 1.1 and x < h.ort.x + h.nx * G.T + 1.1 and z > h.ort.z - 1.1 and z < h.ort.z + h.nz * G.T + 1.1: am = true

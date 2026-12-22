@@ -13,6 +13,8 @@ func hin(p: Vector3, g: float, n := -.04) -> void: var a: Akteur = m.spiel.ich; 
 func _lauf(was: String) -> void:
 	await warte(4)
 	if was == "bilder": await bilder()
+	elif was == "portraet": await portraet()
+	elif was == "schau": await schau()
 	elif was == "spiel": await spielen()
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
@@ -23,7 +25,7 @@ func _lauf(was: String) -> void:
 func bilder() -> void:
 	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
 	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(4); gras(); await warte(3); if w.call("lobby"): await bild("lobby")
-	m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.ich.slots = ["gewehr", "flinte"]
+	m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true)
 	for q: Array in [["strasse", Vector3(133.5, 0, -88), 0.0], ["dorf", Vector3(18, 0, 2.5), 1.45], ["innen", Vector3(23.2, 0, -11.9), -.42], ["innen2", Vector3(17.6, 0, -11.6), .2], ["halle", Vector3(150, 0, -121), .5], ["wald", Vector3(-70, 0, -90), 1.0], ["dorf2", Vector3(-60, 0, 0), -1.75], ["werk2", Vector3(134, 0, -150), 3.0]]:
 		if not w.call(q[0]): continue
 		hin(q[1], q[2]); s.kpos = s.ich.kopf(); await warte(8); gras(); await warte(12); await bild(q[0])
@@ -39,7 +41,7 @@ func bilder() -> void:
 		for i in 4: s.ich.sol.wechsel = .72; await warte(1)
 		s.ich.sol.wechsel = .62; await warte(1); await bild("wechsel"); G.adm.unl = true; m.adm.tab = 0; m.adm.auf(); await warte(5); await bild("admin"); m.adm.zu(); G.adm.unl = false; m.adm.auf(); await warte(5); await bild("code"); m.adm.zu(); m.hud.pausiert = true; await warte(3); await bild("pause"); m.hud.pausiert = false
 		G.adm.unl = true; G.adm.esp = true; s.adm_bots(3); var bi := 0; for id: int in s.akt: if s.akt[id].bot: s.akt[id].global_position = s._frei(s.ich.global_position + Basis(Vector3.UP, s.ich.gier) * Vector3(-6 + bi * 6, 0, -14 - bi * 5)); bi += 1
-		await warte(12); await bild("esp"); G.adm.unl = false; G.adm.esp = false; s.ich.waffe = "gewehr"
+		await warte(12); await bild("esp"); G.adm.unl = false; G.adm.esp = false; s.waehlen(1, true)
 	if w.call("zug"): # Waffenwechsel in vier Schritten nebeneinander, von vorn rechts
 		hin(Vector3(8, 0, 40), 0); s.ich.sol.visible = false; var q := []
 		for i in 5:
@@ -260,7 +262,52 @@ func netz(was: String) -> void:
 		if i > 8: s.ich.wunsch = Vector2(.6 * sin(i * .8), 0)
 		if i == 14 and was == "gast": s.ich.mat.holz = 100; s.tat_alle(["bau", "w", s.bau.ziel("w", s.ich.global_position, 0, 0), "holz"])
 		if i == 20 and was == "host": Netz.alle(["schuss", Vector3(0, 1, -20), "gewehr"]); s.lebend = 42
-		if i == 24 and was == "gast": Netz.chef(["schaden", 1, 0.0]); s.ich.dinge.verband = 1; s.heilen("verband")
+		if i == 24 and was == "gast": Netz.chef(["schaden", 1, 0.0]); s.ich.slots[4] = {art = "verband", n = 1}; s.waehlen(5); s.heilen("verband")
 	for id: int in s.akt: if not s.akt[id].bot: print(was, " sieht ", s.akt[id].anzeige, " bei ", s.akt[id].global_position.snapped(Vector3.ONE * .1), " hp=", s.akt[id].hp)
 	print(was, " teile=", s.bau.teile.keys(), " lebend=", s.lebend, " akteure=", s.akt.size()); if DisplayServer.get_name() != "headless": await bild("netz_" + was)
 	await m.get_tree().create_timer(3 if was == "gast" else 1).timeout
+
+func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
+	m.set_process(false); m.lobby.visible = false; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(320, 300); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
+	for q: Array in [[Vector3(-32, 28, 0), 1.7, Color(1, .95, .86)], [Vector3(-10, 200, 0), 1.3, Color(.55, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
+	var c := Camera3D.new(); c.fov = 28; sv.add_child(c); c.make_current()
+	for i in 21:
+		var f := Soldat.new(Color.WHITE, "s%02d" % i if i else ""); sv.add_child(f); f.nimm(""); f.waffe.visible = false; f.rotation.y = PI - .42; f.tanze("t04")
+		for z in 8: f._hist = 0; f._takt = 0; f.schritt(.05)
+		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
+	var zeit := [0.9, 1.4, 2.0, 1.1, .5, .8, 1.0, 1.3, .7, 1.6, 1.1, 1.0, 1.5, .9, 1.2, .8, 1.4, 1.0, 1.2, .6, 1.3]
+	for i in 21:
+		var fi := Image.create(320 * 4, 300, false, Image.FORMAT_RGBA8); var f := Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); var tl := 0.0; c.position = Vector3(0, 1.25, 5.3); c.look_at(Vector3(0, 1.02, 0)); var T := Tanz.D["t%02d" % i]; var lang: float = 60.0 / T[1] * T[2]
+		for k in 5:
+			var zz: float = zeit[i] if k == 4 else lang * (k + .5) / 4.0
+			if k == 4: f.queue_free(); f = Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); tl = 0
+			while tl < zz: f._hist = 0; f._takt = 0; f.schritt(.05); tl += .05
+			f.waffe.visible = false; await warte(3); await RenderingServer.frame_post_draw; var im := sv.get_texture().get_image()
+			if k == 4: im.save_webp("%s/pt%02d.webp" % [aus, i])
+			else: im.convert(Image.FORMAT_RGBA8); fi.blit_rect(im, Rect2i(0, 0, 320, 300), Vector2i(320 * k, 0))
+		fi.save_webp("%s/film%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
+	print("PORTRAETS fertig")
+func schau() -> void: # Lobby, Intro, Auftakt, Sieg
+	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
+	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(3); var L: Lobby = m.lobby
+	if w.call("lobby"):
+		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
+		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L._optionen(); await warte(6); await bild("l_optionen"); L.zu()
+	if w.call("intro"):
+		m.intro_an(); m.set_process(false); var it: Intro = m.intro
+		for z: float in [1.3, 2.4, 3.6, 5.6]:
+			while it.t < z: it.takt(.05)
+			gras(); await warte(2); await bild("i_%d" % int(z * 10))
+		it.queue_free(); m.intro = null; m.set_process(true); m.lobby.visible = true
+	if w.call("auftakt"):
+		G.args["auftakt"] = "1"; m.beginnen("br", 77); var s: Spiel = m.spiel; var a: Auftakt = s.auftakt; await warte(6); await bild("a_insel"); a.t = 9.9; await warte(3)
+		for z: float in [2.2, 5.6, 7.2]:
+			while a.phase == "einstieg" and a.t < z: await phys(1)
+			await warte(2); await bild("a_%d" % int(z * 10))
+		while a.phase != "flug": await phys(1)
+		a.t = a.dauer * .3; s.ich.gier += .5; await warte(3); await bild("a_flug"); m.hud._tat("sprung", true); await phys(3); s.ich.neig = -.7; await warte(4); s.ich.global_position.y = 110; await warte(3); await bild("a_fall"); s.ich.neig = -.35; s.ich.global_position.y = 60 + m.welt.hoch(s.ich.global_position.x, s.ich.global_position.z); await warte(3); await phys(24); await warte(6); await bild("a_gleit"); m._raus(); await warte(3); G.args.erase("auftakt")
+	if w.call("sieg"):
+		m.beginnen("br", 78); var s: Spiel = m.spiel; s.ich.modus = "boden"; hin(Vector3(18, 0, 2.5), 1.45); await warte(4); s.ich.slots = [{art = "gewehr", st = 4, mag = 24}, {art = "flinte", st = 1, mag = 5}, {art = "smg", st = 2, mag = 30}, {art = "praezision", st = 3, mag = 1}, {art = "verband", n = 3}]; s.waehlen(1, true); var k: Dictionary = s.kisten.values()[0]; for x: Dictionary in s.kisten.values(): if (x.p as Vector3).distance_to(Vector3(20, 0, -10)) < (k.p as Vector3).distance_to(Vector3(20, 0, -10)): k = x
+		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.3 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); await warte(6); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
+		s.ich.abschuesse = 7; s.lebend = 1; s._ende(1); m.hud.ende_.t = .75; await warte(1); await bild("s_sieg1"); m.hud.ende_.t = 3.4; s.sieg_t = 2.5; await warte(3); await bild("s_sieg2"); m.hud.ende_ = {sieg = false, platz = 12, ab = 3, lohn = s.lohn, t = 2.0, tot = true}; await warte(2); await bild("s_tot"); m._raus()
+func modusbilder() -> void: pass

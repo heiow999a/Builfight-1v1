@@ -5,7 +5,7 @@ signal liste
 signal getrennt(t: String)
 const PRE := "sturmfront-g1-"
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}, {"urls": ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], "username": "peerjs", "credential": "peerjsp"}]}
-var ws: WebSocketPeer; var mp: WebRTCMultiplayerPeer; var code := ""; var host := false; var an := false; var fern := {}; var von := {}; var puls := 0.0; var offen := false; var namen := {}; var naechste := 2; var zeit := 0.0; var spiel: Node; var ich_da := false
+var ws: WebSocketPeer; var mp: WebRTCMultiplayerPeer; var code := ""; var host := false; var an := false; var fern := {}; var von := {}; var puls := 0.0; var offen := false; var namen := {}; var kits := {}; var naechste := 2; var zeit := 0.0; var spiel: Node; var ich_da := false
 func aktiv() -> bool: return an and mp != null
 func sendbar() -> bool: # es gibt mindestens eine offene Leitung
 	if not aktiv(): return false
@@ -18,9 +18,9 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_weg, CONNECT_DEFERRED)
 func _da(i: int) -> void:
 	if host: status.emit("Mitspieler verbunden")
-	elif i == 1: ich_da = true; hallo.rpc_id(1, G.name_ich); status.emit("Verbunden")
+	elif i == 1: ich_da = true; hallo.rpc_id(1, G.name_ich, Profil.kit()); status.emit("Verbunden")
 func _weg(i: int) -> void:
-	alt.append(fern.get(i)); namen.erase(i); fern.erase(i)
+	alt.append(fern.get(i)); namen.erase(i); kits.erase(i); fern.erase(i)
 	for q: String in von.keys(): if von[q] == i: von.erase(q)
 	if not host and i == 1: verlassen(); getrennt.emit("Der Gastgeber hat das Spiel verlassen.")
 	elif host: _namen_senden(); getrennt.emit("")
@@ -30,7 +30,7 @@ func _zuf(n: int) -> String:
 	var s := ""; for i in n: s += "ABCDEFGHJKMNPQRSTUVWXYZ23456789"[randi() % 31]
 	return s
 func hosten(c := "") -> void:
-	verlassen(); host = true; an = true; code = c if c != "" else _zuf(5); mp = WebRTCMultiplayerPeer.new(); mp.create_server(); multiplayer.multiplayer_peer = mp; namen = {1: G.name_ich}; naechste = 2; _ws(PRE + code.to_lower()); status.emit("Raum wird geöffnet …"); liste.emit()
+	verlassen(); host = true; an = true; code = c if c != "" else _zuf(5); mp = WebRTCMultiplayerPeer.new(); mp.create_server(); multiplayer.multiplayer_peer = mp; namen = {1: G.name_ich}; kits = {1: Profil.kit()}; naechste = 2; _ws(PRE + code.to_lower()); status.emit("Raum wird geöffnet …"); liste.emit()
 func beitreten(c: String) -> void:
 	verlassen(); host = false; an = true; ich_da = false; code = c.strip_edges().to_upper(); zeit = 25.0; _ws(PRE + "g-" + _zuf(12).to_lower()); status.emit("Suche Raum %s …" % code)
 func verlassen() -> void:
@@ -79,10 +79,14 @@ func _verb(i: int, an_: String, v: String) -> WebRTCPeerConnection:
 		if t == "offer": p.merge({"metadata": {"nr": i}, "label": v, "reliable": true, "serialization": "binary"})
 		_senden(t.to_upper(), an_, p))
 	c.ice_candidate_created.connect(func(mid: String, idx: int, s: String) -> void: _senden("CANDIDATE", an_, {"candidate": {"candidate": s, "sdpMid": mid, "sdpMLineIndex": idx}, "type": "data", "connectionId": v})); return c
+func kit_neu() -> void: # neue Ausrüstung den Mitspielern mitteilen
+	if not aktiv(): return
+	if host: kits[1] = Profil.kit()
+	elif sendbar(): hallo.rpc_id(1, G.name_ich, Profil.kit())
 func _namen_senden() -> void: liste.emit(); if host and sendbar(): namen_neu.rpc(namen)
-@rpc("any_peer", "reliable") func hallo(n: String) -> void: if host: namen[multiplayer.get_remote_sender_id()] = n.left(16); _namen_senden()
+@rpc("any_peer", "reliable") func hallo(n: String, k: Array) -> void: if host: var i := multiplayer.get_remote_sender_id(); namen[i] = n.left(16); kits[i] = k; _namen_senden()
 @rpc("authority", "reliable") func namen_neu(n: Dictionary) -> void: namen = n; liste.emit()
-@rpc("authority", "reliable") func start(m: String, s: int, n: Dictionary) -> void: namen = n; get_tree().current_scene.beginnen(m, s)
+@rpc("authority", "reliable") func start(m: String, s: int, n: Dictionary, k: Dictionary) -> void: namen = n; kits = k; get_tree().current_scene.beginnen(m, s)
 @rpc("any_peer", "unreliable_ordered") func lage(d: PackedFloat32Array) -> void: if spiel: spiel.netz_lage(multiplayer.get_remote_sender_id(), d)
 @rpc("authority", "unreliable_ordered") func bots(d: PackedFloat32Array) -> void: if spiel: spiel.netz_bots(d)
 @rpc("any_peer", "reliable") func tat(a: Array) -> void: if spiel: spiel.netz_tat(multiplayer.get_remote_sender_id(), a)

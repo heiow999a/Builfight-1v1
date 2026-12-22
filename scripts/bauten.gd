@@ -163,7 +163,7 @@ func geht(t: String, z: Array) -> String: # "" = erlaubt, sonst Grund
 	else:
 		var k := _platz(t, i, j, y)
 		if k != "": return "Steht schon" if not teile.has(k) or teile[k].typ == t else "Platz ist belegt"
-	var x := (i + (.5 if t != "w" or z[3] == 0 else 0.0)) * G.T; var w := (j + (.5 if t != "w" or z[3] == 1 else 0.0)) * G.T; if absf(x) > 262 or absf(w) > 262: return "Außerhalb"
+	var x := (i + (.5 if t != "w" or z[3] == 0 else 0.0)) * G.T; var w := (j + (.5 if t != "w" or z[3] == 1 else 0.0)) * G.T; if absf(x) > Welt.RAND + 4 or absf(w) > Welt.RAND + 4: return "Außerhalb"
 	var ab := y * S + (.3 if t == "b" else (1.7 if t == "d" else 3.1)); if ab < welt.hoch(x, w): return "Im Boden"
 	for h in welt.haeuser: # nur echte Hindernisse im Haus: Treppenhaus und Dachstuhl
 		if x < h.ort.x - .1 or x > h.ort.x + h.nx * G.T + .1 or w < h.ort.z - .1 or w > h.ort.z + h.nz * G.T + .1: continue

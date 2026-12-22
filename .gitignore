@@ -4,3 +4,4 @@
 ausgabe/
 webrtc*/
 node_modules/
+__pycache__/

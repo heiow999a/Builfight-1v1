@@ -8,7 +8,7 @@ const TABS := [
 	["Bewegung", [["h", "Schutz"], ["s", "god", "Gottmodus", "Kein Schaden, auch nicht vom Sturm"], ["h", "Bewegung"], ["r", "speed", "Tempo", 100, 300, 10, " %"], ["r", "jump", "Sprunghöhe", 100, 600, 25, " %"], ["s", "fly", "Fliegen", "Springen = hoch, Ducken = runter"], ["s", "noclip", "Noclip", "Beim Fliegen durch Wände"], ["h", "Sofort"], ["b", "heilen", "Heilen"], ["b", "gegner", "Zu einem Gegner"], ["b", "mitte", "In die Kreismitte"], ["k", "", "Teleport: Karte antippen"]]],
 	["Welt", [["h", "Bots"], ["s", "freeze", "Bots einfrieren", ""], ["o", "stufe", "Bot-Stärke", ["Leicht", "Mittel", "Schwer", "Profi", "Extrem"]], ["b", "bot1", "+1 Bot"], ["b", "bot5", "+5 Bots"], ["b", "botweg", "Bots entfernen"], ["h", "Sturm und Zeit"], ["s", "storm", "Sturm anhalten", ""], ["r", "time", "Zeit", 25, 200, 25, " %"], ["h", "Runde"], ["b", "sieg", "Sofort gewinnen"]]],
 	["Bauen", [["h", "Bauen"], ["s", "unbreak", "Eigene Bauteile unzerstörbar", ""], ["s", "infMats", "Unendlich Material", ""], ["b", "bauweg", "Alle Bauten löschen"]]],
-	["Menü", [["h", "Einstellungen"], ["b", "sperren", "Admin sperren"], ["b", "reset", "Alles zurücksetzen"]]]]
+	["Menü", [["h", "Einstellungen"], ["b", "royals", "+5000 Royals"], ["b", "sperren", "Admin sperren"], ["b", "reset", "Alles zurücksetzen"]]]]
 const SCHNELL := [["aim", "Aimbot"], ["esp", "Wallhack"], ["wallHit", "Durch Wände"], ["god", "Gottmodus"], ["fly", "Fliegen"], ["infAmmo", "Munition ∞"]]
 var m: Node; var tab := 0; var code := ""; var inhalt: Control; var fehler := ""; var pv: Array[bool] = []
 func _init(main: Node) -> void: m = main
@@ -74,7 +74,7 @@ func _menue(v: VBoxContainer, _sy: int) -> void:
 			"k":
 				l.add_child(m._lb(e[2], 15, Color(.72, .76, .74))); var t := TextureRect.new(); t.texture = m.hud.karte.texture; t.custom_minimum_size = Vector2(300, 300); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.size_flags_horizontal = SIZE_SHRINK_BEGIN; l.add_child(t)
 				t.gui_input.connect(func(ev: InputEvent) -> void:
-					if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and m.spiel: m.spiel.adm_ort(clampf((ev.position.x / 300.0 - .5) * 768, -250, 250), clampf((ev.position.y / 300.0 - .5) * 768, -250, 250)); zu())
+					if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and m.spiel: m.spiel.adm_ort(clampf((ev.position.x / 300.0 - .5) * 1024, -Welt.RAND, Welt.RAND), clampf((ev.position.y / 300.0 - .5) * 1024, -Welt.RAND, Welt.RAND)); zu())
 func _reiter(i: int) -> void: tab = i; bauen()
 func _opt(k: String, i: int) -> void: G.adm[k] = float(i); bauen()
 func _um(k: String) -> void: G.adm[k] = not G.adm[k]; bauen()
@@ -84,6 +84,8 @@ func _tat(k: String) -> void:
 	if k == "reset":
 		for q: String in G.ADEF: if q != "unl": G.adm[q] = G.ADEF[q]
 		G.sichern(); bauen(); return
+	if k == "royals": Profil.laden(); Profil.royals += 5000; Profil.sichern(); m.ton.hier("kauf"); if m.lobby: m.lobby.stand()
+	if k == "royals": return
 	if s == null: fehler = ""; m.st.text = "Erst eine Runde starten."; zu(); return
 	match k:
 		"heilen": s.ich.hp = 100; s.ich.sch = 100
