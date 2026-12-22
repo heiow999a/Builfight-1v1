@@ -374,8 +374,9 @@ func _draw() -> void:
 	if sp.auftakt and sp.auftakt.phase == "einstieg":
 		if sp.auftakt.blende > 0: draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, u)), Color(.9, .93, .95, sp.auftakt.blende))
 		return
+	var wt := 260.0 if a.modus != "boden" else 105.0
 	# Karte: Pfeil, Mitspieler, Sturm
-	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); if karte.visible and not (sp.auftakt and sp.auftakt.phase == "insel"): draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W); var wt := 260.0 if a.modus != "boden" else 105.0
+	var Rk := 92 * S; var K := Vector2(20, 18) * S + Vector2(Rk, Rk); if karte.visible and not (sp.auftakt and sp.auftakt.phase == "insel"): draw_colored_polygon(PackedVector2Array([K + Vector2(0, -9) * S, K + Vector2(6.5, 7) * S, K + Vector2(0, 3.5) * S, K + Vector2(-6.5, 7) * S]), W)
 	var yy := 0
 	for id: int in sp.akt:
 		var o: Akteur = sp.akt[id]; if o == a or o.bot or o.team != a.team: continue
