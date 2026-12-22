@@ -26,7 +26,7 @@ def tang(v, uv, t, n):
     for k in range(3): np.add.at(A, t[:, k], T); np.add.at(H, t[:, k], sg)
     A -= n*(A*n).sum(1, keepdims=True); A /= np.linalg.norm(A, axis=1, keepdims=True)+1e-9; return np.c_[A, np.where(H < 0, -1, 1)]
 for f, n, size in ((0, 'soldat', 2048), (0, 'soldat_fern', 512), (1, 'gewehr', 1024), (2, 'flinte', 512), (3, 'hacke', 256), (4, 'sack', 256), (5, 'rad', 512)):
-    subprocess.run(['/tmp/sdf', 'backen', str(f), f'{G}/{n}.txt', str(size), f'/tmp/{n}'], check=True)
+    0 and subprocess.run(['/tmp/sdf', 'backen', str(f), f'{G}/{n}.txt', str(size), f'/tmp/{n}'], check=True)
     c, no, r = [Image.open(f'/tmp/{n}_{k}.ppm') for k in 'cnr']; ca = np.asarray(c).astype('f4'); ra = np.asarray(r).astype('f4')/255; na = np.asarray(no)
     ca = ca*(.35+.65*ra[..., :1]**.8); Image.fromarray(ca.clip(0, 255).astype('u1')).save(f'{M}/{n}_c.png'); Image.fromarray(np.dstack([na[..., 0], na[..., 1], (ra[..., 1]*255).astype('u1')])).save(f'{M}/{n}_n.png')
     if f in (1, 2, 5, 3): Image.fromarray((ra[..., 2]*255).astype('u1')).resize((size//2, size//2)).save(f'{M}/{n}_m.png')

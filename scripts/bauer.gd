@@ -1,6 +1,6 @@
 class_name Bauer
 # Sammelt Flächen je Material und macht daraus Netze; "kol" sind die Kollisionsdreiecke.
-const MISCH := ["putz", "putz2", "innen", "ziegelwand", "decke", "dielen", "betonboden", "rostblech", "dachblech"]
+const MISCH := ["putz", "putz2", "innen", "ziegelwand", "decke", "dielen", "betonboden", "rostblech", "dachblech", "ziegeldach"]
 const FEIN := ["innen", "decke", "dielen", "betonboden", "holz", "glas", "loch", "olivlack"]
 var s := {}
 var kol := PackedVector3Array()

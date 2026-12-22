@@ -232,6 +232,7 @@ func _satteldach(W: float, L: float, mt: String, neig: float, offen: bool) -> vo
 		if not offen:
 			for i in int(lg / .9) + 1: b.balken("altholz", first + X * (-lg * .5 + i * .9) + ab * .93 - n * .06, first + X * (-lg * .5 + i * .9) + ab - n * .06, .07, .1)
 	b.balken(mt if mt != "ziegeldach" else "ziegeldach", mi + Vector3(0, hh + .1, 0) - X * (lg * .5 + u), mi + Vector3(0, hh + .1, 0) + X * (lg * .5 + u), .28, .09)
+	for s: float in [-1.0, 1.0]: b.ton.r = .5; b.box(wand, mi + Z * s * sp * .5 + Vector3(0, .02 - gr, 0), (X * lg + Z * D).abs() + Vector3(0, .24, 0))
 	for e2: float in [-1.0, 1.0]: # Giebel
 		for f: float in ([1.0, -1.0] if offen else [1.0]):
 			var c := mi + X * e2 * (lg * .5 + D * .5 * f) - Vector3(0, gr, 0); var a := c - Z * (sp * .5 + .15); var d := c + Z * (sp * .5 + .15); var t := c + Vector3(0, hh + gr, 0); b.ton.r = .52

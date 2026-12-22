@@ -27,7 +27,7 @@ static func hol(n: String) -> Material:
 		"beton": m = std("beton", Vector2(.32, .32), Color(1.0, .98, .94))
 		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.70, .76, .80), Color(1.05, .92, .84), .54, .13, .1, .9, .55)
 		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.2, 1.05, .96), Color(.72, .72, .70), .52, .13, .1, .55)
-		"ziegeldach": m = std("dachziegel", Vector2(.40, .40), Color(1.0, .88, .8), 0.0, 1.2, .82)
+		"ziegeldach": m = mixm("dachziegel", "dachgrau", Vector2(.40, .40), Vector2(.40, .40), Color(.80, .66, .58), Color(.66, .62, .58), .60, .10, 0.0, .72)
 		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
 		"holz": m = std("holz", Vector2(.55, .55), Color(1.05, .96, .86), 0.0, 1.1)
 		"altholz": m = std("altholz", Vector2(.5, .5), Color(1.12, 1.0, .86), 0.0, 1.2)

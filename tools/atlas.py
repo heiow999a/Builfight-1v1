@@ -53,7 +53,7 @@ def put2(n, i, x, y): h, w = i.shape[:2]; at[y:y+h, x:x+w] = i; uv[n] = [(x+1)/W
 for k, n in enumerate(('fir_tree_01_0_0', 'fir_tree_01_1_1', 'fir_tree_01_3_0', 'fir_tree_01_4_1')): put2(f'ffichte{k}', fit(hell(satz(rd(n), -4, .85, 1), .22), 254, 700), k*256, 0)
 for k, n in enumerate(('pine_sapling_medium_0_0', 'pine_sapling_medium_2_1')): put2(f'fkiefer{k}', fit(hell(satz(rd(n), 0, .95, 1), .24), 320, 700), 1024+k*322, 0)
 def laubfern(n, birke, w, h):
-    i = rd(n); hs = cv2.cvtColor(i[..., :3], cv2.COLOR_BGR2HSV); gr = ((hs[..., 0] > 65)&(hs[..., 1] > .18))[..., None]; l = hell(satz(i, -30 if birke else -24, .75, 1), .30); s = hell(satz(i, 0, .2 if birke else .6, 1), .62 if birke else .25); return fit(np.where(gr, l, s), w, h)
+    i = rd(n); hs = cv2.cvtColor(i[..., :3], cv2.COLOR_BGR2HSV); gr = ((hs[..., 0] > 65)&(hs[..., 1] > .18))[..., None]; l = hell(satz(i, -30 if birke else -24, .75, 1), .30); s = hell(satz(i, 0, .2 if birke else .6, 1), .36 if birke else .22); return fit(np.where(gr, l, s), w, h)
 put2('flaub0', laubfern('tree_small_02_0_1', 0, 376, 460), 1670, 0); put2('flaub1', laubfern('tree_small_02_1_0', 1, 376, 460), 1670, 462)
 for k, n in enumerate(('nettle_plant_0_0', 'nettle_plant_2_0', 'shrub_03_0_0', 'shrub_04_1_0')): put2(f'kraut{k}', fit(hell(satz(rd(n), 0, .85, 1), .34), 200, 320), k*202, 702)
 put2('farn0', fit(hell(rd('fern_02_0_0'), .3), 420, 220), 812, 760); put2('farn1', fit(hell(rd('fern_02_3_0'), .3), 420, 220), 1236, 760)

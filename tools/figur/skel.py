@@ -4,8 +4,8 @@ S = json.load(open('/home/claude/p3/skel.json')); B = S['b']; n = len(B); names 
 def qm(q):
     x, y, z, w = np.array(q, float) / np.linalg.norm(q); return np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]])
 def mq(m):
-    w = np.sqrt(max(0, 1+m[0,0]+m[1,1]+m[2,2]))/2; x = np.sqrt(max(0, 1+m[0,0]-m[1,1]-m[2,2]))/2; y = np.sqrt(max(0, 1-m[0,0]+m[1,1]-m[2,2]))/2; z = np.sqrt(max(0, 1-m[0,0]-m[1,1]+m[2,2]))/2
-    return [float(np.copysign(x, m[2,1]-m[1,2])), float(np.copysign(y, m[0,2]-m[2,0])), float(np.copysign(z, m[1,0]-m[0,1])), float(w)]
+    K = np.array([[m[0,0]-m[1,1]-m[2,2], 0, 0, 0], [m[0,1]+m[1,0], m[1,1]-m[0,0]-m[2,2], 0, 0], [m[0,2]+m[2,0], m[1,2]+m[2,1], m[2,2]-m[0,0]-m[1,1], 0], [m[2,1]-m[1,2], m[0,2]-m[2,0], m[1,0]-m[0,1], m[0,0]+m[1,1]+m[2,2]]])/3
+    w, v = np.linalg.eigh(K); return [float(x) for x in v[:, -1]]
 def fk(rot, scale=1.0):
     P, R, K = [None]*n, [None]*n, [None]*n
     for i in range(n):

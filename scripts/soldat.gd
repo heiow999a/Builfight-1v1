@@ -147,15 +147,15 @@ func _haengen() -> void:
 # Fallschirm: Matratzenschirm mit Kammern, Rippen und Fangleinen
 static func schirmnetz() -> ArrayMesh:
 	var st := {}; var am := ArrayMesh.new(); var K := 19; var SP := 7.6; var TI := 2.5; var P := func(u: float, w: float, unten: bool) -> Vector3: # u -1..1 Spannweite, w 0..1 Tiefe
-		var a := u * 1.12; var R := SP * .5 / sin(1.12); var bl := absf(sin((u + 1) * .5 * K * PI)); var d := lerpf(.42, .22, absf(u)) * sin(PI * pow(w, .55) * .94 + .12) ; var r := R + (d * (.8 + .32 * bl) if not unten else -.03 - .03 * bl); return Vector3(sin(a) * r, cos(a) * r - R + 5.6, (w - .42) * TI * (1 - .22 * u * u) - (.0 if unten else .0))
+		var a := u * .92; var R := SP * .5 / sin(0.92); var bl := absf(sin((u + 1) * .5 * K * PI)); var d := lerpf(.42, .22, absf(u)) * sin(PI * pow(w, .55) * .94 + .12) ; var r := R + (d * (.8 + .32 * bl) if not unten else -.03 - .03 * bl); return Vector3(sin(a) * r, cos(a) * r - R + 5.6, (w - .42) * TI * (1 - .22 * u * u) - (.0 if unten else .0))
 	var _s := st; var v := PackedVector3Array(); var n := PackedVector3Array(); var uv := PackedVector2Array(); var c := PackedColorArray(); var ix := PackedInt32Array(); var nu := K * 6; var nw := 9
 	for un in 2:
 		var b := v.size(); var f := un == 1
 		for i in nu + 1:
-			for j in nw + 1: var u := -1.0 + 2.0 * i / nu; var w := float(j) / nw; var p: Vector3 = P.call(u, w, f); var q := (P.call(u + .004, w, f) as Vector3) - (P.call(u - .004, w, f) as Vector3); var r := (P.call(u, minf(w + .01, 1), f) as Vector3) - (P.call(u, maxf(w - .01, 0), f) as Vector3); var nn := r.cross(q).normalized() * (-1.0 if f else 1.0); v.append(p); n.append(nn); uv.append(Vector2(p.x, p.z)); var naht := smoothstep(.0, .22, absf(sin((u + 1) * .5 * K * PI))); var l := (.55 + .45 * naht) * (.55 if f else 1.0); c.append(Color(l, l, l))
+			for j in nw + 1: var u := -1.0 + 2.0 * i / nu; var w := float(j) / nw; var p: Vector3 = P.call(u, w, f); var q := (P.call(u + .004, w, f) as Vector3) - (P.call(u - .004, w, f) as Vector3); var r := (P.call(u, minf(w + .01, 1), f) as Vector3) - (P.call(u, maxf(w - .01, 0), f) as Vector3); var nn := r.cross(q).normalized() * (-1.0 if f else 1.0); v.append(p); n.append(nn); uv.append(Vector2(p.x, p.z)); var naht := smoothstep(.0, .22, absf(sin((u + 1) * .5 * K * PI))); var l := (.55 + .45 * naht) * (.8 if f else 1.0); c.append(Color(l, l, l))
 		for i in nu:
 			for j in nw: var k := b + i * (nw + 1) + j; var z := k + nw + 1; ix.append_array(PackedInt32Array([k, z, k + 1, z, z + 1, k + 1] if not f else [k, k + 1, z, z, k + 1, z + 1]))
-	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := StandardMaterial3D.new(); m.albedo_color = Color(.185, .19, .125); m.vertex_color_use_as_albedo = true; m.roughness = .8; m.metallic_specular = .3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; am.surface_set_material(0, m)
+	var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_INDEX] = ix; am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); var m := StandardMaterial3D.new(); m.albedo_color = Color(.27, .28, .19); m.vertex_color_use_as_albedo = true; m.roughness = .8; m.metallic_specular = .3; m.cull_mode = BaseMaterial3D.CULL_DISABLED; am.surface_set_material(0, m)
 	var b2 := Bauer.new(); b2.ton = Color(1, 1, 1)
 	for k in range(0, K + 1): # Rippen vorn offen, Leinen
 		var u := -1.0 + 2.0 * k / K; var s := -1.0 if u < 0 else 1.0; var o: Vector3 = P.call(u, .0, false); var un: Vector3 = P.call(u, .0, true); b2.balken("draht", o, un, .02)
