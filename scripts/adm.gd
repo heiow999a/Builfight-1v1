@@ -22,7 +22,7 @@ func zu() -> void: visible = false; G.sichern()
 func _kn(t: String, f: Callable, c := Color(.12, .14, .14, .95), g := 17) -> Button: var b: Button = m._kn(t, f, c); b.add_theme_font_size_override("font_size", g); b.custom_minimum_size.y = 46; return b
 func bauen() -> void:
 	var fk := get_viewport().gui_get_focus_owner(); var alt := str(fk.get_meta("id", "")) if fk and is_ancestor_of(fk) else ""; var sy := 0
-	if inhalt: var sc := inhalt.find_child("rolle", true, false) as ScrollContainer; sy = sc.scroll_vertical if sc else 0; inhalt.free()
+	if inhalt: var sc := inhalt.find_child("rolle", true, false) as ScrollContainer; sy = sc.scroll_vertical if sc else 0; remove_child(inhalt); inhalt.queue_free()
 	inhalt = ColorRect.new(); (inhalt as ColorRect).color = Color(.045, .06, .065, .97); inhalt.set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(inhalt); var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(PRESET_FULL_RECT); v.offset_left = 74; v.offset_right = -74; v.offset_top = 16; v.offset_bottom = -14; v.add_theme_constant_override("separation", 10); inhalt.add_child(v)
 	var kz := HBoxContainer.new(); v.add_child(kz); var ti: Label = m._lb("Admin", 30); ti.size_flags_horizontal = SIZE_EXPAND_FILL; kz.add_child(ti); var z := _kn("Schließen", zu); z.set_meta("id", "zu"); kz.add_child(z)
 	if not G.adm.unl: _code(v)

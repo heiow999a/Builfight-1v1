@@ -576,7 +576,7 @@ func _ding(art: String, c: Vector2) -> void:
 		for q: Vector2 in [Vector2(-14, -13), Vector2(0, -17), Vector2(14, -13), Vector2(12, 6), Vector2(0, 17), Vector2(-12, 6)]: v.append(c + q * S)
 		draw_colored_polygon(v, Color(.25, .60, .95)); v.append(v[0]); draw_polyline(v, Color(.75, .90, 1), 2 * S, true); draw_line(c + Vector2(0, -12) * S, c + Vector2(0, 11) * S, Color(.75, .90, 1, .7), 2 * S)
 func _fadenkreuz(M: Vector2, a: Akteur) -> void:
-	var s := (7 + 420 * (float(Waffen.W[a.waffe].streu) * (.35 if a.zielen else 1.0) + a.streu * .012 + Vector2(a.velocity.x, a.velocity.z).length() * .0018)) * S; s = minf(s, 34 * S)
+	var s := (7 + 420 * (float(Waffen.W[a.waffe].get("streu", 0.0)) * (.35 if a.zielen else 1.0) + a.streu * .012 + Vector2(a.velocity.x, a.velocity.z).length() * .0018)) * S; s = minf(s, 34 * S)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: draw_line(M + q * s, M + q * (s + 9 * S), Color(0, 0, 0, .4), 3.4 * S); draw_line(M + q * s, M + q * (s + 9 * S), HELL, 1.7 * S)
 	draw_circle(M, 1.4 * S, HELL)
 func _hand(c: Vector2) -> void: draw_line(c + Vector2(0, -11) * S, c + Vector2(0, 6) * S, HELL, 2.6 * S, true); draw_polyline(PackedVector2Array([c + Vector2(-7, 0) * S, c + Vector2(0, 8) * S, c + Vector2(7, 0) * S]), HELL, 2.6 * S, true); draw_line(c + Vector2(-9, 13) * S, c + Vector2(9, 13) * S, HELL, 2.6 * S, true)
