@@ -38,7 +38,7 @@ func wandlage(k: String) -> int: # 0 leer, 1 zu und meine, 2 zu und fremd, 3 off
 	return 0
 func _schlag(k: String) -> void: # fremdes Teil wegschlagen und selbst übernehmen
 	if hieb_t > 0: return
-	var f: String = s.welt.fest.raster.get(k, k) if not s.bau.teile.has(k) else k; hieb_t = .17 * F; s.tat_alle(["phieb", ID]); s._teilschaden(f, 60, a.global_position)
+	var f: String = s.welt.fest.raster.get(k, k) if not s.bau.teile.has(k) else k; hieb_t = .17 * F; s.tat_alle(["phieb", ID]); s._teilschaden(f, 60 if lage == "box" else 100, a.global_position)
 # ---------- Edits nacheinander
 func _schlange(dt: float) -> void:
 	zt -= dt; var w := 0
@@ -158,7 +158,7 @@ func _durchs_tor(dt: float) -> void:
 	var m := Vector3((tor.z[0] + u) * G.T, p.y, tor.z[1] * G.T) if tor.r == 0 else Vector3(tor.z[0] * G.T, p.y, (tor.z[1] + u) * G.T); var vor := (m - p).dot(v3); var seit := eben(m - p - v3 * vor).length(); var steht: bool = s.bau.teile.has(tor.k); var offen: bool = steht and s.bau.teile[tor.k].form in [73, 146, 292, 11, 38]
 	if vor < -.65 or tor.t > 2.6 or not steht:
 		if steht and vor < 0 and muster % 2 == 0: edit(tor.k, 0, .04)
-		tor = {}; frei = (1.3 if l_weg() > 28 else .75) if flucht > .45 else 0.0; return
+		tor = {}; frei = (2.0 if l_weg() > 28 else .75) if flucht > .45 else 0.0; return
 	var z := m + v3 * 1.6 if offen and (seit < .45 or vor < .5) else m - v3 * (.75 if not offen else .55)
 	_fahre(dt, z, m + Vector3(0, 1.5, 0) if vor > .8 else Vector3.INF, true, not offen)
 # ---------- Einsperren
@@ -169,7 +169,7 @@ func _box_an() -> void:
 	var op := o.global_position + Vector3(o.velocity.x, 0, o.velocity.z) * .10; lage = "box"; tor = {}; q.clear(); klettern = {}; gesperrt = {}; treppe = ""; akt = 0; zeit = 0; da = 0; takt_b = 0; n = Vector2i.ZERO; probe = false; neu_an += 1; leer_t = 0
 	C = zelle(op); Y = boden_y(C) if auf_boden(op) else ebene(o.global_position)
 	if auf_boden(op): for k: String in s.bau.zelle.get(C, {}): if s.bau.teile[k].typ == "w" and absf(s.bau.teile[k].y * Bauten.S - op.y) < 1.3: Y = s.bau.teile[k].y # an vorhandene Wände anschließen
-	while (Y + 6) * Bauten.S - op.y < 2.0: Y += 1
+	while auf_boden(op) and (Y + 6) * Bauten.S - op.y < 2.0: Y += 1
 	H = 2 if op.y + 1.75 > (Y + 6) * Bauten.S else 1; yw = Y + 6 * clampi(floori((o.kopf().y / Bauten.S - Y) / 6.0), 0, 1)
 func _drin() -> bool: var p := o.global_position; return zelle(p) == C and p.y > Y * Bauten.S - 1.4 and p.y < (Y + 6 * H) * Bauten.S - .5
 func _schliessen() -> bool: # fehlende Seiten sofort setzen; wahr, wenn alles zu ist
@@ -215,8 +215,8 @@ func _box(dt: float) -> void:
 		_fahre(dt, op, Vector3.INF, true); return
 	leer_t = 0; var kh := Y + 6 * clampi(floori((o.kopf().y / Bauten.S - Y) / 6.0), 0, H - 1); if kh != yw and akt == 0: yw = kh; n = Vector2i.ZERO
 	var zu := _schliessen() if p.distance_to(mitte(C) + Vector3(0, op.y, 0)) < 17.5 else false; if zu and not probe: probe = true; boxen += 1
-	if n == Vector2i.ZERO or zeit > 6.5 and akt == 0: if n != Vector2i.ZERO: gesperrt[n] = gesperrt.get(n, 0) + 1
-	if n == Vector2i.ZERO or zeit > 6.5 and akt == 0: zeit = 0; _seite()
+	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0: if n != Vector2i.ZERO: gesperrt[n] = gesperrt.get(n, 0) + 1
+	if n == Vector2i.ZERO or zeit > 5.0 and akt == 0: zeit = 0; _seite()
 	var z := _platz_vor(); var stand := C + n
 	if z.y - p.y > 1.2 and not (zelle(p) == stand and p.y > z.y - 1.2): da = 0; _hinauf(dt, z); return
 	if z.y - hoch(mitte(stand)) > .9 and s.bau._platz("b", stand.x, stand.y, yw) == "": baue("b", [stand.x, stand.y, yw, 0])
@@ -248,7 +248,7 @@ func _hinauf(dt: float, z: Vector3) -> void: # Rampen bis auf die Höhe des Spie
 			elif eben(mitte(x) - p).length() < 6: _schlag(dk)
 	var q2 := eben(p - mitte(stand)); var lang := q2.dot(Vector2(v)); var ab := absf(q2.dot(Vector2(v.y, v.x))); var auf: bool = ab < 1.9 and lang < (klettern.st + .9) * G.T and lang > -1 and p.y > (yw * Bauten.S) - (lang / G.T - .5) * G.H - .5
 	_fahre(dt, mitte(stand) if auf else _drumherum(klettern.fuss), Vector3.INF, true)
-	if klettern.t > 6: gesperrt[n] = gesperrt.get(n, 0) + 1; _seite()
+	if klettern.t > 4.5 + klettern.st * .8: gesperrt[n] = gesperrt.get(n, 0) + 1; _seite()
 # ---------- Abschluss in der Box
 func _bit(v: Vector2i) -> int: return 1 if v.x + v.y > 0 else 0
 func _halb(hoch_zu: Vector2i, seite: int) -> Array: # halbe Treppe: steigt nach hoch_zu, bleibt nur auf der Seite 0 oder 1 stehen

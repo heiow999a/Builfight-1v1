@@ -9,6 +9,22 @@ func lauf() -> void:
 		for n in 2: ges += 1; if await fall(f[0], f[1], n): gut += 1
 	await runde()
 	print("PROFI ERGEBNIS ", gut, " von ", ges)
+func bilder() -> void: # was man von der Jagd sieht: von außen und aus den Augen des Spielers
+	m.beginnen("bau", 5); s = m.spiel; await p.phys(10); m.hud.visible = false; for n: int in s.fahrz: s.fahrz[n].queue_free()
+	s.fahrz.clear(); var i := s.ich; i.global_position = Vector3(8, .1, 38); i.gier = -2.2; i.hp = 100; i.sch = 50; var b := s._bot_neu(Profi.ID, "", 1777); b.global_position = Vector3(40, .1, 62); var c := Camera3D.new(); m.add_child(c); var t := 0.0; var nr := 0; var letzt := -9.0; var alt := -1; RenderingServer.render_loop_enabled = false
+	while t < 25 and nr < 24:
+		await p.phys(1); t += 1.0 / 60; var P := s.profi; if P == null: continue
+		if t < 6 and P.lage == "jagd": i.gier = lerp_angle(i.gier, atan2(i.global_position.x - b.global_position.x, i.global_position.z - b.global_position.z), .1)
+		var neu: bool = P.lage == "box" and P.akt != alt or s.rk_k != "" and P.lage == "box" and t - letzt > .10; alt = P.akt
+		if not neu and t - letzt < (.7 if P.lage == "jagd" else .45): continue
+		letzt = t; nr += 1; var bp := b.global_position; var op := i.global_position
+		if P.lage == "jagd": var d := (op - bp).normalized(); c.global_position = bp - d * 5.5 + Vector3(d.z, 0, -d.x) * 4.5 + Vector3(0, 4.2, 0); c.look_at(bp + d * 3 + Vector3(0, 1.4, 0))
+		elif P.da > 0 or not i.lebt: var d := (op - bp) * Vector3(1, 0, 1); d = d.normalized(); c.global_position = bp - d * 2.6 + Vector3(d.z, 0, -d.x) * .9 + Vector3(0, 2.5, 0); c.look_at(op + Vector3(0, 1.3, 0))
+		else: c.global_position = op + Vector3(-9, 8, 9); c.look_at(op + Vector3(0, 1.5, 0))
+		c.current = true; c.fov = 68; RenderingServer.render_loop_enabled = true; for q in 2: await RenderingServer.frame_post_draw
+		m.get_viewport().get_texture().get_image().save_png("%s/p_%02d_%s%d.png" % [p.aus, nr, P.lage, P.akt]); print("BILD ", nr, " t=%.2f %s akt=%d Edits=%d lebt=%s" % [t, P.lage, P.akt, P.edits, i.lebt]); RenderingServer.render_loop_enabled = false
+		if not i.lebt and nr > 3: break
+	RenderingServer.render_loop_enabled = true
 func runde() -> void: # echte Runde: landet er allein am Funkturm?
 	G.args["auftakt"] = "1"; m._raus() if m.has_method("_raus") else null; await p.warte(5); m.beginnen("br", 31); s = m.spiel; var ge := false; var t := 0.0; var land := {}
 	while t < 110:
