@@ -10,7 +10,7 @@ const WEG := [[-1.00, 10.6, 0.5, 0.0], [0.00, 9.7, 0.55, 0.0], [1.00, 8, 0.83, 0
 const FALLEN_ := [[5.08, 5.5], [6.08, 6.5]]
 const SETZEN := [[0.35, "w", 8, 0, 0, 1], [0.92, "r", 7, 0, 0, 1], [1.05, "w", 7, 0, 1, 1], [1.30, "b", 6, 0, 1, 0], [1.44, "w", 6, 0, 1, 0], [1.50, "w", 6, 1, 1, 0], [1.56, "b", 6, 0, 2, 0], [1.62, "w", 6, 0, 1, 1], [1.68, "b", 5, 0, 1, 0], [1.74, "w", 5, 0, 1, 0], [1.80, "w", 5, 1, 1, 0], [1.86, "b", 5, 0, 2, 0], [2.00, "w", 5, 0, 1, 1], [2.06, "b", 4, 0, 1, 0], [2.12, "w", 4, 0, 1, 0], [2.18, "w", 4, 1, 1, 0], [2.24, "b", 4, 0, 2, 0], [2.62, "w", 4, 0, 1, 1], [2.68, "b", 3, 0, 1, 0], [2.74, "w", 3, 0, 1, 0], [2.80, "w", 3, 1, 1, 0], [2.86, "b", 3, 0, 2, 0], [3.44, "w", 3, 0, 1, 1], [3.86, "r", 2, 0, 1, 1], [4.30, "w", 2, 0, 2, 1], [4.40, "b", 1, 0, 2, 0], [4.98, "b", 1, 0, 1, 0], [5.12, "w", 1, 0, 0, 1], [5.20, "w", 0, 0, 0, 0], [5.28, "w", 0, 0, 0, 1], [5.36, "w", 0, 1, 0, 0], [5.44, "b", 0, 0, 1, 0], [5.74, "r", 0, 0, 0, 1]]
 # [Anfang, Ende, Teil, Felder in Reihenfolge, zurücksetzen]
-const EDITS := [[0.45, 0.58, ["w", 8, 0, 0, 1], [4], 0], [0.62, 0.68, ["w", 8, 0, 0, 1], [], 0], [0.72, 0.86, ["w", 8, 0, 0, 1], [6, 3, 0], 0], [1.10, 1.22, ["w", 7, 0, 1, 1], [3, 0, 1], 0], [1.24, 1.29, ["w", 7, 0, 1, 1], [], 0], [1.31, 1.43, ["w", 7, 0, 1, 1], [8, 5, 2], 0], [1.45, 1.50, ["w", 7, 0, 1, 1], [], 0], [1.52, 1.64, ["w", 7, 0, 1, 1], [7, 4, 1], 0], [1.80, 1.94, ["w", 6, 0, 1, 1], [6, 3, 0], 0], [2.42, 2.56, ["w", 5, 0, 1, 1], [8, 5, 2], 0], [2.74, 2.80, ["w", 6, 0, 1, 1], [], 1], [3.02, 3.12, ["w", 4, 0, 1, 1], [4], 0], [3.14, 3.19, ["w", 4, 0, 1, 1], [], 0], [3.21, 3.34, ["w", 4, 0, 1, 1], [7, 4, 1], 0], [3.38, 3.44, ["w", 5, 0, 1, 1], [], 1], [3.66, 3.80, ["w", 3, 0, 1, 1], [3, 0, 1], 0], [3.98, 4.04, ["w", 4, 0, 1, 1], [], 1], [4.36, 4.42, ["w", 3, 0, 1, 1], [], 1], [4.45, 4.55, ["w", 2, 0, 2, 1], [5], 0], [4.57, 4.62, ["w", 2, 0, 2, 1], [], 0], [4.64, 4.77, ["w", 2, 0, 2, 1], [7, 4, 1], 0], [4.90, 5.03, ["b", 1, 0, 2, 0], [0, 2], 0], [5.56, 5.68, ["b", 0, 0, 1, 0], [1, 3], 0], [5.82, 5.88, ["b", 0, 0, 1, 0], [], 0], [5.92, 6.04, ["b", 1, 0, 1, 0], [1, 3], 0], [6.46, 6.52, ["b", 1, 0, 1, 0], [], 1], [6.60, 6.71, ["w", 1, 0, 0, 1], [4], 0], [6.74, 6.80, ["w", 1, 0, 0, 1], [], 0], [6.96, 7.11, ["w", 1, 0, 0, 1], [7, 6, 3], 0], [7.18, 7.38, ["r", 0, 0, 0, 1], [8, 7, 6], 0]] # 30 Edits; letzter Wert 1: hinter ihm, ohne Hinsehen
+const EDITS := [[0.45, 0.58, ["w", 8, 0, 0, 1], [4], 0], [0.62, 0.68, ["w", 8, 0, 0, 1], [], 0], [0.72, 0.86, ["w", 8, 0, 0, 1], [6, 3, 0], 0], [1.10, 1.22, ["w", 7, 0, 1, 1], [3, 0, 1], 0], [1.24, 1.29, ["w", 7, 0, 1, 1], [], 0], [1.31, 1.43, ["w", 7, 0, 1, 1], [8, 5, 2], 0], [1.45, 1.50, ["w", 7, 0, 1, 1], [], 0], [1.52, 1.64, ["w", 7, 0, 1, 1], [7, 4, 1], 0], [1.80, 1.94, ["w", 6, 0, 1, 1], [6, 3, 0], 0], [2.56, 2.70, ["w", 5, 0, 1, 1], [8, 5, 2], 0], [2.74, 2.80, ["w", 6, 0, 1, 1], [], 1], [3.08, 3.17, ["w", 4, 0, 1, 1], [4], 0], [3.19, 3.24, ["w", 4, 0, 1, 1], [], 0], [3.26, 3.38, ["w", 4, 0, 1, 1], [7, 4, 1], 0], [3.42, 3.48, ["w", 5, 0, 1, 1], [], 1], [3.72, 3.86, ["w", 3, 0, 1, 1], [3, 0, 1], 0], [3.98, 4.04, ["w", 4, 0, 1, 1], [], 1], [4.36, 4.42, ["w", 3, 0, 1, 1], [], 1], [4.45, 4.55, ["w", 2, 0, 2, 1], [5], 0], [4.57, 4.62, ["w", 2, 0, 2, 1], [], 0], [4.64, 4.77, ["w", 2, 0, 2, 1], [7, 4, 1], 0], [4.90, 5.03, ["b", 1, 0, 2, 0], [0, 2], 0], [5.56, 5.68, ["b", 0, 0, 1, 0], [1, 3], 0], [5.82, 5.88, ["b", 0, 0, 1, 0], [], 0], [5.92, 6.04, ["b", 1, 0, 1, 0], [1, 3], 0], [6.46, 6.52, ["b", 1, 0, 1, 0], [], 1], [6.60, 6.71, ["w", 1, 0, 0, 1], [4], 0], [6.74, 6.80, ["w", 1, 0, 0, 1], [], 0], [6.96, 7.11, ["w", 1, 0, 0, 1], [7, 6, 3], 0], [7.18, 7.38, ["r", 0, 0, 0, 1], [8, 7, 6], 0]] # 30 Edits; letzter Wert 1: hinter ihm, ohne Hinsehen
 const SALVE := [-0.3, -0.18, -0.06, 0.5, 0.62, 0.74, 0.86, 1.9, 2.02, 2.14, 2.26, 3.1, 3.22, 3.34, 4.5, 4.62, 4.74, 6.12, 6.24, 6.36]
 func schl(d: Array) -> String: return Bauten.schl(d[0], I + d[1], J + d[2], Y + 6 * d[3], d[4])
 func melde(n: String) -> void: print("EREIGNIS ", bild, " ", n)
@@ -48,16 +48,16 @@ func lauf_(f: Soldat, n: float) -> Vector3: return f.waffe.global_position + f.g
 var bl: OmniLight3D
 func licht(q: Vector3, e: float) -> OmniLight3D: var li := OmniLight3D.new(); li.light_color = Color(1, .93, .82); li.light_energy = e; li.omni_range = 6.5; li.omni_attenuation = .7; li.shadow_enabled = false; m.add_child(li); li.global_position = q; return li # nur für die Aufnahme
 func kamera() -> void:
-	var k := m.kam as Camera3D; var c := 0 if t < .22 else (1 if t < 1.74 else (2 if t < 4.24 else (3 if t < 5.04 else (4 if t < 6.52 else (5 if t < 8.75 else 6))))); var b := bot.global_position; var bu := b.x / G.T - I; var by := b.y - Y * Bauten.S; var o: Vector3; var z: Vector3; var fo := 60.0
+	var k := m.kam as Camera3D; var c := 0 if t < .22 else (1 if t < 1.74 else (2 if t < 4.24 else (3 if t < 4.92 else (4 if t < 6.52 else (5 if t < 8.75 else 6))))); var b := bot.global_position; var bu := b.x / G.T - I; var by := b.y - Y * Bauten.S; var o: Vector3; var z: Vector3; var fo := 60.0
 	match c:
-		0: o = ort(-1.9, -.12, 2.15); z = ort(9.7, .62, 1.05); fo = 15
+		0: o = ort(-1.9, -.12, 2.15); z = ort(9.7, .60, 1.15); fo = 13
 		1: o = ort(bu + 1.0, 1.42, by + 2.5); z = ort(bu - .6, .45, by + 1.25); fo = 60
 		2:
-			var h := pos(t - .34); var hy := h.y - Y * Bauten.S; o = h + Vector3(0, 2.35, 0); z = ort(bu - .9, .5, by + 1.55); fo = 84
+			var h := pos(t - .22); var hy := h.y - Y * Bauten.S; o = h + Vector3(0, 2.35, 0); z = ort(bu - .9, .5, by + 1.55); fo = 84
 			if hy < G.H * .98: o.y = Y * Bauten.S + maxf(hy, G.H * .8) + 2.35
 		3: o = ort(bu + 1.0, 1.42, maxf(by + 2.5, G.H * 2 + .9)); z = ort(bu - .6, .45, by + 1.25); fo = 60
-		4: o = ort(-1.10 + (t - 5.0) * .12, 2.2, 8.4 - (t - 5.0) * .9); z = ort(.95, .5, 3.3 - (t - 5.0) * .8); fo = 47
-		5: var g5 := smoothstep(6.7, 7.45, t); o = ort(2.55, .95, 2.5).lerp(ort(2.0, 1.03, 2.2), g5); z = ort(.9, .5, 1.7).lerp(ort(.45, .40, 1.45), g5); fo = lerpf(62, 40, g5) - clampf((t - 7.4) * 9, 0, 7)
+		4: o = ort(-1.10 + (t - 5.0) * .12, 2.2, 8.4 - (t - 5.0) * .9); z = ort(.95, .5, maxf(2.2, 5.6 - (t - 4.92) * 5.0)); fo = 50
+		5: var g5 := smoothstep(6.7, 7.45, t); o = ort(2.55, .95, 2.5).lerp(ort(1.76, .99, 3.05), g5); z = ort(.9, .5, 1.7).lerp(ort(.62, .46, 1.35), g5); fo = lerpf(62, 50, g5) - clampf((t - 7.4) * 9, 0, 7)
 		6: o = ort(2.25, 1.12, 1.75); z = ort(1.42, .84, 1.15); fo = 50 - clampf((t - 8.75) * 3, 0, 6)
 	var neu := c != kam_alt; var g := 1.0 if neu else .28
 	if c in [1, 3] and not neu: o = k.global_position.lerp(o, g); z = (k.get_meta("z") as Vector3).lerp(z, g)
@@ -80,7 +80,7 @@ func takt(dt: float) -> void:
 		for z: float in SALVE:
 			if not einmal("v%s" % z, z): continue
 			var a := lauf_(opfer, no_); var r := Basis(Vector3.UP, go) * (Basis(Vector3.RIGHT, no_) * Vector3.FORWARD); var h := opfer.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, a + r * 40, 1)); schuss(opfer, a, h.position if h else a + r * 40, "gewehr"); var tk := Fest.was(h) if h else ""; if s.bau.teile.has(tk) and s.bau.teile[tk].node.get_child(0).visible: s.bau.zeige(tk, maxf(40, s.bau.teile[tk].hp - 16), a)
-	if einmal("licht", 5.0): for q: Array in [[.62, .30, 2.6, 1.5], [1.75, 1.0, 2.6, 1.1]]: licht(ort(q[0], q[1], q[2]), q[3])
+	if einmal("licht", 5.0): for q: Array in [[.68, .42, 2.3, 2.8], [1.75, 1.0, 2.6, 1.1]]: licht(ort(q[0], q[1], q[2]), q[3])
 	if einmal("licht2", 1.4): bl = licht(b, 1.3)
 	if bl: bl.global_position = b + Vector3(.9, 2.6, 0); bl.visible = t < 4.3
 	if einmal("pump", 7.50): bot.pump = 0; schuss(bot, lauf_(bot, nb), o + Vector3(0, 1.66, 0), "flinte"); melde("kopf"); ruck = 1.0; mark.visible = true; mark.set_meta("t", t)
@@ -89,7 +89,7 @@ func takt(dt: float) -> void:
 	if t > 7.52: var f := clampf((t - 7.52) / .62, 0, 1); f = f * f; var ab := f if f < 1 else 1.0; var h := Basis(Vector3.UP, go); opfer.global_basis = h * Basis(Vector3.RIGHT, ab * 1.50); opfer.global_position = ort(.36, .27, boden(.36, .27) + .02 + ab * .20); opfer.zielen = 0
 	if einmal("tanz", 9.1): bot.tanze(Katalog.taenze()[2][0]); melde("tanz")
 	for q in s.spuren: if q.visible: var z: float = q.get_meta("t") - dt; q.set_meta("t", z); if z < 0: q.visible = false
-	s.blitz.light_energy = maxf(0, s.blitz.light_energy - dt * 40); for f: Soldat in [bot, opfer]: f._hist = 0; f._takt = 0; if f == bot or t < 7.58: f.schritt(dt)
+	s.blitz.light_energy = maxf(0, s.blitz.light_energy - dt * 40); for f: Soldat in [bot, opfer]: f._hist = 0; f._takt = 119; if f == bot or t < 7.58: f.schritt(dt)
 	kamera()
 func lauf() -> void:
 	G.args["auto"] = "1"; m.beginnen("bau", 5); s = m.spiel; await p.phys(4); await p.warte(3); for n: int in s.fahrz: s.fahrz[n].queue_free()
