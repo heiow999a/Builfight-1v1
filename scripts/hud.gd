@@ -71,7 +71,7 @@ func _layout() -> void:
 		bx = minf(r * .5, r - 690 * S)
 		if sp.baut: for i in 4: k["b%d" % i] = P.call(bx + (i - 1.5) * 84 * S, u - 58 * S, 38 * S)
 		if naechst.size() and naechst[0] == "t" and not ed and sp.taschen.has(naechst[1]):
-			var tl: Array = sp.taschen[naechst[1]].li; var ty := maxf(u * .56 - tl.size() * 31 * S - 44 * S, 96 * S); for i in tl.size(): k["l%d" % i] = P.call(r * .5 + 290 * S, ty + (i * 62 + 28) * S, 28 * S)
+			for i in mini(6, sp.taschen[naechst[1]].li.size()): k["l%d" % i] = [_tlage(i), 28 * S]
 		elif not naechst.is_empty() and not ed: k["nimm"] = P.call(r * .5 + 200 * S, u * .56, 34 * S)
 		for i in 6: k["s%d" % i] = P.call(r - (472 if i == 0 else 484 - i * 84) * S, u - 50 * S, 40 * S)
 	knoepfe = k
@@ -452,9 +452,9 @@ func _draw() -> void:
 		var k: Array = knoepfe.nimm; var n := "Kiste öffnen"; if naechst[0] == "k" and sp.kisten[naechst[1]].get("klein", false): n = "Munitionskiste öffnen"
 		if naechst[0] == "t": n = "Tasche: alles antippen, was du willst"
 		if naechst[0] == "b": var art: String = sp.beute[naechst[1]].art; n = Waffen.STUFE[sp.beute[naechst[1]].st][0] + " • " + Waffen.W[art].name if Waffen.ist_waffe(art) else beute_name(art)
-		var w := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x; var c := rund("nimm"); _hand(c); kasten(Rect2(c + Vector2(42, -15) * S, Vector2(w + 16 * S, 28 * S))); txt(c + Vector2(50, 5) * S, n, 14)
-		if naechst[0] == "b" and Waffen.ist_waffe(sp.beute[naechst[1]].art): draw_rect(Rect2(c + Vector2(42, 13) * S, Vector2(w + 16 * S, 4 * S)), Waffen.STUFE[sp.beute[naechst[1]].st][1])
-		if not G.touch: txt(c + Vector2(0, -42) * S, "E" if not G.pad else tn("X"), 13, MATT, 1)
+		var w := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x; var c := rund("nimm"); _hand(c); kasten(Rect2(c + Vector2(-w * .5 - 8 * S, -70 * S), Vector2(w + 16 * S, 28 * S))); txt(c + Vector2(0, -50) * S, n, 14, HELL, 1)
+		if naechst[0] == "b" and Waffen.ist_waffe(sp.beute[naechst[1]].art): draw_rect(Rect2(c + Vector2(-w * .5 - 8 * S, -44 * S), Vector2(w + 16 * S, 4 * S)), Waffen.STUFE[sp.beute[naechst[1]].st][1])
+		if not G.touch: txt(c + Vector2(0, 52) * S, "E" if not G.pad else tn("X"), 13, MATT, 1)
 	if naechst.size() and naechst[0] == "t": _taschenliste()
 	if zieh >= 0 and zieh_an: # Gegenstand hängt am Finger
 		var x: Dictionary = a.slots[zieh - 1] if zieh > 0 else {}
@@ -501,9 +501,10 @@ func _gegenstand(art: String, st: int, c: Vector2, g := 1.0) -> void:
 	else: for q in 3: draw_rect(Rect2(c + Vector2(-13 + q * 2, -10 + q * 8) * S, Vector2(24, 6) * S), {holz = Color(.80, .60, .36), ziegel = Color(.74, .36, .25), metall = Color(.68, .72, .76)}[art])
 func _taschenliste() -> void: # Inhalt der Beutetasche, jede Zeile lässt sich antippen
 	if not sp.taschen.has(naechst[1]): return
-	var li: Array = sp.taschen[naechst[1]].li; var o := Vector2(size.x * .5 + 160 * S, size.y * .56 - li.size() * 31 * S - 44 * S); o.y = maxf(o.y, 96 * S); kasten(Rect2(o - Vector2(8, 30) * S, Vector2(276, 38 + li.size() * 62) * S), Color(.04, .05, .06, .62)); txt(o + Vector2(4, -9) * S, "Beutetasche", 16)
-	for i in li.size():
-		var x: Array = li[i]; var r := Rect2(o + Vector2(0, i * 62) * S, Vector2(260, 56) * S); draw_rect(r, Color(.10, .12, .13, .78)); draw_rect(r, Color(1, 1, 1, .8 if i == 0 and not G.touch else .16), false, 1.4 * S); _gegenstand(x[0], x[2], r.position + Vector2(48, 28) * S); txt(r.position + Vector2(98, 26) * S, beute_name(x[0]), 16); txt(r.position + Vector2(98, 45) * S, Waffen.STUFE[x[2]][0] if Waffen.ist_waffe(x[0]) else "%d Stück" % x[1], 13, (Waffen.STUFE[x[2]][1] as Color).lightened(.3) if Waffen.ist_waffe(x[0]) else MATT)
+	var li: Array = sp.taschen[naechst[1]].li; var zl := mini(3, li.size()); var sp_ := 2 if li.size() > 3 else 1; var e := _tlage(0) - Vector2(122, 34) * S; kasten(Rect2(e - Vector2(6, 26) * S, Vector2(250 * sp_ + 6, 34 + zl * 62) * S), Color(.04, .05, .06, .62)); txt(e + Vector2(4, -7) * S, "Beutetasche", 15)
+	for i in mini(6, li.size()):
+		var x: Array = li[i]; var r := Rect2(_tlage(i) - Vector2(120, 28) * S, Vector2(240, 56) * S); draw_rect(r, Color(.10, .12, .13, .78)); draw_rect(r, Color(1, 1, 1, .8 if i == 0 and not G.touch else .16), false, 1.4 * S); _gegenstand(x[0], x[2], r.position + Vector2(48, 28) * S); txt(r.position + Vector2(98, 26) * S, beute_name(x[0]), 16); txt(r.position + Vector2(98, 45) * S, Waffen.STUFE[x[2]][0] if Waffen.ist_waffe(x[0]) else "%d Stück" % x[1], 13, (Waffen.STUFE[x[2]][1] as Color).lightened(.3) if Waffen.ist_waffe(x[0]) else MATT)
+func _tlage(i: int) -> Vector2: return Vector2(size.x - (408 - (i / 3) * 250) * S, (124 + (i % 3) * 62) * S) # oben rechts, frei von den Touch-Knöpfen
 func _tanzrad(M: Vector2) -> void:
 	draw_circle(M, 236 * S, Color(.03, .05, .06, .66)); draw_arc(M, 236 * S, 0, TAU, 96, Color(1, .80, .28, .7), 2 * S, true)
 	for n: String in knoepfe:

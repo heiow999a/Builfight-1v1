@@ -777,10 +777,10 @@ func _bot_luft(a: Akteur, dt: float) -> void: # steuert auf seinen Landeplatz zu
 func _loot(a: Akteur, dt: float) -> bool: # wahr, solange der Bot auf Beutezug ist
 	var k: Dictionary = a.ki; if modus != "br": return false
 	k.lz = k.get("lz", 0.0) + dt; if a.waffe != "hacke" and (k.get("satt", 0) >= 2 + absi(a.id) % 3 or im_sturm(a.global_position)): return false
-	if k.lz > 60 and a.waffe == "hacke": _bot_nimmt(a, a.get_meta("w"), 0); return false # nichts erreichbar: Bodenwaffe
+	if k.lz > 38 and a.waffe == "hacke": _bot_nimmt(a, a.get_meta("w"), 0); return false # nichts erreichbar: Bodenwaffe
 	var p := a.global_position
 	for n: int in beute: # liegt schon etwas Brauchbares herum?
-		var b: Dictionary = beute[n]; if p.distance_to(b.p) > 2.4: continue
+		var b: Dictionary = beute[n]; if p.distance_to(b.p) > (4.5 if a.waffe == "hacke" and Waffen.ist_waffe(b.art) else 2.4): continue
 		if Waffen.ist_waffe(b.art) and (a.waffe == "hacke" or b.st > a.stufe): _bot_nimmt(a, b.art, b.st); tat_alle(["weg", n]); return true
 		if b.art == "verband" and a.hp < 100: a.hp = minf(100, a.hp + 35); tat_alle(["weg", n]); return true
 		if b.art == "platte" and a.sch < 100: a.sch = minf(100, a.sch + 50); tat_alle(["weg", n]); return true

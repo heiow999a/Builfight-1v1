@@ -276,7 +276,12 @@ static func _requisit(n: String) -> Mesh:
 	var s: Node = (load("res://requisiten/%s.glb" % n) as PackedScene).instantiate(); var m: Mesh = null
 	for c in s.find_children("*", "MeshInstance3D", true, false): m = (c as MeshInstance3D).mesh; break
 	for i in m.get_surface_count(): var a := m.surface_get_material(i) as BaseMaterial3D; if a: a.vertex_color_use_as_albedo = true; a.metallic_specular = .3; if n == "cement_bag": a.albedo_color = Color(.8, .72, .55)
-	s.free(); return m
+	s.free()
+	if n == "service_pistol": # das Modell enthält zwei Pistolen übereinander, dazu Magazin und Patrone; nur die untere Pistole behalten
+		var a := m.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]; var neu := PackedInt32Array()
+		for i in range(0, ix.size(), 3): var q := v[ix[i]]; if q.y < .14 and q.x > -.085 and not (q.x > .005 and q.y < .05): neu.append(ix[i]); neu.append(ix[i + 1]); neu.append(ix[i + 2])
+		a[Mesh.ARRAY_INDEX] = neu; var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); am.surface_set_material(0, m.surface_get_material(0)); return am
+	return m
 func _requisiten_netze() -> void:
 	var fest_ := {concrete_road_barrier_02 = 1, wooden_military_crate = 1, wooden_crate_02 = 1, barrel_03 = 1, Barrel_01 = 1, covered_car = 1, painted_wooden_table = 1, painted_wooden_cabinet = 1, Shelf_01 = 1, old_bed_frame = 1, barrel_stove = 1, utility_box_01 = 1, namaqualand_boulder_05 = 1, WoodenTable_01 = 1, palette = 1, dead_tree_trunk = 1}
 	for n: String in _rq:
