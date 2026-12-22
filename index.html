@@ -4993,7 +4993,13 @@ const Gfx3 = (() => {
      else if(kk==54){ c=vec3(1.,.97,.85); gEm+=vec3(2.2,2.,1.6); rgh=.1; }
      else if(kk==55){ c=vec3(.7,.05,.04); gEm+=vec3(1.4,.08,.05); rgh=.15; }
      else if(kk==56){ c=vec3(.06,.06,.065); rgh=.6; }
+     else if(kk==57){ float r0=length(vP.xz)*2., q=vn(vW.xz*1.7+vW.y*1.3)*.6+vn(vW.xz*4.3-vW.y*3.1)*.4; c*=mix(.45,1.15,clamp(r0*.7+(vP.y+.5)*.35,0.,1.))*(.72+.5*q); c=mix(c,c*vec3(1.08,1.12,.85),smoothstep(.55,.8,q)*.5); rgh=.9; bS=.5; }
+     else if(kk==58){ float g=vn(vec2(atan(vP.x,vP.z)*5.,vW.y*1.4))*.7+vn(vec2(atan(vP.x,vP.z)*14.,vW.y*5.))*.3; c*=.7+.45*g; rgh=.95; bS=1.6; }
    }
+   // Gegen Pixelflimmern: feine Muster weich ausblenden, sobald sie kleiner als ein Bildpunkt werden
+   { float fw=length(fwidth(vL)); float df=clamp(1.6-fw*9.,0.,1.); vec3 avg=kk>=50?c:vC.rgb*.9; c=mix(mix(avg,c,.25),c,df); bS*=df*df; }
+   // natürlichere Farben: knallige Töne leicht entsättigen
+   if(ul<.5) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.84);
    // Verwitterung: Häuser unten etwas dunkler und schmutziger
    if((kk==7||kk==27||kk==1||kk==21)&&vW.y<30.){ float lo=1.-smoothstep(0.,1.4,vL.y+vS.y*.5); c*=1.-lo*.18*(.6+.4*vn(vW.xz*2.+vW.y)); }
    float bH=dot(c,vec3(.3,.59,.11)); float bFar=clamp(1.3-length(vW-cameraPosition)/40.,0.,1.); bS*=bFar;
@@ -5043,8 +5049,9 @@ const Gfx3 = (() => {
    if(n.y<.865){ float s=fract(vW.y*.52+vn(p*.25)*.8); vec3 rk=mix(vec3(.42,.40,.37),vec3(.58,.55,.50),smoothstep(.16,.19,s)); rk*=.9+.2*step(.5,vn(p*1.3+vW.y)); c=mix(c,rk,smoothstep(.865,.82,n.y)); }
    if(uGrid>0.){ vec2 g=abs(fract(vW.xz/5.12+.5)-.5)*5.12; c=mix(c,c*1.35+.04,uGrid*smoothstep(.06,.03,min(g.x,g.y))*smoothstep(46.,14.,far)); }
    if(vW.y<.9) c=mix(c,vec3(.84,.77,.60),smoothstep(.9,.75,vW.y+(q2-.5)*.6));
-    if(vR<3.){ float dn=vn(p*.35)*.6+vn(p*1.7)*.4; c=mix(c,c*vec3(.92,.86,.76)*.9,smoothstep(.45,.8,dn)*.55); } c=mix(c,vec3(dot(c,vec3(.33))),.08);
- vec4 diffuseColor=vec4(pow(max(c,0.),vec3(2.2)),1.); float bH=dot(c,vec3(.3,.59,.11)); float bS=1.2*clamp(1.3-far/40.,0.,1.); float rgh=vR<3.?.78:.95;`).replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=rgh;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(bS>.01){ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(bH), hy=dFdy(bH); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); normal=normalize(abs(det)*normal-bS*.9*g); }'); };
+    { float fw=length(fwidth(vW.xz)); float df=clamp(1.5-fw*2.2,0.,1.); c=mix(mix(vC*.95,c,.3),c,df); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.84); }
+ if(vR<3.){ float dn=vn(p*.35)*.6+vn(p*1.7)*.4; c=mix(c,c*vec3(.92,.86,.76)*.9,smoothstep(.45,.8,dn)*.55); } c=mix(c,vec3(dot(c,vec3(.33))),.08);
+ vec4 diffuseColor=vec4(pow(max(c,0.),vec3(2.2)),1.); float bH=dot(c,vec3(.3,.59,.11)); float bS=.9*clamp(1.3-far/30.,0.,1.)*clamp(1.5-length(fwidth(vW.xz))*2.2,0.,1.); float rgh=vR<3.?.78:.95;`).replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=rgh;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(bS>.01){ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(bH), hy=dFdy(bH); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); normal=normalize(abs(det)*normal-bS*.9*g); }'); };
     m.customProgramCacheKey = () => 'bfterr'; return m; }
   function waterMat() { const m = new T.MeshStandardMaterial({ color: 0x1d5f73, roughness: .08, metalness: .25, transparent: true, opacity: .9 }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = 'varying vec3 vW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;');
       sh.fragmentShader = `varying vec3 vW; uniform float uTime; float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);} float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}\n` + sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n { vec2 p=vW.xz; float a=vn(p*.35+uTime*.35)+vn(p*1.3-uTime*.5)*.4,b=vn(p*.35+7.-uTime*.28)+vn(p*1.1+3.+uTime*.4)*.4; normal=normalize(normal+(viewMatrix*vec4((a-.7)*.45,0.,(b-.7)*.45,0.)).xyz); }`); };
@@ -5104,10 +5111,10 @@ const Gfx3 = (() => {
     sky = SKY[o.sky || 0]; SUN = o.front ? SUN2 : SUN1; const sd = new T.Vector3(...SUN);
     U.uTime.value = o.time || 0; U.uT.value = (o.time || 0) * 1.8; U.uSun.value.copy(sd); U.uGrid.value = o.grid || 0;
     const night = (o.sky || 0) === 0, sc = lin(sky.sc), ah = lin(sky.ah), al = lin(sky.al);
-    sun.color.copy(sc).multiplyScalar(1 / Math.max(sc.r, sc.g, sc.b)); sun.intensity = night ? 2.2 : (o.sky === 2 ? 2.6 : 3.4); hemi.color.copy(ah); hemi.groundColor.copy(al); hemi.intensity = night ? 1.5 : 1.25;
+    sun.color.copy(sc).multiplyScalar(1 / Math.max(sc.r, sc.g, sc.b)); sun.intensity = night ? 2.4 : (o.sky === 2 ? 3 : 4.1); hemi.color.copy(ah); hemi.groundColor.copy(al); hemi.intensity = night ? 1.3 : .85;
     vsun.color.copy(sun.color); vhemi.color.copy(ah); vhemi.groundColor.copy(al); vsun.position.copy(sd).multiplyScalar(10); vsun.target.position.set(0, 0, 0);
     const F = o.focus || [cam.x, cam.y, cam.z]; sun.position.set(F[0] + SUN[0] * 120, F[1] + SUN[1] * 120, F[2] + SUN[2] * 120); sun.target.position.set(F[0], F[1], F[2]); sun.target.updateMatrixWorld(); sun.castShadow = !!o.shadows;
-    const fc = o.fog || sky.fog; fogO.color.copy(lin(fc)); fogO.density = 1.15 / (o.view || 200);
+    const fc = o.fog || sky.fog; fogO.color.copy(lin(fc)); fogO.density = .75 / (o.view || 200);
     const su = skyM.material.uniforms; su.uSun.value.copy(sd); su.uTime.value = o.time || 0; su.uFog.value.set(fc[0], fc[1], fc[2]); su.uSky.value = o.sky || 0; su.uLow.value = o.low ? 1 : 0; skyM.position.set(cam.x, cam.y, cam.z);
   }
   function render(o) {
@@ -5168,6 +5175,43 @@ const Gfx3 = (() => {
   return { init, push, addMesh, clear, render, project, dirAt, cam, setTerrain, three: () => ({ R, scene, cam3, T }) };
 })();
 const Gfx = (Gfx3 && !/[?&]alt=1/.test(location.search)) ? Gfx3 : GfxOld;
+</script><script>// ---- Formen für Autos: Karosserie mit abgeschrägter Haube und Heck, Kabine mit schrägen Scheiben (Einheitsgröße, Länge entlang z)
+let carMeshDone = false;
+function carMeshes() {
+  if (carMeshDone) return; carMeshDone = true;
+  const tri = (o, a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l); o.push(...a, ...n, ...b, ...n, ...c, ...n); };
+  const ext = (pr, w0, w1) => { // Seitenprofil [z,y] entlang x extrudiert; w0/w1: halbe Breite unten/oben (Kabine schmaler)
+    const o = [], n = pr.length, wy = y => w0 + (w1 - w0) * (y + .5); const A = pr.map(([z, y]) => [-wy(y), y, z]), B = pr.map(([z, y]) => [wy(y), y, z]);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(o, A[i], B[i], B[j]); tri(o, A[i], B[j], A[j]); }
+    for (let i = 1; i < n - 1; i++) { tri(o, A[0], A[i + 1], A[i]); tri(o, B[0], B[i], B[i + 1]); } return o; };
+  // Karosserie: vorne (-z) flache Haube, hinten kurzer Kofferraum, runde Kanten angedeutet
+  const body = [[.5, -.5], [.5, .05], [.47, .3], [.32, .42], [.1, .5], [-.12, .5], [-.3, .4], [-.46, .24], [-.5, .02], [-.5, -.5]];
+  const cab = [[.42, -.5], [.24, .45], [.2, .5], [-.18, .5], [-.24, .45], [-.48, -.5]];
+  const glass = [[.43, -.42], [.255, .4], [.21, .46], [-.19, .46], [-.255, .4], [-.49, -.42]];
+  for (const [k, d] of [['carbody', ext(body.slice().reverse(), .5, .47)], ['carcab', ext(cab.slice().reverse(), .5, .4)], ['carglass', ext(glass.slice().reverse(), .5, .405)]]) Gfx.addMesh(k, d);
+}
+// ---- Realistische Bäume: Nadelbaum mit hängenden Astlagen, Laubkrone aus mehreren unruhigen Kugeln (Einheitsgröße -0.5..0.5)
+let treeMeshDone = false;
+function treeMeshes() {
+  if (treeMeshDone) return; treeMeshDone = true; let seed = 7; const rr = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const P = (o, p, n) => o.push(p[0], p[1], p[2], n[0], n[1], n[2]);
+  const nrm = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
+  { const o = [], T = 9; for (let t = 0; t < T; t++) { const u = t / (T - 1), y = -.42 + u * .86, R = .5 * (1 - u * .82) + .02, B = 11 - Math.round(u * 5);
+      for (let b = 0; b < B; b++) { const a = (b + rr() * .6 + t * .37) / B * Math.PI * 2, w = (Math.PI * 2 / B) * .62, len = R * (.82 + rr() * .3), dr = .1 + .05 * (1 - u);
+        const c = [Math.cos(a), Math.sin(a)], l = [Math.cos(a - w), Math.sin(a - w)], r = [Math.cos(a + w), Math.sin(a + w)];
+        const base = [0, y + .06, 0], mL = [l[0] * len * .55, y - dr * .25, l[1] * len * .55], mR = [r[0] * len * .55, y - dr * .25, r[1] * len * .55], tip = [c[0] * len, y - dr, c[1] * len];
+        const n0 = nrm([c[0] * .5, 1, c[1] * .5]), n1 = nrm([c[0], .55, c[1]]);
+        P(o, base, n0); P(o, mL, n1); P(o, mR, n1); P(o, mL, n1); P(o, tip, nrm([c[0], .3, c[1]])); P(o, mR, n1); } }
+    // Spitze
+    for (let b = 0; b < 6; b++) { const a = b / 6 * Math.PI * 2, a2 = (b + 1) / 6 * Math.PI * 2; P(o, [0, .5, 0], [0, 1, 0]); P(o, [Math.cos(a) * .06, .36, Math.sin(a) * .06], nrm([Math.cos(a), .4, Math.sin(a)])); P(o, [Math.cos(a2) * .06, .36, Math.sin(a2) * .06], nrm([Math.cos(a2), .4, Math.sin(a2)])); }
+    Gfx.addMesh('pinefol', o); }
+  { // Laubkrone
+    const ico = (() => { const t = (1 + Math.sqrt(5)) / 2, V = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(nrm), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+      let tris = F.map(f => f.map(i => V[i])); for (let s = 0; s < 2; s++) { const nt = []; for (const [a, b, c] of tris) { const ab = nrm(a.map((v, i) => v + b[i])), bc = nrm(b.map((v, i) => v + c[i])), ca = nrm(c.map((v, i) => v + a[i])); nt.push([a, ab, ca], [b, bc, ab], [c, ca, bc], [ab, bc, ca]); } tris = nt; } return tris; })();
+    const o = [], blobs = [[0, .05, 0, .42], [.2, -.08, .12, .3], [-.22, -.05, -.1, .32], [.05, .22, -.15, .28], [-.1, .2, .2, .27], [.25, .12, -.2, .24], [-.25, -.18, .2, .25]];
+    for (const [bx, by, bz, br] of blobs) for (const t of ico) { const ps = t.map(v => { const d = 1 + (Math.sin(v[0] * 9 + bx * 20) * Math.sin(v[1] * 11 + bz * 17) * Math.sin(v[2] * 7 + by * 13)) * .18; return [bx + v[0] * br * d, by + v[1] * br * d * .85, bz + v[2] * br * d]; }); for (let k = 0; k < 3; k++) P(o, ps[k], nrm([t[k][0], t[k][1] + .35, t[k][2]])); }
+    Gfx.addMesh('leafy', o); }
+}
 </script><script>
 // Buildfight.1v1 – Welt: Gelände, Orte, Kollision, Bauteile
 'use strict';
@@ -5222,8 +5266,8 @@ const World = (() => {
 
   // ---- Vegetation und Kleinkram
   const C = { bark: hex(0x5E4430), leaf: [hex(0x3F6B2E), hex(0x587F3A), hex(0x2F5B32)], rust: [hex(0xB8652F), hex(0xA0472F), hex(0xC4912F)], rock: hex(0x8C877F), cream: hex(0xE6DCC8), plum: hex(0x4C3E4A), brass: hex(0xB08A3E), teal: hex(0x3E6A6C), coral: hex(0xB0523E), glow: hex(0xFFD98A), crys: hex(0x8FF0DC), ink: hex(0x33283F) };
-  function umbrella(x, z, r) { const y = height(x, z), s = .85 + r() * .6, h = 4.6 * s, c = C.leaf[r() * 3 | 0], a = r() * 6; addObj({ x, y: y + h * .6, z, hp: 120, mat: 0, boxes: [cbox(x, y - .5, z, .7 * s, h, .7 * s)], parts: [part('tap', x, y + h * .45, z, .9 * s, h, .9 * s, C.bark, 0, a), part('cone', x, y + h * .86, z, 4.8 * s, 1.5 * s, 4.8 * s, c, 4, a), part('cone', x, y + h * 1.05, z, 3.4 * s, 1.4 * s, 3.4 * s, shade(c, 1.12), 4, a + 1), part('cone', x, y + h * 1.24, z, 1.9 * s, 1.2 * s, 1.9 * s, shade(c, 1.25), 4, a + 2)] }); }
-  function puff(x, z, r) { const y = height(x, z), s = .8 + r() * .7, h = 3.4 * s, c = C.rust[r() * 3 | 0]; addObj({ x, y: y + h * .6, z, hp: 100, mat: 0, boxes: [cbox(x, y - .5, z, .6 * s, h, .6 * s)], parts: [part('tap', x, y + h * .42, z, .7 * s, h, .7 * s, shade(C.bark, 1.2), 0, r() * 6), part('ball', x, y + h * 1.1, z, 3 * s, 2.5 * s, 3 * s, c, 4, r() * 6), part('ball', x + .9 * s, y + h * .92, z + .5 * s, 1.9 * s, 1.6 * s, 1.9 * s, shade(c, .9), 4, r() * 6), part('ball', x - .8 * s, y + h * .95, z - .6 * s, 1.7 * s, 1.5 * s, 1.7 * s, shade(c, 1.1), 4, r() * 6)] }); }
+  function umbrella(x, z, r) { treeMeshes(); const y = height(x, z), s = .85 + r() * .6, h = 4.6 * s, c = hex([0x4A6A30, 0x56723A, 0x3E5E2A, 0x5E7840, 0x6A6E34][r() * 5 | 0]), a = r() * 6; addObj({ x, y: y + h * .6, z, hp: 120, mat: 0, boxes: [cbox(x, y - .5, z, .7 * s, h, .7 * s)], parts: [part('tap', x, y + h * .42, z, .55 * s, h * .9, .55 * s, hex(0x4E4034), 58, a), part('leafy', x, y + h * 1.05, z, 5.2 * s, 3.9 * s, 5.2 * s, c, 57, a)] }); }
+  function puff(x, z, r) { treeMeshes(); const y = height(x, z), s = .8 + r() * .7, h = 3.4 * s, c = hex([0x5A7034, 0x6E7436, 0x7A6A32][r() * 3 | 0]); addObj({ x, y: y + h * .6, z, hp: 100, mat: 0, boxes: [cbox(x, y - .5, z, .6 * s, h, .6 * s)], parts: [part('tap', x, y + h * .42, z, .5 * s, h, .5 * s, hex(0x55473A), 58, r() * 6), part('leafy', x, y + h * 1.12, z, 4.2 * s, 3.6 * s, 4.2 * s, c, 57, r() * 6)] }); }
   function rock(x, z, r, big) { const y = height(x, z), s = (big || 1) * (.8 + r() * .8); addObj({ x, y: y + s * .5, z, hp: 180, mat: 1, boxes: [cbox(x, y - .5, z, 1.5 * s, 1.35 * s + .5, 1.5 * s)], parts: [part('ball', x, y + .4 * s, z, 2.1 * s, 1.9 * s, 1.9 * s, C.rock, 4, r() * 6), part('ball', x + .7 * s, y + .1 * s, z + .4 * s, 1.2 * s, 1.1 * s, 1.2 * s, shade(C.rock, 1.15), 4, r() * 6)] }); }
   function crystal(x, z, r, s) { const y = height(x, z); s *= .8 + r() * .5; addObj({ x, y: y + s, z, hp: 200, mat: 1, boxes: [cbox(x, y - .4, z, .9 * s, 2.4 * s, .9 * s)], parts: [part('gem', x, y + 1.2 * s, z, 1.3 * s, 3.2 * s, 1.3 * s, C.crys, 9, r() * 6, .35, .1, .12), part('gem', x + .7 * s, y + .6 * s, z + .2 * s, .8 * s, 1.9 * s, .8 * s, shade(C.crys, .85), 9, r() * 6, .3, .2, -.4), part('gem', x - .6 * s, y + .5 * s, z - .3 * s, .7 * s, 1.6 * s, .7 * s, shade(C.crys, 1.1), 9, r() * 6, .3, -.2, .45)] }); }
   function lampPost(x, z) { const y = height(x, z); addObj({ x, y: y + 2, z, hp: 90, mat: 2, boxes: [cbox(x, y, z, .3, 3.6, .3)], parts: [part('cyl', x, y + 1.7, z, .16, 3.6, .16, C.ink, 0), part('cyl', x, y + 3.75, z, .6, .65, .6, C.glow, 0, 0, 1), part('cone', x, y + 4.25, z, .95, .4, .95, C.ink, 0)] }); }
@@ -5269,7 +5313,7 @@ const World = (() => {
   // ---- Ausstattung: kleine Dinge, die Orte lebendig machen
   const JIT = r => (r() - .5) * .5;
   function barrel(x, z, r, c) { const y = height(x, z), a = r() * 6; addObj({ x, y: y + .6, z, hp: 70, mat: 2, boxes: [cbox(x, y, z, .8, 1.15, .8)], parts: [part('cyl', x, y + .57, z, .86, 1.14, .86, c || [C.coral, C.teal, C.brass][r() * 3 | 0], 0, a), part('cyl', x, y + .25, z, .92, .08, .92, C.ink, 0, a), part('cyl', x, y + .9, z, .92, .08, .92, C.ink, 0, a), part('cyl', x, y + 1.15, z, .6, .05, .6, C.cream, 0, a)] }); }
-  function bush(x, z, r, c) { const y = height(x, z), s = .8 + r() * .7; c = c || C.leaf[r() * 3 | 0]; addObj({ x, y, z, deco: true, parts: [0, 1, 2, 3].map(i => part('ball', x + (i ? Math.cos(i * 2.1 + s * 9) * .55 * s : 0), y + (i ? .3 : .5) * s, z + (i ? Math.sin(i * 2.1 + s * 9) * .55 * s : 0), (i ? .95 : 1.3) * s, (i ? .85 : 1.25) * s, (i ? .95 : 1.3) * s, shade(c, .9 + i * .07), 4)) }); }
+  function bush(x, z, r, c) { treeMeshes(); const y = height(x, z), s = .8 + r() * .7; c = hex([0x3E5A2C, 0x4A6432, 0x36502A][r() * 3 | 0]); addObj({ x, y, z, deco: true, parts: [part('leafy', x, y + .55 * s, z, 2.2 * s, 1.4 * s, 2.2 * s, c, 57, r() * 6)] }); }
   function flowers(x, z, r) { const y = height(x, z), c = [hex(0xFF6FA8), hex(0xFFD84A), hex(0xB48CFF), hex(0xFFFFFF)][r() * 4 | 0]; addObj({ x, y, z, deco: true, parts: [0, 1, 2, 3, 4].flatMap(() => { const a = x + (r() - .5) * 1.5, b = z + (r() - .5) * 1.5, h = .3 + r() * .25, g = height(a, b); return [part('box', a, g + h / 2, b, .04, h, .04, C.leaf[0]), part('ball', a, g + h, b, .2, .14, .2, c, 0, 0, .25)]; }) }); }
   function fence(x0, z0, x1, z1, col) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 2.6)), ry = Math.atan2(-(z1 - z0), x1 - x0); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = lerp(x0, x1, t), z = lerp(z0, z1, t), w = l / n, y = height(x, z), c = col || hex(0xB98552), sx = Math.abs(Math.cos(ry)) * w + .2, sz = Math.abs(Math.sin(ry)) * w + .2; addObj({ x, y: y + .5, z, hp: 60, mat: 0, boxes: [cbox(x, y - .2, z, sx, 1.25, sz)], parts: [part('box', x - Math.cos(ry) * w * .48, y + .5, z + Math.sin(ry) * w * .48, .2, 1.35, .2, shade(c, .75), 0, ry), part('box', x, y + .85, z, w, .16, .09, c, 1, ry), part('box', x, y + .42, z, w, .16, .09, c, 1, ry)] }); } }
   function bench(x, z, ry) { const y = height(x, z), M = trs(x, y, z, 0, ry, 0, 1, 1, 1), q = (a, b, c, d, e, f, col, p) => ({ mesh: 'box', m: mul(M, trs(a, b, c, 0, 0, 0, d, e, f)), col, pat: p || 0, glow: 0 }); addObj({ x, y: y + .4, z, hp: 50, mat: 0, boxes: [cbox(x, y, z, Math.abs(Math.cos(ry)) * 1.6 + .5, .55, Math.abs(Math.sin(ry)) * 1.6 + .5)], parts: [q(0, .5, 0, 2, .1, .55, hex(0xC68F58), 1), q(0, .95, .27, 2, .4, .08, hex(0xC68F58), 1), q(-.8, .25, 0, .12, .5, .5, C.ink), q(.8, .25, 0, .12, .5, .5, C.ink)] }); }
@@ -5937,7 +5981,15 @@ const FIG3 = (() => {
   function skinOf(a, K) { if (K.fx) return [K.mdl || 'xbot', 0, K.fx]; if (K.own) return ['soldat', 0]; return MAP[K.id] || ['soldat', 0]; }
   function bodyFor(a, K) { const [m, tint, fx] = skinOf(a, K), key = m + ':' + tint + ':' + (fx || ''); let b = bodies.get(a); if (b && b.key !== key) { scene.remove(b.root); b = null; } if (!b) { b = make(m, tint, fx); b.key = key; bodies.set(a, b); scene.add(b.root); } return b; }
   // Figur nur nutzen, wenn Modelle geladen sind und sie nah genug ist (sonst Klötzchen)
-  function use(a, set) { if (!ready || set !== 'dyn' || lod) return false; if (!scene) scene = Gfx.three().scene; return true; }
+  function use(a, set) { if (!ready || set !== 'dyn' || lod) return false; if (!scene) scene = Gfx.three().scene;
+    if (a._ry !== undefined) { a.yaw = a._ry; a._ry = undefined; }
+    const b = bodyFor(a, SKINS[a.sk || 0] || SKINS[0]), sp = Math.hypot(a.vx || 0, a.vz || 0), sliding = (a.slide || 0) > 0 && a.ground;
+    const busy = a.ads || (a.adsT || 0) > .25 || a.build || a.edit || (a.recoil || 0) > .02 || (a.swing || 0) > 0 || (a.use || 0) > 0 || a.emote || a.climb || a.glide || a.ride || (b.fireT || 0) > 0;
+    if ((a.recoil || 0) > .02 || (a.swing || 0) > 0 || a.ads) b.fireT = .9; b.fireT = Math.max(0, (b.fireT || 0) - (performance.now() - (b.tu || performance.now())) / 1000); b.tu = performance.now();
+    const moveYaw = Math.atan2(-(a.vx || 0), -(a.vz || 0)), tgt = sliding && a.sd ? Math.atan2(-a.sd[0], -a.sd[1]) : !busy && a.ground && sp > .8 ? moveYaw : a.yaw;
+    b.face = b.face === undefined ? a.yaw : b.face + Math.atan2(Math.sin(tgt - b.face), Math.cos(tgt - b.face)) * Math.min(1, .2 + (busy ? .6 : .25));
+    b.relaxed = !busy; b.back = busy && a.ground && sp > .8 && Math.cos(moveYaw - a.yaw) < -.3; a._ry = a.yaw; a.yaw = b.face; return true; }
+  function rotW(bone, axis, ang) { if (!bone || !ang) return; bone.getWorldQuaternion(_q2); _q1.setFromAxisAngle(axis, ang); bone.parent.getWorldQuaternion(_q3); bone.quaternion.copy(_q3.invert().multiply(_q1.multiply(_q2))); bone.updateMatrixWorld(true); }
   function hideAll() { for (const b of shown) b.root.visible = false; shown.clear(); }
   // Zwei-Knochen-IK
   const _q1 = new T.Quaternion(), _q2 = new T.Quaternion(), _q3 = new T.Quaternion(), V = () => new T.Vector3();
@@ -5947,6 +5999,7 @@ const FIG3 = (() => {
   const W3 = (M, p) => { const v = xf(M, p[0], p[1], p[2]); return new T.Vector3(v[0], v[1], v[2]); };
   const _eu = new T.Euler(0, 0, 0, 'YXZ'), _up = new T.Vector3(0, 1, 0);
   function pose(a, M, hL, hR, legs, GM, gk, D, K) {
+    if (a._ry !== undefined) { a.yaw = a._ry; a._ry = undefined; } const yawV = bodies.get(a) ? bodies.get(a).face ?? a.yaw : a.yaw;
     const b = bodyFor(a, K), now = performance.now(), dt = Math.min(.1, (now - b.t) / 1000); b.t = now; b.root.visible = true; shown.add(b); FXU.uFt.value = now / 1000; const t = now / 1000 + (b.seed || (b.seed = Math.random() * 50));
     const fall = a.glide && a.chute === false, glide = a.glide && a.chute !== false, air = !a.ground && !a.glide && !a.ride && !a.climb && !a.swim, dive = fall && a.pitch < -.6;
     // Übergänge: Gleiter öffnet -> Pendelschwung, Landung -> kurz in die Knie
@@ -5954,23 +6007,26 @@ const FIG3 = (() => {
     b.pend = (b.pend || 0) + (b.pendV || 0) * dt; b.pendV = ((b.pendV || 0) - (b.pend || 0) * 18 * dt) * Math.pow(.25, dt); b.land = Math.max(0, (b.land || 0) - dt);
     b.dv = (b.dv || 0) + ((dive ? 1 : 0) - (b.dv || 0)) * Math.min(1, dt * 3);
     // Schräglage aus der Drehgeschwindigkeit
-    const dy = Math.atan2(Math.sin(a.yaw - (b.ly ?? a.yaw)), Math.cos(a.yaw - (b.ly ?? a.yaw))); b.ly = a.yaw; b.bank = (b.bank || 0) + (Math.max(-.6, Math.min(.6, -dy / Math.max(dt, .001) * .25)) - (b.bank || 0)) * Math.min(1, dt * 3);
+    const dy = Math.atan2(Math.sin(yawV - (b.ly ?? yawV)), Math.cos(yawV - (b.ly ?? yawV))); b.ly = yawV; b.bank = (b.bank || 0) + (Math.max(-.6, Math.min(.6, -dy / Math.max(dt, .001) * .25)) - (b.bank || 0)) * Math.min(1, dt * 3);
     const hs = Math.hypot(a.vx || 0, a.vz || 0);
-    const sliding = (a.slide || 0) > 0 && a.ground, tTilt = sliding ? .55 : fall ? -1.2 - b.dv * .35 - Math.min(.15, hs * .008) + Math.sin(t * .9) * .04 : glide ? -.1 - Math.min(.2, hs * .015) + b.pend * .35 : air ? -.08 : 0;
+    const sliding = (a.slide || 0) > 0 && a.ground, tTilt = sliding ? .62 : fall ? -1.2 - b.dv * .35 - Math.min(.15, hs * .008) + Math.sin(t * .9) * .04 : glide ? -.1 - Math.min(.2, hs * .015) + b.pend * .35 : air ? -.08 : 0;
     b.tilt = (b.tilt ?? 0) + (tTilt - (b.tilt ?? 0)) * Math.min(1, dt * (fall ? 2.2 : 4));
     const roll = fall ? b.bank * 1.1 + Math.sin(t * 1.3) * .05 : glide ? b.bank * .7 + Math.sin(t * 1.1) * .03 : 0;
-    _eu.set(b.tilt, a.yaw, roll, 'YXZ'); b.root.quaternion.setFromEuler(_eu);
+    _eu.set(b.tilt, yawV, roll, 'YXZ'); b.root.quaternion.setFromEuler(_eu);
     const off = new T.Vector3(0, 1, 0).applyQuaternion(b.root.quaternion); b.root.position.set(a.x - off.x, a.y + 1 - off.y + (sliding ? -.45 : a.crouch && a.ground ? -.32 : 0) - b.land * .35, a.z - off.z);
     // Laufanimation nach Tempo
     const sp = fall || glide || sliding ? 0 : (a.ground ? (a.spd ?? hs) : hs * .5), want = sp > 2.6 ? 'Run' : sp > .3 ? 'Walk' : 'Idle';
     for (const k in b.act) { b.w[k] += ((k === want ? 1 : 0) - b.w[k]) * Math.min(1, dt * 8); b.act[k].setEffectiveWeight(b.w[k]); }
     // Tempo der Animation passt zur Laufgeschwindigkeit (gemessen: Gehen 1,6 m/s, Rennen 2,9 m/s je Durchlauf), damit die Füße nicht rutschen
-    if (b.act.Walk) b.act.Walk.timeScale = Math.min(1.7, Math.max(.5, sp / 1.62)); if (b.act.Run) b.act.Run.timeScale = Math.min(2.35, Math.max(.85, sp / 2.95));
+    const dir = b.back ? -1 : 1; if (b.act.Walk) b.act.Walk.timeScale = dir * Math.min(1.7, Math.max(.5, sp / 1.62)); if (b.act.Run) b.act.Run.timeScale = dir * Math.min(2.35, Math.max(.85, sp / 2.95));
     b.mixer.update(dt); b.root.updateMatrixWorld(true); const bn = b.bone;
-    const bodyUp = _up.clone().applyQuaternion(b.root.quaternion), fwd = new T.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw));
+    const bodyUp = _up.clone().applyQuaternion(b.root.quaternion), fwd = new T.Vector3(-Math.sin(yawV), 0, -Math.cos(yawV));
+    if (!fall && !glide && !b.relaxed && a.ground && !D) { const ly = (a.legY || 0) * (b.back ? -1 : 1) * .75; rotW(bn.Hips, _up, ly); rotW(bn.Spine, _up, -ly * .6); rotW(bn.Spine1, _up, -ly * .4); }
+    if (gk === 'pick' && (a.swing || 0) > 0) { const u = 1 - a.swing, wind = Math.sin(Math.min(1, u / .35) * Math.PI / 2) * (u < .35 ? 1 : Math.max(0, 1 - (u - .35) / .25)), chop = u > .35 ? Math.sin(Math.min(1, (u - .35) / .4) * Math.PI) : 0, right = new T.Vector3(Math.cos(yawV), 0, -Math.sin(yawV));
+      rotW(bn.Spine1, _up, wind * .45 - chop * .35); rotW(bn.Spine2, right, -wind * .25 + chop * .45); }
     if (!bn.LeftArm || !bn.RightArm) return;
     // Kopf folgt dem Blick
-    if (bn.Neck && bn.Head && !fall && !D) { const n = bn.Neck.getWorldPosition(V()), h = bn.Head.getWorldPosition(V()), cur = h.clone().sub(n), p = Math.max(-.7, Math.min(.7, a.pitch || 0)); const want2 = cur.clone().normalize().applyAxisAngle(new T.Vector3(Math.cos(a.yaw), 0, -Math.sin(a.yaw)), p * .45); rotBoneTo(bn.Neck, cur, want2); }
+    if (bn.Neck && bn.Head && !fall && !D) { const n = bn.Neck.getWorldPosition(V()), h = bn.Head.getWorldPosition(V()), cur = h.clone().sub(n), p = Math.max(-.7, Math.min(.7, a.pitch || 0)); const want2 = cur.clone().normalize().applyAxisAngle(new T.Vector3(Math.cos(yawV), 0, -Math.sin(yawV)), p * .45); rotBoneTo(bn.Neck, cur, want2); }
     const sL = bn.LeftArm.getWorldPosition(V()), sR = bn.RightArm.getWorldPosition(V()), side = sL.clone().sub(sR).normalize();
     if (fall) { // Bauchlage (Arme angewinkelt, Knie gebeugt) oder Sturzflug (Arme an den Körper, Beine gestreckt)
       const chest = new T.Vector3().crossVectors(side, bodyUp).normalize(); if (chest.dot(fwd) < 0) chest.negate(); const k = b.dv, wind = Math.min(1, Math.abs(a.vy || 20) / 30);
@@ -5984,7 +6040,7 @@ const FIG3 = (() => {
         ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, fBox.lerp(fDive, k), H.clone().addScaledVector(chest, .8).addScaledVector(bodyUp, -.35)); }
       return; }
     // Beine: bei Tänzen, Ducken, Klettern, Sprung, Gleiten und Landung den alten Fußzielen folgen
-    if (sliding) for (const sd of [-1, 1]) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue; const H = hip.getWorldPosition(V()), sv = new T.Vector3(Math.cos(a.yaw), 0, -Math.sin(a.yaw)).multiplyScalar(sd); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, H.clone().addScaledVector(fwd, sd < 0 ? .8 : .45).addScaledVector(_up, sd < 0 ? -.5 : -.62).addScaledVector(sv, .12), H.clone().addScaledVector(fwd, 1).addScaledVector(_up, .6)); }
+    if (sliding) for (const sd of [-1, 1]) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue; const H = hip.getWorldPosition(V()), sv = new T.Vector3(Math.cos(yawV), 0, -Math.sin(yawV)).multiplyScalar(sd); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, H.clone().addScaledVector(fwd, sd < 0 ? .8 : .45).addScaledVector(_up, sd < 0 ? -.5 : -.62).addScaledVector(sv, .12), H.clone().addScaledVector(fwd, 1).addScaledVector(_up, .6)); }
     else if ((D || (a.crouch && a.ground) || a.climb || glide || air || b.land > 0) && legs.length === 2) for (const [hp, ft, sd] of legs) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue;
       const tg = W3(M, ft); if (glide) { tg.addScaledVector(fwd, -b.pend * .25 + Math.sin(t * 1.7 + sd) * .05); tg.y += .05; } const pole = W3(M, [ft[0], (hp[1] + ft[1]) / 2, ft[2] - 1]); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, tg, pole); }
     // Arme an die alten Handziele (Waffe, Hacke, Bauplan, Gleiter, Tanz)
@@ -6592,7 +6648,7 @@ function drawManta(m) { // Glutrochen: eigenes Reisetier mit Laternen am Bauch
 let statKey = '', statX = 0, statZ = 0, grKey = '', grX = 0, grZ = 0;
 function drawWorld() {
   const c = Gfx.cam, vd = S.fps ? 110 : [120, 170, 250][S.view], key = World.version + '|' + vd; if (key !== statKey || Math.hypot(c.x - statX, c.z - statZ) > 10) { statKey = key; statX = c.x; statZ = c.z; Gfx.clear('stat'); for (const o of World.objs) { if (!o.alive) continue; const d = Math.hypot(o.x - c.x, o.z - c.z); if (d > (o.deco ? (S.fps && World.kind === 'br' ? 0 : 55) : o.nd || vd + 25)) continue; const dm = o.hp < o.max ? 1 - o.hp / o.max : 0; for (const p of o.parts) if (!p.nd || d < p.nd) Gfx.push('stat', p.mesh, p.m, p.col, 1, p.pat, p.glow, dm, 0); } }
-  const gr = S.fps || !S.grass ? 0 : World.kind === 'lobby' ? 24 : 30, gk = World.version + '|' + gr + '|' + (World.gv || 0); if (gk !== grKey || Math.hypot(c.x - grX, c.z - grZ) > 5) { grKey = gk; grX = c.x; grZ = c.z; Gfx.clear('grass'); if (gr) World.grassAt(c.x - Math.sin(c.yaw) * 9, c.z - Math.cos(c.yaw) * 9, gr, (x, y, z, s, a, col) => Gfx.push('grass', 'blade', trs(x, y + s * .48, z, 0, a, 0, 1.05, s, 1.05), col, 1, 13)); }
+  const gr = S.fps || !S.grass ? 0 : World.kind === 'lobby' ? 24 : 30, gk = World.version + '|' + gr + '|' + (World.gv || 0); if (gk !== grKey || Math.hypot(c.x - grX, c.z - grZ) > 5) { grKey = gk; grX = c.x; grZ = c.z; Gfx.clear('grass'); if (gr) World.grassAt(c.x - Math.sin(c.yaw) * 9, c.z - Math.cos(c.yaw) * 9, gr, (x, y, z, s, a, col) => Gfx.push('grass', 'blade', trs(x, y + s * .36, z, 0, a, 0, .62, s * .75, .62), col.map(v => v * .82), 1, 13)); }
   Gfx.clear('dyn'); Gfx.clear('trans'); Gfx.clear('edit'); Gfx.clear('view');
   for (const s of World.spin) if (Math.hypot(s.x - c.x, s.z - c.z) < vd + 40) for (let i = 0; i < 4; i++) { const a = G.t * s.s + i * Math.PI / 2, M = trs(s.x, s.y, s.z, 0, 0, a, 1, 1, 1); Gfx.push('dyn', 'box', mul(M, trs(0, 3.4, 0, 0, 0, 0, .25, 6.4, .2)), B.ink, 1); Gfx.push('dyn', 'box', mul(M, trs(.6, 3.8, 0, 0, .2, 0, 1.2, 5, .06)), i & 1 ? B.cream : B.coral, 1, 5); }
   drawChests(c);
@@ -7723,22 +7779,7 @@ addEventListener('pointerdown', () => Snd.init(), { once: true });
 try { Adm.init(); Fx.init(); } catch (e) { console.error(e); } // Admin-Menü und Treffer-/Klang-Anzeige (admin.js, fx.js)
 
 </script>
-<script>// ---- Formen für Autos: Karosserie mit abgeschrägter Haube und Heck, Kabine mit schrägen Scheiben (Einheitsgröße, Länge entlang z)
-let carMeshDone = false;
-function carMeshes() {
-  if (carMeshDone) return; carMeshDone = true;
-  const tri = (o, a, b, c) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...n) || 1; n = n.map(q => q / l); o.push(...a, ...n, ...b, ...n, ...c, ...n); };
-  const ext = (pr, w0, w1) => { // Seitenprofil [z,y] entlang x extrudiert; w0/w1: halbe Breite unten/oben (Kabine schmaler)
-    const o = [], n = pr.length, wy = y => w0 + (w1 - w0) * (y + .5); const A = pr.map(([z, y]) => [-wy(y), y, z]), B = pr.map(([z, y]) => [wy(y), y, z]);
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; tri(o, A[i], B[i], B[j]); tri(o, A[i], B[j], A[j]); }
-    for (let i = 1; i < n - 1; i++) { tri(o, A[0], A[i + 1], A[i]); tri(o, B[0], B[i], B[i + 1]); } return o; };
-  // Karosserie: vorne (-z) flache Haube, hinten kurzer Kofferraum, runde Kanten angedeutet
-  const body = [[.5, -.5], [.5, .05], [.47, .3], [.32, .42], [.1, .5], [-.12, .5], [-.3, .4], [-.46, .24], [-.5, .02], [-.5, -.5]];
-  const cab = [[.42, -.5], [.24, .45], [.2, .5], [-.18, .5], [-.24, .45], [-.48, -.5]];
-  const glass = [[.43, -.42], [.255, .4], [.21, .46], [-.19, .46], [-.255, .4], [-.49, -.42]];
-  for (const [k, d] of [['carbody', ext(body.slice().reverse(), .5, .47)], ['carcab', ext(cab.slice().reverse(), .5, .4)], ['carglass', ext(glass.slice().reverse(), .5, .405)]]) Gfx.addMesh(k, d);
-}
-</script><script>
+<script>
 // Buildfight.1v1 – Battle-Royale-Insel: großes Gelände mit Fluss, See, Bergen, Wald und Küste,
 // neun Orte, Städte mit Straßen und Plätzen, begehbare Häuser (Treppen, Türen, Fenster, Dachboden), Möbel, Kistenplätze.
 // Wird nach world.js geladen und ersetzt World.loadIsland. Nutzt World.kit (Bausteine aus world.js).
@@ -7975,7 +8016,7 @@ function carMeshes() {
     for (const a of [-1, 1]) for (const b of [-1, 1]) { const [wx, wz] = P(b * .84, a * 1.32); ps.push(part('cyl', wx, y + .37, wz, .74, .27, .74, hex(0x121214), 51, 0, 0, al ? Math.PI / 2 : 0, al ? 0 : Math.PI / 2), part('cyl', wx, y + .37, wz, .46, .29, .46, hex(0xC4C8CE), 52, 0, 0, al ? Math.PI / 2 : 0, al ? 0 : Math.PI / 2)); }
     addObj({ x, y: y + .9, z, hp: 300, mat: 2, boxes: [cbox(x, y, z, sx, 1.75, sz)], parts: ps, car: 1 });
   }
-  function pine(x, z, r, s) { const y = height(x, z); s = (s || 1) * (.85 + r() * .5); const c = shade(PAL.leaf[2], .75 + r() * .2); addObj({ x, y: y + 3 * s, z, hp: 140, mat: 0, boxes: [cbox(x, y - .5, z, .7 * s, 7 * s, .7 * s)], parts: [part('cyl', x, y + 1.4 * s, z, .55 * s, 2.8 * s, .55 * s, PAL.bark), part('cone', x, y + 3.2 * s, z, 4.4 * s, 2.6 * s, 4.4 * s, c, 4), part('cone', x, y + 4.8 * s, z, 3.4 * s, 2.3 * s, 3.4 * s, shade(c, 1.1), 4), part('cone', x, y + 6.3 * s, z, 2.2 * s, 2 * s, 2.2 * s, shade(c, 1.2), 4)] }); }
+  function pine(x, z, r, s) { treeMeshes(); const y = height(x, z); s = (s || 1) * (.85 + r() * .5); const c = hex([0x2E4528, 0x34502C, 0x283D24, 0x3A5230][r() * 4 | 0]), a = r() * 6; addObj({ x, y: y + 3 * s, z, hp: 140, mat: 0, boxes: [cbox(x, y - .5, z, .7 * s, 7 * s, .7 * s)], parts: [part('tap', x, y + 2.2 * s, z, .42 * s, 4.6 * s, .42 * s, hex(0x4A3A2E), 58), part('pinefol', x, y + 4.1 * s, z, 4.6 * s, 6.4 * s, 4.6 * s, c, 57, a)] }); }
   function fountain(x, z, y) { addObj({ x, y: y + .5, z, hp: 9e9, mat: 1, boxes: [cbox(x, y, z, 6.4, .7, 6.4), cbox(x, y, z, 1.2, 2.6, 1.2)], parts: [part('cyl', x, y + .35, z, 7, .7, 7, shade(STONE, 1.1), 2), part('cyl', x, y + .62, z, 6.2, .1, 6.2, hex(0x5FB7D6), 0, 0, .3), part('cyl', x, y + 1.3, z, 1, 2.6, 1, STONE, 2), part('cyl', x, y + 2.6, z, 2.6, .3, 2.6, shade(STONE, 1.15), 2), part('ball', x, y + 3.1, z, .9, .9, .9, PAL.brass, 3, 0, .4), ...[0, 1, 2, 3].map(i => part('box', x, y + 3.1, z, 1.9, .14, .14, PAL.brass, 3, i * Math.PI / 4))] }); }
   function statue(x, z, y) { addObj({ x, y: y + 2, z, hp: 9e9, mat: 1, boxes: [cbox(x, y, z, 2.6, 1.4, 2.6), cbox(x, y, z, 1.4, 5.5, 1.4)], parts: [part('box', x, y + .7, z, 2.6, 1.4, 2.6, STONE, 2), ...[0, 1, 2, 3, 4, 5].map(i => part('box', x, y + 3.6, z, 3.2, .7, .5, PAL.brass, 3, 0, 0, 0, i * Math.PI / 6)), part('cyl', x, y + 3.6, z, 1.6, .7, 1.6, shade(PAL.brass, .8), 3, 0, 0, Math.PI / 2)] }); }
   function pump(x, z, y, c) { addObj({ x, y: y + 1, z, hp: 160, mat: 2, boxes: [cbox(x, y, z, .9, 1.9, .6)], parts: [part('box', x, y + .2, z, 1.4, .4, 1, shade(STONE, 1.2), 2), part('box', x, y + 1.15, z, .9, 1.9, .6, c, 3), part('box', x, y + 1.6, z + .31, .6, .35, .02, hex(0x1B1B24)), part('box', x + .5, y + 1.1, z, .1, .7, .2, DARK)] }); }
@@ -8044,7 +8085,7 @@ function carMeshes() {
     for (const [x, z] of [[-80, -40], [80, -100], [-200, 150], [100, 40], [-100, -230], [240, 30], [-60, 240], [30, -60]]) { const y = height(x, z); if (y < 1.5) continue; KT.tent(x, z, pick(r, CLOTH)); KT.fire(x + 4, z + 1); World.chests.push({ x: x + 1, y: height(x + 1, z - 3), z: z - 3, open: false, ry: 0, fx: 0, fz: 1 }); World.loot.push([x - 3, y + .1, z + 2]); }
     for (const [x, z] of [[-110, -40], [60, -130], [130, 20], [-20, 90]]) if (height(x, z) > 2 && clear(x, z, 3)) KT.tower(x, z, pick(r, [PAL.coral, PAL.teal, PAL.brass]));
     for (let i = 0; i < 60; i++) { const x = (r() - .5) * 680, z = (r() - .5) * 680; if (height(x, z) > 2 && clear(x, z, 1)) World.loot.push([x, height(x, z) + .1, z]); }
-    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + r() * .3, q = 430 + r() * 70; KT.skyIsle(Math.cos(a) * q, 50 + r() * 50, Math.sin(a) * q, 1.2 + r() * 1.6, r); }
+    for (let i = 0; i < 0; i++) { const a = i / 14 * TAU + r() * .3, q = 430 + r() * 70; KT.skyIsle(Math.cos(a) * q, 50 + r() * 50, Math.sin(a) * q, 1.2 + r() * 1.6, r); }
   };
   const clear = (x, z, q) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const c = World.cellAt(Math.floor((x + a * q) / T), Math.floor((z + b * q) / T)); if (c && c.o.size) return false; } return true; };
   const nearTown = (x, z) => { let m = 1e9; for (const p of PL) m = Math.min(m, Math.hypot(x - p.x, z - p.z) - (p.rt || p.r)); return m; };
@@ -8363,6 +8404,41 @@ const Party = (() => {
     if (a && G.me && a === G.me.name && b !== a) { big.innerHTML = 'Eliminiert<small>' + esc(b) + (dist > 8 ? ' · ' + Math.round(dist) + ' m' : '') + '</small>'; big.classList.add('on'); clearTimeout(big.t); big.t = setTimeout(() => big.classList.remove('on'), 1500); }
   };
   setInterval(() => { const on = G.mode !== 'menu' && !!G.me; document.body.classList.toggle('ingame3', on); if (!on) return; $('kc_alive').textContent = G.actors.filter(q => q.alive).length; $('kc_kills').textContent = G.me.kills || 0; }, 250);
+})();
+</script><script>// ---- Kampf-Feedback: Hitmarker, Mündungsfeuer mit Licht, Einschläge mit Funken, Abbau-Feedback (Splitter, Staub, Wackeln)
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+  #hm3{position:fixed;left:50%;top:50%;width:0;height:0;z-index:8;pointer-events:none}
+  #hm3 i{position:absolute;left:-1.5px;top:-11px;width:3px;height:9px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000a;opacity:0;transform-origin:1.5px 11px}
+  #hm3.on i{animation:hm3 .32s ease-out forwards} #hm3.head i{background:#ffd34a;height:11px} #hm3.kill i{background:#ff4b3a;height:13px;width:4px}
+  @keyframes hm3{0%{opacity:1;translate:0 4px}100%{opacity:0;translate:0 -6px}}
+  #hm3 b{position:absolute;left:-30px;top:-34px;width:60px;text-align:center;font:900 13px Outfit,sans-serif;color:#ff4b3a;text-shadow:0 1px 2px #000;opacity:0}
+  #hm3.kill b{animation:hmk .7s ease-out forwards} @keyframes hmk{0%{opacity:1;transform:scale(1.4)}100%{opacity:0;transform:scale(1) translateY(-10px)}}
+  #bm3{position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:50%;opacity:0;pointer-events:none;z-index:8;box-shadow:0 0 3px #0008}
+  #bm3.on{animation:bm3 .25s ease-out} @keyframes bm3{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}`;
+  document.head.appendChild(st);
+  const hm = document.createElement('div'); hm.id = 'hm3'; hm.innerHTML = [45, 135, 225, 315].map(d => `<i style="transform:rotate(${d}deg)"></i>`).join('') + '<b>✖</b>'; document.body.appendChild(hm);
+  const bm = document.createElement('div'); bm.id = 'bm3'; document.body.appendChild(bm);
+  const pop = (el, cls) => { el.className = ''; void el.offsetWidth; el.className = cls; };
+  // Treffer auf Spieler: neuer Hitmarker statt der alten Striche
+  const oShow = showHit; showHit = function (a, d, head, sh) { oShow.apply(this, arguments); G.hitm = 0; pop(hm, 'on' + (head ? ' head' : '')); };
+  const oKill = kill; kill = function (a, from, k) { const r = oKill.apply(this, arguments); if (from === G.me && a !== G.me) { pop(hm, 'on kill'); if (navigator.vibrate && S.vib) try { navigator.vibrate(30); } catch (e) { } } return r; };
+  // Abbauen und Einschläge: mehr Splitter, Staub, Ring am Fadenkreuz, leichtes Wackeln
+  const oHW = hitWorld; hitWorld = function (w, p, dmg, a, tool) {
+    const r = oHW.apply(this, arguments);
+    if (w && w.type !== 'ground') { const m = w.type === 'piece' ? w.obj.m : (w.obj.mat || 0), col = MATS[m].col, near = Math.hypot(p[0] - Gfx.cam.x, p[2] - Gfx.cam.z) < 45;
+      if (near) { burst(p[0], p[1], p[2], col, tool ? 9 : 3, tool ? 5.5 : 4, tool ? .16 : .08); burst(p[0], p[1], p[2], [.78, .76, .72], tool ? 5 : 2, 1.6, .22); if (m === 2 || !tool) burst(p[0], p[1], p[2], [1, .82, .45], tool ? 4 : 3, 7, .05, 1); }
+      if (a === G.me && tool) { pop(bm, 'on'); G.shake = Math.max(G.shake || 0, .1); if (navigator.vibrate && S.vib) try { navigator.vibrate(12); } catch (e) { } }
+    } else if (w && w.type === 'ground') burst(p[0], p[1], p[2], [.55, .48, .38], 3, 2.5, .14);
+    return r; };
+  // Mündungsfeuer: kurzes Licht an der Waffe, das die Umgebung erhellt
+  let fl = null; const lights = [];
+  const oTr = tracer; tracer = function (a, b, k) { oTr.apply(this, arguments);
+    try { const T = window.THREE, g = Gfx.three && Gfx.three(); if (!T || !g) return; if (Math.hypot(a[0] - Gfx.cam.x, a[2] - Gfx.cam.z) > 60) return;
+      let L = lights.find(l => l.intensity < .05); if (!L && lights.length < 4) { L = new T.PointLight(0xffb060, 0, 9, 2); g.scene.add(L); lights.push(L); } if (L) { L.position.set(a[0], a[1], a[2]); L.intensity = k === 'sr' || k === 'sg' ? 22 : 12; }
+      // Einschlagfunken am Ende des Strahls
+      burst(b[0], b[1], b[2], [1, .85, .5], 3, 5, .04, 1); } catch (e) { } };
+  (function fade() { requestAnimationFrame(fade); for (const L of lights) L.intensity *= .72; })();
 })();
 </script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));</script></body></html>
