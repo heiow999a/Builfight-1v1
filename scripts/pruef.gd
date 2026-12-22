@@ -151,6 +151,8 @@ func bau_pruefen() -> void:
 		s.bau_halt.clear(); a.wunsch = Vector2.ZERO
 		if steht > 20: print("   ", s.bau.teile.keys(), " bei ", a.global_position)
 		print("RENNEN teile=", s.bau.teile.size(), " Höhe=+%.1f hängen=%d/240 lose=%d" % [a.global_position.y - y0, steht, lose(s)])
+	leer(s); var tk := ""; for q: String in f.st: if q[0] == "T" and f.lebt(q) and absf(f.st[q].p.x) < 200: tk = q; break
+	var tp: Vector3 = f.st[tk].p; s.tat_alle(["bau", "r", [floori(tp.x / G.T), floori(tp.z / G.T), roundi((tp.y - 3.5) / .64), 0], "holz"]); print("BAUM im Weg entfernt=", not f.lebt(tk)); f.heil()
 	# 4 Zufallsplätze: nichts schwebt, Fuß der Rampe nahe am Boden
 	leer(s); var rn := RandomNumberGenerator.new(); rn.seed = 3; var schl := 0; var ma := 0.0; var na := 0; var rueck := 0
 	for i in 160:
@@ -206,9 +208,22 @@ func bau_pruefen() -> void:
 func phys(n: int) -> void: for i in n: await m.get_tree().physics_frame
 func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Controller-Ereignisse
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0)
-	while true: await m.get_tree().create_timer(1.0).timeout; if m.spiel: print("LAGE x=%.1f z=%.1f gier=%.2f waffe=%s baut=%s teile=%d edit=%s pad=%s touch=%s stick=%s" % [s.ich.global_position.x, s.ich.global_position.z, s.ich.gier, s.ich.waffe, s.baut, s.bau.teile.size(), s.edit.size() > 0, G.pad, G.touch, m.hud.stick_an])
+	while true: await m.get_tree().create_timer(1.0).timeout; if m.spiel: print("LAGE x=%.1f z=%.1f gier=%.2f waffe=%s baut=%s teile=%d edit=%s pad=%s touch=%s stick=%s karte=%s marken=%d" % [s.ich.global_position.x, s.ich.global_position.z, s.ich.gier, s.ich.waffe, s.baut, s.bau.teile.size(), s.edit.size() > 0, G.pad, G.touch, m.hud.stick_an, m.hud.gk.visible, s.marken.size()])
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
-	Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
+	G.args["auftakt"] = "1"; Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 31); var pr: Spiel = m.spiel; var ph := ""
+	while pr.auftakt.phase != "spiel" and pr.t < 90:
+		if pr.auftakt.phase != ph: ph = pr.auftakt.phase; print("AUFTAKT ", ph, " t=%.1f modus=%s y=%.1f" % [pr.t, pr.ich.modus, pr.ich.global_position.y])
+		if ph == "flug" and pr.auftakt.fortschritt() > .4 and not pr.auftakt.gesprungen: m.hud._tat("sprung", true)
+		if pr.ich.modus != ph and pr.auftakt.gesprungen and pr.ich.modus != "fall" and ph != "x": print("  Modus ", pr.ich.modus, " t=%.1f y=%.1f über Grund %.1f" % [pr.t, pr.ich.global_position.y, pr.ich.global_position.y - m.welt.hoch(pr.ich.global_position.x, pr.ich.global_position.z)]); ph = pr.ich.modus
+		if ph in ["gleit", "boden"]: ph = pr.auftakt.phase
+		if pr.ich.modus == "boden" and pr.auftakt.gesprungen: break
+		await phys(1)
+	print("AUFTAKT fertig ", pr.auftakt.phase, " ", pr.ich.modus, " t=%.1f" % pr.t); var kn := 0; var wn := 0
+	for kk: int in pr.kisten.keys().slice(0, 6):
+		pr.ich.global_position = pr.kisten[kk].p + Vector3(0, .1, 0); pr.ich.modus = "boden"; await phys(2); pr.nehmen(); kn += int(pr.kisten[kk].auf)
+		for bb: int in pr.beute.keys(): if pr.beute.has(bb) and Waffen.ist_waffe(pr.beute[bb].art) and pr.beute[bb].p.distance_to(pr.kisten[kk].p) < 1.5: pr.ich.global_position = pr.beute[bb].p; pr.nehmen()
+	for sl: Dictionary in pr.ich.slots: wn += int(sl.size() > 0)
+	print("KISTEN geöffnet=", kn, " von 6, Plätze belegt=", wn, " ", pr.ich.slots); G.args.erase("auftakt"); m._raus(); await warte(3); m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
 	while s.t < float(G.args.get("dauer", "150")) and not s.fertig:
 		await m.get_tree().process_frame; a.wunsch = Vector2(sin(s.t * .3) * .5, -1); a.gier += .002; a.hp = 100; if a.modus != "boden": a.neig = -1.0
 		if s.t - letzte > 15:

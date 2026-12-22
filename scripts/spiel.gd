@@ -121,6 +121,23 @@ func _ablegen(s: int) -> void:
 func wegwerfen() -> void: # aktiven Platz fallen lassen
 	if ich.platz == 0 or not ich.lebt: return
 	_ablegen(ich.platz); waehlen(0)
+static var _baumfeld := {} # Zelle -> Namen der Bäume
+func _baeume_weg(t_: String, z: Array) -> void: # Bäume, die im neuen Bauteil stünden, brechen weg
+	if _baumfeld.is_empty():
+		for k: String in welt.fest.st:
+			if k[0] != "T": continue
+			var p: Vector3 = welt.fest.st[k].p; var c := Vector2i(floori(p.x / G.T), floori(p.z / G.T)); if not _baumfeld.has(c): _baumfeld[c] = []
+			_baumfeld[c].append(k)
+	var weg := []; var y: float = z[2] * .64; var m := Vector2((z[0] + .5) * G.T, (z[1] + .5) * G.T); var h := Vector2(G.T * .5, G.T * .5) + Vector2(.3, .3)
+	if t_ == "w":
+		if z[3] % 2 == 0: m = Vector2((z[0] + .5) * G.T, z[1] * G.T); h.y = .6
+		else: m = Vector2(z[0] * G.T, (z[1] + .5) * G.T); h.x = .6
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for k: String in _baumfeld.get(Vector2i(z[0] + i, z[1] + j), []):
+				var p: Vector3 = welt.fest.st[k].p; if not welt.fest.lebt(k) or absf(p.x - m.x) > h.x or absf(p.z - m.y) > h.y or y > p.y + 4.5: continue
+				weg.append(k)
+	if weg.size(): tat_alle(["teilweg", weg])
 func tat_alle(a: Array) -> void: netz_tat(Netz.ich(), a); Netz.alle(a)
 # ---------- Netz: Taten und Lagen
 func netz_tat(von: int, a: Array) -> void:
@@ -135,6 +152,7 @@ func netz_tat(von: int, a: Array) -> void:
 				ton.da("kiste", k.p, 2)
 		"bau":
 			if not bau.setzen(a[1], a[2], a[3], 0, a[4] if a.size() > 4 else von): return
+			if Netz.meister(): _baeume_weg(a[1], a[2])
 			if a[1] != "w": _anheben(a[1], a[2])
 			ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
 		"tuer": bau.tuer(a[1], a[2])
