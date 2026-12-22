@@ -186,6 +186,6 @@
   const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
   addEventListener('error', e => showErr(e.message || e.error)); addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
 </script>
-<script type="module" src="lib/game.js?v=7"></script>
+<script type="module" src="lib/game.js?v=8"></script>
 </body>
 </html>
