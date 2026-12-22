@@ -104,7 +104,9 @@ func _hindernis(d: Vector2) -> void: # eigene Wände aufeditieren, fremde einrei
 		var k := Fest.was(h); if k == "": return
 		if s.bau.teile.has(k) and s.bau.teile[k].von == ID:
 			var t: Dictionary = s.bau.teile[k]; if lage == "box" and k in _waende(): return
-			if t.typ != "w": if h.position.distance_to(p + Vector3(0, y, 0)) < .8: _schlag(k); return
+			if t.typ != "w":
+				if h.position.distance_to(p + Vector3(0, y, 0)) < .8: _schlag(k)
+				return
 			if q.any(func(e: Array) -> bool: return e[1] is String and e[1] == k): return
 			var u: float = fposmod((h.position.x if t.r == 0 else h.position.z) / G.T, 1.0); edit(k, SPALTE[clampi(int(u * 3), 0, 2) if t.r == 0 else 2 - clampi(int(u * 3), 0, 2)], .06); return
 		if h.position.distance_to(p + Vector3(0, y, 0)) < 1.3: _schlag(k)
@@ -176,10 +178,13 @@ func _schliessen() -> bool: # fehlende Seiten sofort setzen; wahr, wenn alles zu
 			zu = false
 			if z == 0:
 				if takt_b <= 0 and baue("w", w): takt_b = .045 * F
-			elif z == 3: if zu_t <= 0: zu_t = .12; edit(k, 0, .04)
+			elif z == 3:
+				if zu_t <= 0: zu_t = .12; edit(k, 0, .04)
 			elif a.global_position.distance_to(ep + Vector3(0, a.global_position.y, 0)) < 7.5: _schlag(k)
 	var dach := [C.x, C.y, Y + 6 * H, 0]; var dk := s.bau._platz("b", C.x, C.y, Y + 6 * H)
-	if dk == "" or not s.bau.teile.has(dk) and not s.welt.fest.lebt(dk): zu = false; if takt_b <= 0 and baue("b", dach): takt_b = .045 * F
+	if dk == "" or not s.bau.teile.has(dk) and not s.welt.fest.lebt(dk): 
+		zu = false
+		if takt_b <= 0 and baue("b", dach): takt_b = .045 * F
 	elif s.bau.teile.has(dk) and s.bau.teile[dk].form != 0:
 		if s.bau.teile[dk].von == ID: zu = false; if zu_t <= 0: zu_t = .12; edit(dk, 0, .04)
 	return zu
@@ -212,8 +217,9 @@ func _box(dt: float) -> void:
 	var z := _platz_vor(); var stand := C + n
 	if z.y - p.y > 1.2 and not (zelle(p) == stand and p.y > z.y - 1.2): da = 0; _hinauf(dt, z); return
 	if z.y - hoch(mitte(stand)) > .9 and s.bau._platz("b", stand.x, stand.y, yw) == "": baue("b", [stand.x, stand.y, yw, 0])
-	var dl := eben(z - p).length(); if dl > .55 or absf(p.y - z.y) > 1.6: da = 0; _fahre(dt, _drumherum(z), o.kopf() if dl < 3 else Vector3.INF, dl > 2.5, dl < 1.5); if dl > 1.6: return
+	var dl := eben(z - p).length(); if dl > .55 or absf(p.y - z.y) > 1.6: da = 0; _fahre(dt, _drumherum(z), o.kopf() if dl < 3 else Vector3.INF, dl > 2.5, dl < 1.5)
 	else: _fahre(dt, z, o.kopf(), false, true)
+	if dl > 1.6: return
 	da += dt; _abschluss(dt)
 func _hinauf(dt: float, z: Vector3) -> void: # Rampen bis auf die Höhe des Spielers
 	var stand := C + n; var p := a.global_position

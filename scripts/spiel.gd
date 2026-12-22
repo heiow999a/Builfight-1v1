@@ -893,8 +893,11 @@ func _bots(dt: float) -> void:
 				var z2: Vector3 = b.z; if Vector2(b.p.x - z2.x, b.p.z - z2.z).length() < 5 or Vector2(z2.x, z2.z).distance_to(ziel_z) > ziel_r: var w := rng.randf() * TAU; var r := sqrt(rng.randf()) * ziel_r * .85; b.z = Vector3(ziel_z.x + cos(w) * r, 0, ziel_z.y + sin(w) * r)
 				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.v = v * 2.0; b.p.y = welt.hoch(b.p.x, b.p.z)
 		# Kämpfe außer Sicht: Teilnehmerzahl folgt dem Sturm
-		var soll := 100.0 * pow(clampf(1 - kampf_t / 430.0, 0, 1), 1.25); if kampf_t > 12 and lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8: var ks := ferne.keys(); ks.erase(Profi.ID); if ks.size() < 2: return
-			var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]; if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
+		var soll := 100.0 * pow(clampf(1 - kampf_t / 430.0, 0, 1), 1.25); if kampf_t > 12 and lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8:
+			var ks := ferne.keys(); ks.erase(Profi.ID)
+			if ks.size() > 1:
+				var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]
+				if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
 	if modus == "bau":
 		for id: int in akt.keys():
 			var a: Akteur = akt[id]
