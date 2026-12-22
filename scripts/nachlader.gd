@@ -10,7 +10,7 @@ static func skin(id: String) -> String: return id if da(id) else "s%02d" % (absi
 static func warten(s: Soldat) -> void: if ich and ich.basis != "": ich.offen.append(weakref(s))
 static func anfordern(id: String) -> void: # drängelt sich vor
 	if ich == null or ich.basis == "" or da(id) or ich.jetzt == id: return
-	ich.reihe.erase(id); ich.reihe.push_front(id); ich.fehler.erase(id)
+	ich.reihe.erase(id); ich.reihe.push_front(id); ich.fehler.erase(id); ich.eilig = maxi(ich.eilig, 1); ich.pause = 0.0
 static func laedt(id: String) -> bool: return ich != null and (ich.jetzt == id or id in ich.reihe)
 func _init() -> void: ich = self
 func start(eigene: Array) -> void:
@@ -27,7 +27,10 @@ func _process(dt: float) -> void:
 	jetzt = reihe.pop_front(); eilig -= 1; if http.request("%spaket/%s.pck.gz?v=%s" % [basis, jetzt, version]) != OK: jetzt = ""; pause = 2.0
 func _geladen(res: int, code: int, _k: PackedStringArray, inhalt: PackedByteArray) -> void:
 	var id := jetzt; pause = .15
-	if res != OK or code != 200: jetzt = ""; fehler[id] = int(fehler.get(id, 0)) + 1; print("NACHLADEN ", id, " Fehler ", res, " ", code); pause = 3.0; if fehler[id] < 4: reihe.append(id); return
+	if res != OK or code != 200:
+		jetzt = ""; fehler[id] = int(fehler.get(id, 0)) + 1; print("NACHLADEN ", id, " Fehler ", res, " ", code); pause = 3.0
+		if fehler[id] < 4: reihe.append(id)
+		return
 	var roh := inhalt if inhalt.slice(0, 4).get_string_from_ascii() == "GDPC" else inhalt.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP); await get_tree().process_frame
 	var p := "/tmp/%s.pck" % id; var f := FileAccess.open(p, FileAccess.WRITE); if f == null: p = "user://%s.pck" % id; f = FileAccess.open(p, FileAccess.WRITE)
 	f.store_buffer(roh); f.close(); await get_tree().process_frame; var ok := ProjectSettings.load_resource_pack(p, false); jetzt = ""; print("NACHLADEN ", id, " ", "ok" if ok and da(id) else "unlesbar"); if not ok: return

@@ -12,7 +12,8 @@ func _ready() -> void:
 		Skins.vorladen(fk)
 		if fi % 3 == 2: la.stand(.93 + .003 * fi, "Figuren"); await get_tree().process_frame
 	cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; la.stand(1.0, "Aufwärmen"); await _vorwaermen(); bereit = true; la.weg()
-	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.da_ist.connect(_nachgeladen); nach.ruhig = func() -> bool: return spiel == null; nach.start(Profil.kit())
+	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.da_ist.connect(_nachgeladen); nach.ruhig = func() -> bool: return spiel == null
+	nach.start(Profil.kit()) # eigene Zeile, sonst gehört der Aufruf zur Funktion davor
 	if G.args.has("test"): Pruef.new(self, str(G.args["test"]))
 	else: intro_an()
 var leistung: Leistung; var nach := Nachlader.new(); var _spaeter: Array[String] = []; var _sp := 0.0
