@@ -84,8 +84,8 @@ func schritt(dt: float) -> void:
 	_takt += 1; _hist += dt; var kam := get_viewport().get_camera_3d(); var e := kam.global_position.distance_squared_to(global_position) if kam else 0.0; var alle := 1 if e < 900 else (2 if e < 3600 else 5)
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g := smoothstep(.2, 1.6, sp) * (1 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.8)
-	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti := Time.get_ticks_msec() * .001 / I.d + float(get_instance_id() % 97) * .1
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.8)
+	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
 	for i in PAR.size():
 		var q := probe(I, ti, i)
 		if geh > .01: q = q.slerp(probe(W, phase, i).slerp(probe(R, phase, i), renn), geh)

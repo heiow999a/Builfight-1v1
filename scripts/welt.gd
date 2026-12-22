@@ -32,8 +32,8 @@ func hoch(x: float, z: float) -> float:
 func strasse(x: float, z: float) -> float: # Abstand zum Straßenrand (negativ = auf der Straße)
 	var d := 1e9; var p := Vector2(x, z)
 	for s: Array in STR:
-		var q: Array = s[2]
-		for k in q.size() - 1: d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(q[k][0], q[k][1]), Vector2(q[k + 1][0], q[k + 1][1]))) - s[1] * .5)
+		var q: Array = s[2]; var br: float = s[1]
+		for k in q.size() - 1: d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(q[k][0], q[k][1]), Vector2(q[k + 1][0], q[k + 1][1]))) - br * .5)
 	return d
 func im_ort(x: float, z: float, rand := 0.0) -> float: # 0 innen … 1 weit draußen
 	var d := 1e9
@@ -60,7 +60,7 @@ func gelaende() -> void:
 			var a := Vector2(q[k][0], q[k][1]); var b := Vector2(q[k + 1][0], q[k + 1][1]); var br: float = s[1] * .5 + 3.0
 			for x in range(maxi(0, int(minf(a.x, b.x) - br + 384)), mini(767, int(maxf(a.x, b.x) + br + 384)) + 1):
 				for y in range(maxi(0, int(minf(a.y, b.y) - br + 384)), mini(767, int(maxf(a.y, b.y) + br + 384)) + 1):
-					var p := Vector2(x - 383.5, y - 383.5); var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - s[1] * .5; var f := clampf(.5 - d / 2.2, 0, 1)
+					var p := Vector2(x - 383.5, y - 383.5); var d: float = p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b)) - float(s[1]) * .5; var f := clampf(.5 - d / 2.2, 0, 1)
 					if f > 0 or d < 2.5:
 						var c := karte.get_pixel(x, y)
 						if s[0] == 0: c.r = maxf(c.r, f); c.g = maxf(c.g, clampf(1.0 - d / 3.0, 0, .8))
@@ -124,7 +124,7 @@ func _strassenrand() -> void:
 	for a: Array in [[12.0, 6.6, 0.0], [-30.0, -6.6, 0.1], [127.0, -110.0, 1.57], [46.0, -4.5, .1], [-128.0, 70.0, 1.4], [139.0, -90.0, 1.5]]: _sandwall(a[0], a[1], a[2], r)
 	for a: Array in [[24.5, -8.0], [-16.0, 8.4], [140.8, -108.0], [126.5, -131.0], [-60.0, -9.5], [52.0, 8.0]]: stell("wooden_crate_02", a[0], a[1], r.randf()); stell("wooden_military_crate", a[0] + 1.1, a[1] + .3, r.randf() * .5); stell("wooden_crate_02", a[0] + .1, a[1], r.randf(), .465)
 	for a: Array in [[-36.0, 9.0, .3], [60.0, 14.0, 1.4], [112.0, -106.0, 1.6], [-124.0, 118.0, 2.0]]: stell("covered_car", a[0], a[1], a[2])
-	for k in 26: var o: Array = ORTE[r.randi() % 3]; var x := r.randf_range(-1, 1) * o[3] * .9 + o[1]; var z := r.randf_range(-1, 1) * o[4] * .9 + o[2]; if not bei_haus(x, z, 1) and strasse(x, z) > 1: stell("old_tyre", x, z, r.randf() * 6, .02); if k % 3 == 0: stell("utility_box_01", x + 1.4, z, 0)
+	for k in 26: var o: Array = ORTE[r.randi() % 3]; var x: float = r.randf_range(-1, 1) * o[3] * .9 + o[1]; var z: float = r.randf_range(-1, 1) * o[4] * .9 + o[2]; if not bei_haus(x, z, 1) and strasse(x, z) > 1: stell("old_tyre", x, z, r.randf() * 6, .02); if k % 3 == 0: stell("utility_box_01", x + 1.4, z, 0)
 	# Strommasten mit Leitung
 	var b := Bauer.new(); b.ton = Color(1, 1, 1)
 	for li: Array in [[[-118, 9], [-86, 5], [-56, 5.5], [-22, 9.5], [14, 9], [46, 9.5], [78, 5], [104, -18], [126, -56], [138.6, -90], [138.9, -126], [138.9, -164], [139, -204]], [[14, 9], [14, -28], [12.5, -62], [-12, -108]], [[138.9, -126], [176, -118], [214, -111]]]:
