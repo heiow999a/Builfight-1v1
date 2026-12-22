@@ -193,7 +193,7 @@ func _anteil(v: Vector2i) -> float: # wie weit der Spieler in der Zelle zur Seit
 func _seite() -> void: # von welcher Seite er den Abschluss macht
 	var b := 1e9; var beste := Vector2i.ZERO
 	for v: Vector2i in SEITEN:
-		var t := C + v; var m := mitte(t); var w := eben(m - a.global_position).length() + gesperrt.get(v, 0) * 25.0; var hy := yw * Bauten.S - hoch(m)
+		var t := C + v; var m := mitte(t); var w: float = eben(m - a.global_position).length() + gesperrt.get(v, 0) * 25.0; var hy := yw * Bauten.S - hoch(m)
 		if hy < -1.5: w += 30
 		elif hy > 1.1 and a.global_position.y < yw * Bauten.S - 1.2: w += 9
 		if _anteil(-v) < .56: w += 5
@@ -243,7 +243,7 @@ func _hinauf(dt: float, z: Vector3) -> void: # Rampen bis auf die Höhe des Spie
 			if s.bau.teile.has(dk) and s.bau.teile[dk].von == ID:
 				if s.bau.teile[dk].form == 0: edit(dk, {Vector2i(-1, 0): 5, Vector2i(1, 0): 10, Vector2i(0, -1): 3, Vector2i(0, 1): 12}[-v], .07)
 			elif eben(mitte(x) - p).length() < 6: _schlag(dk)
-	var q2 := eben(p - mitte(stand)); var lang := q2.dot(Vector2(v)); var ab := absf(q2.dot(Vector2(v.y, v.x))); var auf := ab < 1.9 and lang < (klettern.st + .9) * G.T and lang > -1 and p.y > (yw * Bauten.S) - (lang / G.T - .5) * G.H - 1.4
+	var q2 := eben(p - mitte(stand)); var lang := q2.dot(Vector2(v)); var ab := absf(q2.dot(Vector2(v.y, v.x))); var auf: bool = ab < 1.9 and lang < (klettern.st + .9) * G.T and lang > -1 and p.y > (yw * Bauten.S) - (lang / G.T - .5) * G.H - 1.4
 	_fahre(dt, mitte(stand) if auf else _drumherum(klettern.fuss), Vector3.INF, true)
 	if klettern.t > 6: gesperrt[n] = gesperrt.get(n, 0) + 1; _seite()
 # ---------- Abschluss in der Box
@@ -279,7 +279,7 @@ func _luecke(w: Array) -> int: # Feld, durch das die Linie vom Auge zum Kopf geh
 	var e := a.kopf(); var z := o.kopf(); var f := 0.0; var u := 0.0
 	if w[3] == 0: f = clampf((w[1] * G.T - e.z) / (z.z - e.z), 0, 1) if absf(z.z - e.z) > .01 else .5; u = lerpf(e.x, z.x, f) / G.T - w[0]
 	else: f = clampf((w[0] * G.T - e.x) / (z.x - e.x), 0, 1) if absf(z.x - e.x) > .01 else .5; u = 1 - (lerpf(e.z, z.z, f) / G.T - w[1])
-	var h := (lerpf(e.y, z.y, f) - w[2] * Bauten.S) / G.H * 3; var c := clampi(int(u * 3), 0, 2); var rand := absf(fposmod(u * 3, 1.0) - .5) > .33 or absf(fposmod(h, 1.0) - .5) > .33
+	var h: float = (lerpf(e.y, z.y, f) - w[2] * Bauten.S) / G.H * 3; var c := clampi(int(u * 3), 0, 2); var rand := absf(fposmod(u * 3, 1.0) - .5) > .33 or absf(fposmod(h, 1.0) - .5) > .33
 	if h < 1: return SPALTE[c]
 	if rand: return 504
 	return [8, 16, 32][c] if h < 2 else 448
