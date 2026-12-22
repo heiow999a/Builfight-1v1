@@ -22,7 +22,7 @@ def netz(n,ziel):
     if fig: o,w=gewicht(v,int(n[1:3])); b+=o.astype('<i4').tobytes()+r(w,64)
     open(f'{M}/{ziel}.dat','wb').write(struct.pack('<i',len(b))+zlib.compress(b,9)); return len(v),len(t)
 def eins(n):
-    f=412 if n=='flieger' else 401 if n=='smg' else 402 if n=='sniper' else {'s':100,'h':200,'g':300}[n[0]]+int(n[1:]); gr=1024 if n=='flieger' else {'s':1024,'h':256,'g':512}[n[0]] if n not in('smg','sniper') else 512
+    f={'quad':413,'qrad':414,'kopter':415}[n] if n in ('quad','qrad','kopter') else 412 if n=='flieger' else 401 if n=='smg' else 402 if n=='sniper' else {'s':100,'h':200,'g':300}[n[0]]+int(n[1:]); gr=1024 if n in ('flieger','quad','kopter') else 256 if n=='qrad' else {'s':1024,'h':256,'g':512}[n[0]] if n not in('smg','sniper') else 512
     d=np.load(f'{G}/{n}.npz')['d']; np.savetxt(f'/tmp/{n}.txt',d.reshape(-1,24),fmt='%.5f',header=str(len(d)),comments='')
     subprocess.run(['/tmp/sdf','backen',str(f),f'/tmp/{n}.txt',str(gr),f'/tmp/{n}'],check=True); os.remove(f'/tmp/{n}.txt')
     c,no,r=[np.asarray(Image.open(f'/tmp/{n}_{k}.ppm')).astype('f4') for k in 'cnr']; em=np.asarray(Image.open(f'/tmp/{n}_e.pgm')); r/=255; c=c*(1-(1-em[...,None]/255.)*(1-(.35+.65*r[...,:1]**.8)))

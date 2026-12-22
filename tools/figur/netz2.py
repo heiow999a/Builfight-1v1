@@ -1,6 +1,6 @@
 import subprocess, numpy as np, sys
 from skimage import measure
-L=[(100+i,f's{i:02d}',.0092) for i in range(1,21)]+[(200+i,f'h{i:02d}',.0046) for i in range(1,21)]+[(300+i,f'g{i:02d}',.021) for i in range(1,21)]+[(401,'smg',.0022),(402,'sniper',.0026),(412,'flieger',.0125),(413,'quad',.0036),(414,'qrad',.0017),(415,'heli',.0038)]
+L=[(100+i,f's{i:02d}',.0092) for i in range(1,21)]+[(200+i,f'h{i:02d}',.0046) for i in range(1,21)]+[(300+i,f'g{i:02d}',.021) for i in range(1,21)]+[(401,'smg',.0022),(402,'sniper',.0026),(412,'flieger',.0125),(413,'quad',.0036),(414,'qrad',.0017),(415,'kopter',.0038)]
 nur=sys.argv[1:] 
 for f,n,s in L:
     if nur and n not in nur: continue
