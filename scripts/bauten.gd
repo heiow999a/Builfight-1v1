@@ -74,7 +74,8 @@ func loese(t: String, p: Vector3, gier: float, neig: float, D := Vector3.ZERO, w
 		var rand := func(c: Vector2i, y: int, ersatz := false) -> void: L.append([[c.x + (1 if a.x > 0 else 0), c.y + (1 if a.y > 0 else 0), y, 1 if q else 0], false, ersatz])
 		if way > 0:
 			if _platz("r", (C + a).x, (C + a).y, auf.y + 6) != "": rand.call(C + a, auf.y + 6)
-			rand.call(C, auf.y + 6); rand.call(C, auf.y)
+			if p.y < auf.y * S + G.H * .45: rand.call(C, auf.y); rand.call(C, auf.y + 6)
+			else: rand.call(C, auf.y + 6); rand.call(C, auf.y)
 		else:
 			if th > .6: rand.call(C, S0 + 6)
 			rand.call(C, S0); rand.call(C, S0 + 6); rand.call(C, S0 + 12)
@@ -104,7 +105,7 @@ func loese(t: String, p: Vector3, gier: float, neig: float, D := Vector3.ZERO, w
 		elif th > .42: oben.call(); flach.call()
 		elif th < -1.0: dazu.call(C, auf.y if auf.size() else S0); flach.call()
 		else: flach.call()
-	if not boden_ph: # kein Anschluss an die Umgebung: auf das Gelände setzen
+	if not boden_ph and auf.is_empty(): # kein Anschluss an die Umgebung: auf das Gelände setzen
 		var c := C if t == "w" else A; var y := roundi(welt.hoch((c.x + .5) * G.T, (c.y + .5) * G.T) / S)
 		if absf(y * S - p.y) < 2.0:
 			if t == "w": L.append([[c.x + (1 if a.x > 0 else 0), c.y + (1 if a.y > 0 else 0), y, 1 if q else 0], false, true])

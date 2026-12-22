@@ -289,7 +289,11 @@ func _bau_takt(dt: float) -> void:
 			if g != "Steht schon": hud.hinweis(g, .9)
 	var an := bau_halt.keys()
 	if feuer and baut and not bau_t in an: an.append(bau_t)
+	if "r" in an: an.erase("r"); an.push_front("r")
 	for typ: String in an:
+		if typ == "w" and "r" in an: # Treppe und Wand zusammen gehalten: Wand erst, wenn die nächste Treppe steht
+			var u := bau.rampe_unter(ich.global_position)
+			if u.size(): var h: Vector2i = Bauten.HOCH[u.r]; if bau._platz("r", u.i + h.x, u.j + h.y, u.y + 6) == "": continue
 		bau_folge[typ] = bau_folge.get(typ, 0.0) - dt
 		if bau_folge[typ] <= 0 and _setze(typ, true) == "": bau_folge[typ] = .04
 func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil steht, landet darauf

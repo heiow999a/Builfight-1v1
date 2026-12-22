@@ -22,7 +22,7 @@ func _lauf(was: String) -> void:
 	if not OS.has_feature("web"): m.get_tree().quit()
 func bilder() -> void:
 	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
-	await warte(10); gras(); await warte(6); if w.call("lobby"): await bild("lobby")
+	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(4); gras(); await warte(3); if w.call("lobby"): await bild("lobby")
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.ich.slots = ["gewehr", "flinte"]
 	for q: Array in [["strasse", Vector3(133.5, 0, -88), 0.0], ["dorf", Vector3(18, 0, 2.5), 1.45], ["innen", Vector3(23.2, 0, -11.9), -.42], ["innen2", Vector3(17.6, 0, -11.6), .2], ["halle", Vector3(150, 0, -121), .5], ["wald", Vector3(-70, 0, -90), 1.0], ["dorf2", Vector3(-60, 0, 0), -1.75], ["werk2", Vector3(134, 0, -150), 3.0]]:
 		if not w.call(q[0]): continue
