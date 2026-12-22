@@ -1,0 +1,17 @@
+// Prüft Touch (auch negative Finger-Nummern wie in Safari) und Controller im Browser
+const p = require(process.argv[2] + '/node_modules/puppeteer-core'), O = process.argv[3], w = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const b = await p.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+  const s = await b.newPage(); await s.setViewport({ width: 640, height: 300, hasTouch: true, isMobile: true, isLandscape: true }); let lage = ''; s.on('console', m => { const t = m.text(); if (t.startsWith('LAGE')) lage = t; else console.log(t); }); s.on('pageerror', e => console.log('SEITENFEHLER', e.message));
+  await s.evaluateOnNewDocument(() => { window.__pad = null; navigator.getGamepads = () => window.__pad ? [window.__pad] : []; });
+  await s.goto('http://localhost:8099/index.html?test=steuer&qual=0&touch=1'); for (let i = 0; i < 90 && !lage; i++) await w(1000); console.log('START ', lage);
+  const T = (typ, id, x, y) => s.evaluate((typ, id, x, y) => { const c = document.querySelector('canvas'), t = new Touch({ identifier: id, target: c, clientX: x, clientY: y, pageX: x, pageY: y }), e = typ === 'touchend'; c.dispatchEvent(new TouchEvent(typ, { cancelable: true, bubbles: true, touches: e ? [] : [t], targetTouches: e ? [] : [t], changedTouches: [t] })); }, typ, id, x, y);
+  const zeige = async n => { await w(1500); console.log(n, lage); };
+  await T('touchstart', -7, 80, 215); await w(400); await T('touchmove', -7, 80, 170); await w(6000); await zeige('STICK vor (Finger -7)  '); await s.screenshot({ path: O + '/steuer_touch.png' }); await T('touchend', -7, 80, 170); await zeige('losgelassen             ');
+  await T('touchstart', -9, 330, 80); await w(300); await T('touchmove', -9, 430, 80); await w(300); await T('touchend', -9, 430, 80); await zeige('Blick gedreht (Finger -9)');
+  const P = async (k, a) => s.evaluate((k, a) => { const v = window.__pad; v.buttons.forEach((q, i) => { q.pressed = k.includes(i); q.value = q.pressed ? 1 : 0; }); v.axes = a; v.timestamp = performance.now(); }, k, a);
+  await s.evaluate(() => { window.__pad = { id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', index: 0, connected: true, mapping: 'standard', timestamp: 1, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false })) }; const e = new Event('gamepadconnected'); e.gamepad = window.__pad; window.dispatchEvent(e); }); await w(1500);
+  await P([], [0, -1, 0, 0]); await w(6000); await zeige('PAD linker Stick        '); await P([], [0, 0, 1, 0]); await w(2500); await zeige('PAD rechter Stick       '); const druck = async (k, n) => { await P(k, [0, 0, 0, 0]); await w(700); await P([], [0, 0, 0, 0]); await zeige(n); };
+  await druck([5], 'PAD RB Waffe vor        '); await druck([3], 'PAD Y Hacke             '); await P([1], [0, 0, 0, 0]); await w(90); await P([], [0, 0, 0, 0]); await zeige('PAD B Baumodus          '); await druck([7], 'PAD RT Wand setzen      '); await druck([10], 'PAD L3 Editieren        '); await s.screenshot({ path: O + '/steuer_pad.png' }); await druck([5], 'PAD RB Feld wählen      '); await druck([10], 'PAD L3 Fertig           '); await druck([10, 11], 'PAD L3+R3 Admin         '); await s.screenshot({ path: O + '/steuer_admin.png' });
+  await b.close();
+})();
