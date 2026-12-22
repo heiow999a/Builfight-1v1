@@ -4997,7 +4997,7 @@ const Gfx3 = (() => {
      else if(kk==58){ float g=vn(vec2(atan(vP.x,vP.z)*5.,vW.y*1.4))*.7+vn(vec2(atan(vP.x,vP.z)*14.,vW.y*5.))*.3; c*=.7+.45*g; rgh=.95; bS=1.6; }
    }
    // Gegen Pixelflimmern: feine Muster weich ausblenden, sobald sie kleiner als ein Bildpunkt werden
-   { float fw=length(fwidth(vL)); float df=clamp(1.5-fw*16.,0.,1.); vec3 avg=kk>=50?c:vC.rgb*.9; c=mix(mix(avg,c,.25),c,df); bS*=df*df; }
+   { float fw=length(fwidth(vL)); float df=clamp(1.6-fw*9.,0.,1.); vec3 avg=kk>=50?c:vC.rgb*.9; c=mix(mix(avg,c,.25),c,df); bS*=df*df; }
    // natürlichere Farben: knallige Töne leicht entsättigen
    if(ul<.5) c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.84);
    // Verwitterung: Häuser unten etwas dunkler und schmutziger
@@ -5044,12 +5044,12 @@ const Gfx3 = (() => {
       sh.fragmentShader = `varying float vR; varying vec3 vW,vNw; uniform float uTime,uGrid; float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}\n #define uEye cameraPosition\n` + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', `vec3 vN=vNw; vec3 vC=vec3(vColor.rgb);  vec3 n=normalize(mix(normalize(vN),normalize(cross(dFdx(vW),dFdy(vW))),.35)); vec3 c=vC; vec2 p=vW.xz; float far=length(vW-uEye),dt=clamp(1.2-far/34.,0.,1.),md=clamp(1.3-far/95.,0.,1.);
    float q=vn(p*.16+9.),q2=vn(p*.62); c*=mix(1.,.86,smoothstep(.52,.55,q)); c*=1.+.10*smoothstep(.60,.62,q2)*md; c*=1.-.09*smoothstep(.36,.34,q2)*md;
-   if(dt>0.){ vec2 s=p*vec2(7.5,2.4)+vec2(vn(p*.9)*1.6,0.); vec2 i=floor(s),f=fract(s)-.5; float h=h21(i),b=.6*smoothstep(.36,.12,abs(f.x+f.y*(h-.5)*.8)+max(f.y,0.)*.35); c*=1.+dt*b*(h>.55?.06:(h<.3?-.05:0.)); }
+   if(dt>0.){ vec2 s=p*vec2(7.5,2.4)+vec2(vn(p*.9)*1.6,0.); vec2 i=floor(s),f=fract(s)-.5; float h=h21(i),b=smoothstep(.30,.18,abs(f.x+f.y*(h-.5)*.8)+max(f.y,0.)*.35); c*=1.+dt*b*(h>.55?.06:(h<.3?-.05:0.)); }
    if(vR<3.){ float e=vR+(vn(p*1.6)-.5)*.9+(vn(p*6.)-.5)*.25; float k=smoothstep(.06,-.06,e); vec2 s=p*2.7; vec2 i=floor(s); float m=8.,w=h21(i); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y),a=g+vec2(h21(i+g),h21(i+g+17.))*.8+.1-fract(s); m=min(m,dot(a,a)); } vec3 rd=mix(vec3(.50,.49,.47),vec3(.57,.555,.53),smoothstep(.13,.11,m)*md); rd*=.93+.12*vn(p*3.); c=mix(c*mix(1.,.70,smoothstep(.55,.0,e)),rd,k); }
    if(n.y<.865){ float s=fract(vW.y*.52+vn(p*.25)*.8); vec3 rk=mix(vec3(.42,.40,.37),vec3(.58,.55,.50),smoothstep(.16,.19,s)); rk*=.9+.2*step(.5,vn(p*1.3+vW.y)); c=mix(c,rk,smoothstep(.865,.82,n.y)); }
    if(uGrid>0.){ vec2 g=abs(fract(vW.xz/5.12+.5)-.5)*5.12; c=mix(c,c*1.35+.04,uGrid*smoothstep(.06,.03,min(g.x,g.y))*smoothstep(46.,14.,far)); }
    if(vW.y<.9) c=mix(c,vec3(.84,.77,.60),smoothstep(.9,.75,vW.y+(q2-.5)*.6));
-    { float fw=length(fwidth(vW.xz)); float df=clamp(1.6-fw*13.,0.,1.); c=mix(mix(vC*.97,c,.15),c,df); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.84); }
+    { float fw=length(fwidth(vW.xz)); float df=clamp(1.5-fw*2.2,0.,1.); c=mix(mix(vC*.95,c,.3),c,df); c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.84); }
  if(vR<3.){ float dn=vn(p*.35)*.6+vn(p*1.7)*.4; c=mix(c,c*vec3(.92,.86,.76)*.9,smoothstep(.45,.8,dn)*.55); } c=mix(c,vec3(dot(c,vec3(.33))),.08);
  vec4 diffuseColor=vec4(pow(max(c,0.),vec3(2.2)),1.); float bH=dot(c,vec3(.3,.59,.11)); float bS=.9*clamp(1.3-far/30.,0.,1.)*clamp(1.5-length(fwidth(vW.xz))*2.2,0.,1.); float rgh=vR<3.?.78:.95;`).replace('#include <color_fragment>', '').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=rgh;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if(bS>.01){ vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vViewPosition); float hx=dFdx(bH), hy=dFdy(bH); vec3 r1=cross(dpy,normal), r2=cross(normal,dpx); float det=dot(dpx,r1); vec3 g=sign(det)*(hx*r1+hy*r2); normal=normalize(abs(det)*normal-bS*.9*g); }'); };
     m.customProgramCacheKey = () => 'bfterr'; return m; }
@@ -5119,7 +5119,7 @@ const Gfx3 = (() => {
   }
   function render(o) {
     if (o.size) return shot(o);
-    const pr = Math.max(o.scale || 1, Math.min(window.devicePixelRatio || 1, 2)), w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (R.getPixelRatio() !== pr) R.setPixelRatio(pr); const sz = R.getSize(new T.Vector2()); if (sz.x !== w || sz.y !== h) R.setSize(w, h, false);
+    const pr = o.scale || 1, w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (R.getPixelRatio() !== pr) R.setPixelRatio(pr); const sz = R.getSize(new T.Vector2()); if (sz.x !== w || sz.y !== h) R.setSize(w, h, false);
     asp = w / h; lights(o); sync(); setCam(cam3, .2, 900); skyM.visible = true; if (terr) terr.visible = true; water.visible = true;
     R.setClearColor(0, 1); R.clear(); R.render(scene, cam3);
     if (o.viewmodel) { R.clearDepth(); setCam(vcam, .02, 10); R.render(vscene, vcam); setCam(cam3, .2, 900); }
@@ -5847,9 +5847,9 @@ function drawActor(a, set) {
       const dv = norm3([f[0] - e[0], f[1] - e[1], f[2] - e[2]]); let sv = norm3([dv[2], 0, -dv[0]]); if (!isFinite(sv[0]) || Math.hypot(...sv) < .5) sv = [1, 0, 0]; const dn = norm3([sv[1] * dv[2] - sv[2] * dv[1], sv[2] * dv[0] - sv[0] * dv[2], sv[0] * dv[1] - sv[1] * dv[0]]), ad = (b, a, k) => b.map((v, i) => v + a[i] * k);
       const p0 = ad(f, dv, -.012), p1 = ad(f, dv, .07); limb(p0, p1, .078, hand); for (let i = 0; i < 4; i++) { const b0 = ad(ad(p1, sv, (i - 1.5) * .021), dv, -.008), m1 = ad(ad(b0, dv, .03), dn, .008), t1 = ad(ad(m1, dv, .022), dn, .018); limb(b0, m1, .021, hand, 'rod'); limb(m1, t1, .019, hand, 'rod'); }
       const tb = ad(ad(f, sv, -sd * .03), dv, .02), tt = ad(ad(ad(tb, sv, -sd * .02), dv, .04), dn, .01); limb(tb, tt, .024, hand, 'rod'); }
-    else part('orb', f[0], f[1], f[2], .1, .115, .12, K.t ? hex(K.t) : own ? lth : shade(lt, .85)); limb(mix3(e, f, .7), g, real ? .132 : .145, real ? (K.glove ? hand : shade(lt, .85)) : own ? lth : me, 'rod'); if (K.stripes) glow([p[0] + sd * .065, p[1] - .02, p[2]], [e[0] + sd * .055, e[1], e[2]], .02, gl); } const G3 = F3 && GM && it && gk === it.k && a.use <= 0 && !busy && !D && !a.glide && !a.climb && WPN[gk] && !WPN[gk].thr && !WPN[gk].use; if (GM && !G3) { PVSKIP = false; drawGun(set, GM, gk, it ? it.r : 0, RP, a.pk); if (F3) PVSKIP = true; }
+    else part('orb', f[0], f[1], f[2], .1, .115, .12, K.t ? hex(K.t) : own ? lth : shade(lt, .85)); limb(mix3(e, f, .7), g, real ? .132 : .145, real ? (K.glove ? hand : shade(lt, .85)) : own ? lth : me, 'rod'); if (K.stripes) glow([p[0] + sd * .065, p[1] - .02, p[2]], [e[0] + sd * .055, e[1], e[2]], .02, gl); } if (GM) { PVSKIP = false; drawGun(set, GM, gk, it ? it.r : 0, RP, a.pk); if (F3) PVSKIP = true; }
   if (a.glide && a.chute !== false) { PVSKIP = false; drawGlider(a, part, limb, sy, col, lt); }
-  PVSKIP = false; if (F3) FIG3.pose(a, M, hL, hR, F3L, GM, gk, D, K, col, G3 ? [set, it.r, RP, a.pk, aim] : null);
+  PVSKIP = false; if (F3) FIG3.pose(a, M, hL, hR, F3L, GM, gk, D, K, col);
 }
 const norm3 = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, fwSign = dz => dz > .5 ? -1 : 1;
 function drawHead(hd, K, col, dk, lt, me, gl) {
@@ -5998,8 +5998,8 @@ const FIG3 = (() => {
     const x = (a * a - b * b + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, a * a - x * x)), pd = pole.clone().sub(A); pd.sub(dir.clone().multiplyScalar(pd.dot(dir))).normalize(); const E = A.clone().addScaledVector(dir, x).addScaledVector(pd, hh); rotBoneTo(u, B.clone().sub(A), E.sub(A)); const B2 = l.getWorldPosition(V()), C2 = h.getWorldPosition(V()); rotBoneTo(l, C2.sub(B2), Tg.clone().sub(B2)); }
   const W3 = (M, p) => { const v = xf(M, p[0], p[1], p[2]); return new T.Vector3(v[0], v[1], v[2]); };
   const _eu = new T.Euler(0, 0, 0, 'YXZ'), _up = new T.Vector3(0, 1, 0);
-  function pose(a, M, hL, hR, legs, GM, gk, D, K, col, gun) {
-    a._ry0 = a._ry ?? a.yaw; if (a._ry !== undefined) { a.yaw = a._ry; a._ry = undefined; } const yawV = bodies.get(a) ? bodies.get(a).face ?? a.yaw : a.yaw;
+  function pose(a, M, hL, hR, legs, GM, gk, D, K) {
+    if (a._ry !== undefined) { a.yaw = a._ry; a._ry = undefined; } const yawV = bodies.get(a) ? bodies.get(a).face ?? a.yaw : a.yaw;
     const b = bodyFor(a, K), now = performance.now(), dt = Math.min(.1, (now - b.t) / 1000); b.t = now; b.root.visible = true; shown.add(b); FXU.uFt.value = now / 1000; const t = now / 1000 + (b.seed || (b.seed = Math.random() * 50));
     const fall = a.glide && a.chute === false, glide = a.glide && a.chute !== false, air = !a.ground && !a.glide && !a.ride && !a.climb && !a.swim, dive = fall && a.pitch < -.6;
     // Übergänge: Gleiter öffnet -> Pendelschwung, Landung -> kurz in die Knie
@@ -6043,18 +6043,7 @@ const FIG3 = (() => {
     if (sliding) for (const sd of [-1, 1]) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue; const H = hip.getWorldPosition(V()), sv = new T.Vector3(Math.cos(yawV), 0, -Math.sin(yawV)).multiplyScalar(sd); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, H.clone().addScaledVector(fwd, sd < 0 ? .8 : .45).addScaledVector(_up, sd < 0 ? -.5 : -.62).addScaledVector(sv, .12), H.clone().addScaledVector(fwd, 1).addScaledVector(_up, .6)); }
     else if ((D || (a.crouch && a.ground) || a.climb || glide || air || b.land > 0) && legs.length === 2) for (const [hp, ft, sd] of legs) { const Lf = sd < 0, hip = Lf ? bn.LeftUpLeg : bn.RightUpLeg; if (!hip) continue;
       const tg = W3(M, ft); if (glide) { tg.addScaledVector(fwd, -b.pend * .25 + Math.sin(t * 1.7 + sd) * .05); tg.y += .05; } const pole = W3(M, [ft[0], (hp[1] + ft[1]) / 2, ft[2] - 1]); ik3(hip, Lf ? bn.LeftLeg : bn.RightLeg, Lf ? bn.LeftFoot : bn.RightFoot, tg, pole); }
-    // Waffe hängt am Oberkörper: schwingt mit der Lauf-Animation, beide Hände greifen per IK
-    if (gun && bn.Spine2) { const [set, rar, RP, pk, aim] = gun, sp2 = bn.Spine2.getWorldPosition(V()), right = new T.Vector3(Math.cos(yawV), 0, -Math.sin(yawV)), ay = aim > .5 || !b.relaxed ? (a._ry0 ?? yawV) : yawV;
-      const k = Math.min(1, aim * 1.4 + (b.relaxed ? 0 : .55)), rc = (a.recoil || 0), up = new T.Vector3(0, 1, 0);
-      const pos = sp2.clone().addScaledVector(up, .02 + k * .2 + rc * .01).addScaledVector(right, .2 - k * .05).addScaledVector(new T.Vector3(-Math.sin(ay), 0, -Math.cos(ay)), .3 + k * .08 - rc * .06);
-      const pitch = (k * (a.pitch || 0) + (1 - k) * -.38) + rc * .05 + (RP ? RP.rx || 0 : 0) * .5, roll = (1 - k) * .45;
-      _eu.set(pitch, ay, roll, 'YXZ'); const q = new T.Quaternion().setFromEuler(_eu), m4 = new T.Matrix4().compose(pos, q, new T.Vector3(FIG, FIG, FIG)), e = m4.elements;
-      const GM3 = [e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]]; PVSKIP = false; drawGun(set, GM3, gk, rar, RP, pk);
-      const grip = new T.Vector3(0, -.12, .13).applyMatrix4(m4), fh = RP && RP.hand ? RP.hand : (FORE[gk] || [0, -.06, -.36]), fore = new T.Vector3(fh[0], fh[1], fh[2]).applyMatrix4(m4);
-      ik3(bn.RightArm, bn.RightForeArm, bn.RightHand, grip, sR.clone().addScaledVector(right, .3).addScaledVector(_up, -.6));
-      ik3(bn.LeftArm, bn.LeftForeArm, bn.LeftHand, fore, sL.clone().addScaledVector(right, -.45).addScaledVector(_up, -.55));
-      return; }
-    // Arme an die alten Handziele (Hacke, Bauplan, Gleiter, Tanz)
+    // Arme an die alten Handziele (Waffe, Hacke, Bauplan, Gleiter, Tanz)
     if (hL && hR) for (const [h, sd] of [[hL, -1], [hR, 1]]) { const Lf = sd < 0, tg = W3(M, h), S0 = Lf ? sL : sR; const pole = S0.clone().addScaledVector(side, Lf ? .55 : -.55).addScaledVector(_up, glide ? .2 : -.6).addScaledVector(fwd, -.25); ik3(Lf ? bn.LeftArm : bn.RightArm, Lf ? bn.LeftForeArm : bn.RightForeArm, Lf ? bn.LeftHand : bn.RightHand, tg, pole); }
   }
   return { use, pose, hideAll, ready: () => ready, dbg: () => ({ BASE, CLIPS, make }) };
