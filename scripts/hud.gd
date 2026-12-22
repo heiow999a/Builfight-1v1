@@ -485,7 +485,7 @@ func _abspann(g: Vector2, M: Vector2, u: float) -> void: # Ende einer Runde
 	var f2 := clampf((t - a0) / 1.1, 0, 1); f2 = 1 - pow(1 - f2, 3); var oy := u * .52 # drei Zahlen zählen hoch
 	var za := [["Abschüsse", int(ende_.ab), HELL], ["Erfahrung", int(lohn.get("xp", 0)), Color(.50, .80, 1)], ["Royals", int(lohn.get("royals", 0)), gold]]
 	for i in 3:
-		var c := Vector2(M.x + (i - 1) * 190 * S, oy); draw_rect(Rect2(c - Vector2(86, 46) * S, Vector2(172, 98) * S), Color(.05, .07, .09, .72)); draw_rect(Rect2(c + Vector2(-86, 49) * S, Vector2(172, 3) * S), za[i][2]); gross(c + Vector2(14 if i == 2 else 0, 12) * S, ("+" if i else "") + str(roundi(za[i][1] * f2)), 40, za[i][2]); txt(c + Vector2(0, 38) * S, za[i][0], 14, MATT, 1); if i == 2: draw_texture_rect(load("res://bilder/royal.png"), Rect2(c + Vector2(-78, -26) * S, Vector2(38, 38) * S), false)
+		var c := Vector2(M.x + (i - 1) * 190 * S, oy); draw_rect(Rect2(c - Vector2(86, 46) * S, Vector2(172, 98) * S), Color(.05, .07, .09, .72)); draw_rect(Rect2(c + Vector2(-86, 49) * S, Vector2(172, 3) * S), za[i][2]); gross(c + Vector2(14 if i == 2 else 0, 12) * S, ("+" if i else "") + str(roundi(za[i][1] * f2)), 40, za[i][2]); txt(c + Vector2(0, 38) * S, za[i][0], 14, MATT, 1); if i == 2: draw_texture_rect(Katalog.lade("res://bilder/royal.png"), Rect2(c + Vector2(-78, -26) * S, Vector2(38, 38) * S), false)
 	var lz: Array = lohn.get("zeilen", []); var tz_ := ""; for q: Array in lz: if int(q[1]) > 0: tz_ += "%s +%d     " % [q[0], q[1]]
 	txt(Vector2(M.x, oy + 82 * S), tz_.strip_edges(), 14, MATT, 1)
 	if lohn.has("nach"): var bb := Rect2(M.x - 276 * S, oy + 100 * S, 552 * S, 12 * S); draw_rect(bb, Color(0, 0, 0, .5)); draw_rect(Rect2(bb.position, Vector2(bb.size.x * Profil.rest() / float(Profil.bedarf(lohn.nach)) * f2, bb.size.y)), Color(.36, .68, .95)); txt(bb.position + Vector2(0, 32 * S), "Level %d" % lohn.nach, 15, W); if lohn.nach > lohn.vor: gross(Vector2(M.x, bb.position.y + 36 * S), "LEVEL AUF!", 22, Color(.55, .85, 1)); txt(bb.position + Vector2(bb.size.x, 32 * S), "%d / %d" % [Profil.rest(), Profil.bedarf(lohn.nach)], 14, MATT, 2)
@@ -536,7 +536,7 @@ func _slots(a: Akteur) -> void:
 		if art == "hacke":
 			var hb := Katalog.bild("hacke", a.sol.hacke_id)
 			if hb: draw_texture_rect(hb, Rect2(c - Vector2(21, 27) * S, Vector2(42, 54) * S), false)
-		elif Waffen.ist_waffe(art): var wb: Texture2D = load("res://bilder/w_%s.png" % art); draw_texture_rect(wb, Rect2(c + Vector2(-37, -25) * S, Vector2(74, 31) * S), false); txt(c + Vector2(35, 27) * S, str(x.mag), 17, HELL, 2); txt(c + Vector2(-35, 27) * S, str(a.vorrat[Waffen.W[art].mun]), 11, Color(HELL, .8))
+		elif Waffen.ist_waffe(art): var wb: Texture2D = Katalog.lade("res://bilder/w_%s.png" % art); draw_texture_rect(wb, Rect2(c + Vector2(-37, -25) * S, Vector2(74, 31) * S), false); txt(c + Vector2(35, 27) * S, str(x.mag), 17, HELL, 2); txt(c + Vector2(-35, 27) * S, str(a.vorrat[Waffen.W[art].mun]), 11, Color(HELL, .8))
 		elif art != "": _ding(art, c + Vector2(0, -5) * S); txt(c + Vector2(35, 27) * S, str(x.n), 17, HELL, 2)
 		draw_rect(rc, HELL if an else Color(1, 1, 1, .20), false, (2.6 if an else 1.2) * S)
 		if not G.touch and not G.pad: txt(rc.position + Vector2(5, 14) * S, str(i + 1), 11, MATT)

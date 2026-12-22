@@ -1,1 +1,1 @@
-ZEIT=700; ARGS="--test=portraet --qual=0"; BILDER="--nur=modus,intro,auftakt,sieg --qual=1"; BILDTEST=schau
+KOPFLOS=1; ZEIT=700; ARGS="--test=edit --qual=0 --touch=1"; BILDER="--nur=sieg,modus,intro --qual=1"; BILDTEST=schau

@@ -232,6 +232,7 @@ func _wald() -> void:
 		for i in n:
 			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(300, 390, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
 			if rd > 360 and u > .45 + .3 * v: continue
+			if Vector2(x + 150, z - 56).length() < 21 and u < .885: continue # Lichtung für das Intro
 			if s < 2.2 or (d < 3 and bei_haus(x, z, 3.2)): continue
 			if d < 0:
 				if u < .10 and s > 2.6: lege.call([5, 6, 7, 8, 5, 3][r.randi() % 6], x, z, k * .85)

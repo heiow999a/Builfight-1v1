@@ -294,6 +294,11 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
 		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
 		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu()
+	if w.call("sieg"):
+		m.beginnen("br", 78); var s: Spiel = m.spiel; s.ich.modus = "boden"; hin(Vector3(18, 0, 2.5), 1.45); await warte(4); s.ich.slots = [{art = "gewehr", st = 4, mag = 24}, {art = "flinte", st = 1, mag = 5}, {art = "smg", st = 2, mag = 30}, {art = "praezision", st = 3, mag = 1}, {art = "verband", n = 3}]; s.waehlen(1, true); var k: Dictionary = s.kisten.values()[0]; for x: Dictionary in s.kisten.values(): if (x.p as Vector3).distance_to(Vector3(20, 0, -10)) < (k.p as Vector3).distance_to(Vector3(20, 0, -10)): k = x
+		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.3 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); await warte(6); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
+		s.ich.abschuesse = 7; s.lebend = 1; s._ende(1); m.hud.ende_.t = .75; await warte(1); await bild("s_sieg1"); m.hud.ende_.t = 3.4; s.sieg_t = 2.5; await warte(3); await bild("s_sieg2"); m.hud.ende_ = {sieg = false, platz = 12, ab = 3, lohn = s.lohn, t = 2.0, tot = true}; await warte(2); await bild("s_tot"); m._raus()
+
 	if w.call("modus"): await modusbilder()
 	if w.call("intro"):
 		m.intro_an(); m.set_process(false); var it: Intro = m.intro
@@ -308,25 +313,20 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 			await warte(2); await bild("a_%d" % int(z * 10))
 		while a.phase != "flug": await phys(1)
 		a.t = a.dauer * .3; s.ich.gier += .5; await warte(3); await bild("a_flug"); m.hud._tat("sprung", true); await phys(3); s.ich.neig = -.7; await warte(4); s.ich.global_position.y = 110; await warte(3); await bild("a_fall"); s.ich.neig = -.35; s.ich.global_position.y = 60 + m.welt.hoch(s.ich.global_position.x, s.ich.global_position.z); await warte(3); await phys(24); await warte(6); await bild("a_gleit"); m._raus(); await warte(3); G.args.erase("auftakt")
-	if w.call("sieg"):
-		m.beginnen("br", 78); var s: Spiel = m.spiel; s.ich.modus = "boden"; hin(Vector3(18, 0, 2.5), 1.45); await warte(4); s.ich.slots = [{art = "gewehr", st = 4, mag = 24}, {art = "flinte", st = 1, mag = 5}, {art = "smg", st = 2, mag = 30}, {art = "praezision", st = 3, mag = 1}, {art = "verband", n = 3}]; s.waehlen(1, true); var k: Dictionary = s.kisten.values()[0]; for x: Dictionary in s.kisten.values(): if (x.p as Vector3).distance_to(Vector3(20, 0, -10)) < (k.p as Vector3).distance_to(Vector3(20, 0, -10)): k = x
-		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.3 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); await warte(6); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
-		s.ich.abschuesse = 7; s.lebend = 1; s._ende(1); m.hud.ende_.t = .75; await warte(1); await bild("s_sieg1"); m.hud.ende_.t = 3.4; s.sieg_t = 2.5; await warte(3); await bild("s_sieg2"); m.hud.ende_ = {sieg = false, platz = 12, ab = 3, lohn = s.lohn, t = 2.0, tot = true}; await warte(2); await bild("s_tot"); m._raus()
-
 func figur(id: String, p: Vector3, g: float, waffe: String, h := "", gl := "") -> Soldat: var f := Soldat.new(Color.WHITE, id, h, gl); m.add_child(f); f.position = p; f.rotation.y = g; f.nimm(waffe); return f
 func modusbilder() -> void: # Vorschaubilder der Modi, echte Szenen ohne Anzeige
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; s.set_process(false); s.set_physics_process(false); s.ich.visible = false; m.hud.visible = false; m.set_process(false); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 50; await warte(2); m.get_viewport().scaling_3d_scale = 1.0
-	var a := figur("s07", Vector3(10, 62, 78), .15, "gewehr", "", "g02"); var b := figur("s02", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
-	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-34, 96, -20); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); k.position = Vector3(6, 66, 92); k.look_at(Vector3(1, 58, 60)); await warte(20)
+	var a := figur("s07", Vector3(8, 62, 78), PI - .45, "gewehr", "", "g02"); var b := figur("s02", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
+	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(3.6, 61.9, 78)); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_br"); a.queue_free(); b.queue_free(); fl.queue_free()
 	var c := Vector2i(-30, 11); var o := Vector3(c.x * G.T, 0, c.y * G.T); var h0: float = m.welt.hoch(o.x + 5, o.z + 6)
 	for z: Array in [["w", [c.x - 1, c.y, 0, 0], "holz"], ["r", [c.x - 1, c.y, 0, 0], "holz"], ["w", [c.x + 1, c.y, 0, 0], "ziegel"], ["w", [c.x + 2, c.y, 0, 0], "ziegel"], ["w", [c.x + 1, c.y, 6, 0], "ziegel"], ["r", [c.x + 2, c.y, 0, 2], "metall"]]: s.bau.setzen(z[0], z[1], z[2])
 	a = figur("s06", o + Vector3(1.1, h0, 8.6), -PI / 2 - .35, "gewehr"); b = figur("s01", o + Vector3(5.4, h0, 7.6), PI / 2 + .1, "flinte"); a.position.y = m.welt.hoch(a.position.x, a.position.z); b.position.y = m.welt.hoch(b.position.x, b.position.z)
-	k.position = o + Vector3(2.4, h0 + 1.25, 13.0); k.look_at(o + Vector3(3.2, h0 + 1.2, 6)); gras(); await warte(20)
+	k.position = o + Vector3(2.0, h0 + 1.3, 12.3); k.fov = 46; k.look_at(o + Vector3(3.2, h0 + 1.3, 6)); gras(); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_duell"); a.queue_free(); b.queue_free(); leer(s)
 	var li := []; for y in 3: li.append(["r", [c.x, c.y - y, y * 6, 0], ["holz", "ziegel", "metall"][y]]); li.append(["w", [c.x, c.y - y, y * 6, 0], ["holz", "ziegel", "metall"][y]]); li.append(["w", [c.x, c.y - y, y * 6, 1], "holz"]); li.append(["b", [c.x + 1, c.y - y, y * 6 + 6, 0], "holz"]); li.append(["w", [c.x + 2, c.y - y, y * 6, 1], "holz"]); li.append(["w", [c.x + 1, c.y - y, y * 6, 0], ["ziegel", "holz", "holz"][y]])
 	li.append(["d", [c.x + 1, c.y - 2, 18, 0], "ziegel"]); for z: Array in li: s.bau.setzen(z[0], z[1], z[2])
-	a = figur("s15", o + Vector3(2.5, 6.0, -3.6), .0, "hacke", "h06"); k.position = o + Vector3(-9.5, h0 + 3.4, 15); k.look_at(o + Vector3(4.2, h0 + 5.2, -1)); gras(); await warte(20); for i in 6: a._hist = 0; a._takt = 0; a.schritt(.05)
+	a = figur("s15", o + Vector3(2.5, 6.0, -3.6), .0, "hacke", "h06"); k.position = o + Vector3(-7.0, h0 + 2.6, 13); k.fov = 56; k.look_at(o + Vector3(4.4, h0 + 5.4, -1)); gras(); await warte(20); for i in 6: a._hist = 0; a._takt = 0; a.schritt(.05)
 	await warte(2); await bild("m_bau"); a.queue_free(); m.set_process(true); m._raus()

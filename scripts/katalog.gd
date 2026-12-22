@@ -13,4 +13,8 @@ static func eintrag(art: String, id: String) -> Array:
 	for e: Array in liste(art): if e[0] == id: return e
 	return []
 static func bild(art: String, id: String) -> Texture2D:
-	var n := {skin = "p" + (id if id != "" else "s00"), gleiter = id if id != "" else "g00", hacke = id if id != "" else "h00", tanz = "p" + id}[art] as String; var p := "res://bilder/%s.png" % n; return load(p) if ResourceLoader.exists(p) else null
+	var n := {skin = "p" + (id if id != "" else "s00"), gleiter = id if id != "" else "g00", hacke = id if id != "" else "h00", tanz = "p" + id}[art] as String; var p := "res://bilder/%s.png" % n; return lade(p)
+static var _merk := {} # Bilder festhalten, sonst verschwinden sie nach dem Zeichnen
+static func lade(p: String) -> Texture2D:
+	if not _merk.has(p): _merk[p] = load(p) if ResourceLoader.exists(p) else null
+	return _merk[p]
