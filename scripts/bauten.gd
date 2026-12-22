@@ -161,7 +161,8 @@ func _lauf(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vect
 		if boden and l > 3: b.box(rah, P.call(s * rd, hoehe * .25 - .12, 0.0), Vector3(.12, hoehe * .5 - .25, .12), D); b.box(rah, P.call(s * rd, .09, 0.0), Vector3(.12, .12, l), D, 2); b.balken(rah, P.call(s * rd, .2, 0.1), P.call(s * rd, hoehe - .8, -l * .5 + .1), .09)
 	b.kbox((A + E) * .5 - bs.y * .06, Vector3(l, .16, ln + .12), bs)
 func _dach(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: int) -> void:
-	var T := G.T; var top := G.H if form else G.H * .62; var P := func(i: int) -> Vector3: return Vector3(((i & 1) - .5) * T, top * Formen.dachhoehe(form, i & 1, i >> 1), ((i >> 1) - .5) * T); var F := []; var ma := "bauholz" if art == "holz" else ("ziegeldach" if art == "ziegel" else "dachblech")
+	var T := G.T; var top := G.H if form else G.H * .62; var P := func(i: int) -> Vector3: return Vector3(((i & 1) - .5) * T, top * Formen.dachhoehe(form, i & 1, i >> 1), ((i >> 1) - .5) * T)
+	var F := []; var ma := "bauholz" if art == "holz" else ("ziegeldach" if art == "ziegel" else "dachblech")
 	if form == 0:
 		var S_ := Vector3(0, top, 0); for e: Vector2i in [Vector2i(0, 1), Vector2i(1, 3), Vector2i(3, 2), Vector2i(2, 0)]: F.append([P.call(e.x), P.call(e.y), S_])
 	else: var k: int = Formen.DIAG[form]; F = [[P.call(k), P.call(k ^ 1), P.call(3 - k)], [P.call(k), P.call(k ^ 2), P.call(3 - k)]]
@@ -203,7 +204,7 @@ func _wand(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: i
 			if not voll.call(q, z): continue
 			var m := Vector3(L + (q + .5) * U, (z + .5) * Q, 0)
 			for s in [-1, 1]:
-				if not voll.call(q + s, z): var rand := (q + s) < 0 or q + s > 2; b.box(rah, m + Vector3(s * (U * .5 - (.07 if rand else .045)), 0, 0), Vector3(.14 if rand else .09, Q, rt))
+				if not voll.call(q + s, z): var rand: bool = (q + s) < 0 or q + s > 2; b.box(rah, m + Vector3(s * (U * .5 - (.07 if rand else .045)), 0, 0), Vector3(.14 if rand else .09, Q, rt))
 				if not voll.call(q, z + s) and not ecke.has((z + s) * 3 + q if z + s >= 0 and z + s < 3 else -1): b.box(rah, m + Vector3(0, s * (Q * .5 - .06), 0), Vector3(U, .12, rt - .01), Basis.IDENTITY, 0)
 	for t: Array in tr:
 		var c: int = t[0] % 3; var z: int = t[0] / 3; var A := Vector3(L + (c + t[1]) * U, (z + t[2]) * Q, 0); var B := A + Vector3(-U if t[1] else U, 0, 0); var C := A + Vector3(0, -Q if t[2] else Q, 0); var N := Vector3(0, 0, .09)

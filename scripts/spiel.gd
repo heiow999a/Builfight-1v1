@@ -276,7 +276,7 @@ func _teil_strahl(o: Vector3, d: Vector3) -> String: # nÃ¤chstes eigenes Teil, Ã
 		best = o.distance_to(h.position) + .15; break
 	for k: String in bau.teile:
 		var t: Dictionary = bau.teile[k]; if not _meins(t): continue
-		var x := (t.i + .5) * G.T; var z := (t.j + .5) * G.T; if absf(x - o.x) > 14 or absf(z - o.z) > 14: continue
+		var x: float = (t.i + .5) * G.T; var z: float = (t.j + .5) * G.T; if absf(x - o.x) > 14 or absf(z - o.z) > 14: continue
 		var y: float = t.y * Bauten.S; var l := 99.0
 		match t.typ:
 			"w":
