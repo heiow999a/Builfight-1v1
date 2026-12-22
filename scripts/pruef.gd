@@ -1,0 +1,89 @@
+class_name Pruef
+extends RefCounted
+# Automatische Prüfläufe (nur mit --test=...)
+var m: Node3D; var aus: String
+func _init(main: Node3D, was: String) -> void: m = main; aus = str(G.args.get("aus", "user://")); reference(); _lauf(was)
+func reference() -> void: Engine.set_meta("pruef", self)
+func bild(n: String) -> void:
+	await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [aus, n]); print("BILD ", n, " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Aufrufe")
+func warte(n: int) -> void: for i in n: await m.get_tree().process_frame
+func gras() -> void: for i in 160: m.welt.gras_um(m.kam.global_position, true)
+func hin(p: Vector3, g: float, n := -.04) -> void: var a: Akteur = m.spiel.ich; a.global_position = p + Vector3(0, maxf(m.welt.hoch(p.x, p.z), .06) + .05, 0); a.velocity = Vector3.ZERO; a.gier = g; a.neig = n; a.modus = "boden"; a.sol.schirm_auf(false)
+func _lauf(was: String) -> void:
+	await warte(4)
+	if was == "bilder": await bilder()
+	elif was == "spiel": await spielen()
+	elif was == "host" or was == "gast": await netz(was)
+	print("PRUEFUNG FERTIG"); m.get_tree().quit()
+func bilder() -> void:
+	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
+	await warte(10); gras(); await warte(6); if w.call("lobby"): await bild("lobby")
+	m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.ich.slots = ["gewehr", "flinte"]
+	for q: Array in [["strasse", Vector3(133.5, 0, -88), 0.0], ["dorf", Vector3(18, 0, 2.5), 1.45], ["innen", Vector3(23.2, 0, -11.9), -.42], ["innen2", Vector3(17.6, 0, -11.6), .2], ["halle", Vector3(150, 0, -121), .5], ["wald", Vector3(-70, 0, -90), 1.0], ["dorf2", Vector3(-60, 0, 0), -1.75], ["werk2", Vector3(134, 0, -150), 3.0]]:
+		if not w.call(q[0]): continue
+		hin(q[1], q[2]); s.kpos = s.ich.kopf(); await warte(8); gras(); await warte(12); await bild(q[0])
+	if w.call("bauen"): # Rampe, Wände, Boden an der Dorfstraße wie im Zielbild
+		hin(Vector3(28, 0, 2.6), 1.45); await warte(3); s.modus = "bau"; for z: Array in [["w", [4, 0, 0, 0], "holz"], ["r", [3, 0, 0, 0], "holz"], ["w", [4, -1, 0, 0], "holz"]]: print("BAU ", z[0], " ", s.bau.geht(z[0], z[1]), " ", s.bau.setzen(z[0], z[1], z[2]))
+		hin(Vector3(25, 0, 9), .35); s.baut = true; s.bau_t = "b"; await warte(8); gras(); await warte(14); await bild("bauen"); s.baut = false
+	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
+	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
+	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")
+func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
+	Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 77); var s: Spiel = m.spiel; var a := s.ich; var t0 := Time.get_ticks_msec(); print("START lebend=", s.lebend, " beute=", s.beute.size(), " kisten=", s.kisten.size()); var letzte := 0.0
+	while s.t < float(G.args.get("dauer", "150")) and not s.fertig:
+		await m.get_tree().process_frame; a.wunsch = Vector2(sin(s.t * .3) * .5, -1); a.gier += .002; if a.modus != "boden": a.neig = -1.0
+		if s.t - letzte > 15:
+			letzte = s.t; var nb := 0
+			for id: int in s.akt: nb += 1 if s.akt[id].bot else 0
+			print("t=%d lebend=%d nah=%d fern=%d modus=%s y=%.1f hp=%.0f teile=%d zone=%.0f" % [s.t, s.lebend, nb, s.ferne.size(), a.modus, a.global_position.y, a.hp, s.bau.teile.size(), s.zr]); if a.modus == "boden": s.nehmen(); a.hp = 100
+	print("BR ok ", Time.get_ticks_msec() - t0, " ms, lebend=", s.lebend, " fertig=", s.fertig); await bild("br"); m._raus(); await warte(3); Engine.time_scale = 1.0
+	# Bausystem: Rampentürme, Überlappung, Einsturz
+	m.beginnen("bau", 5); s = m.spiel; hin(Vector3(-150, 0, 60), 0); await warte(3); var n := 0; var y0 := s.ich.global_position.y
+	for i in 5:
+		var z := s.bau.ziel("r", s.ich.global_position, 0, 0)
+		if s.bau.geht("r", z) == "" and s.bau.setzen("r", z, "holz"): n += 1
+		for k in 95: s.ich.wunsch = Vector2(0, -1); G.args["auto"] = "1"; await m.get_tree().physics_frame
+	print("RAMPEN gebaut=", n, " Höhe gewonnen=%.2f" % (s.ich.global_position.y - y0)); s.ich.wunsch = Vector2.ZERO
+	var erste: String = s.bau.teile.keys()[0]; s._teilschaden(erste, 999); print("EINSTURZ übrig=", s.bau.teile.size(), " (soll 0)")
+	var frei := 0; var zu := 0
+	for h: Haus in m.welt.haeuser:
+		for i in h.nx:
+			for j in h.nz:
+				if s.bau.geht("b", [roundi(h.ort.x / G.T) + i, roundi(h.ort.z / G.T) + j, 0, 0]) == "": frei += 1
+				else: zu += 1
+	print("UEBERLAPPUNG im Haus erlaubt=", frei, " (soll 0) abgelehnt=", zu)
+	# Haustüren und Treppen begehen
+	var ok := 0; var ges := 0
+	for h: Haus in m.welt.haeuser:
+		if not h.hat_treppe: continue
+		ges += 1; var o: Vector3 = h.ort + Vector3(h.loch.position.x, .1, h.loch.position.y); var weg := [o + Vector3(.62, 0, 5.2), o + Vector3(.62, 0, 3), o + Vector3(.62, 0, .7), o + Vector3(1.96, 0, .7), o + Vector3(1.96, 0, 3), o + Vector3(1.96, 0, 5.3)]; s.ich.global_position = weg[0]; s.ich.velocity = Vector3.ZERO
+		for p: Vector3 in weg.slice(1):
+			for k in 90:
+				var d := p - s.ich.global_position
+				if Vector2(d.x, d.z).length() < .25: break
+				s.ich.gier = atan2(-d.x, -d.z); s.ich.wunsch = Vector2(0, -1); await m.get_tree().physics_frame
+		if s.ich.global_position.y > 3.6: ok += 1
+		else: print("  Treppe klemmt: ", h.typ, " ", s.ich.global_position - o)
+	print("TREPPEN ok=", ok, " von ", ges); m._raus(); await warte(3)
+	m.beginnen("duell", 9); s = m.spiel; Engine.time_scale = 4; for i in 900: await m.get_tree().process_frame; if s.fertig: break
+	print("DUELL runde=", s.runde, " siege=", s.siege, " fertig=", s.fertig, " hp=", s.ich.hp); Engine.time_scale = 1; m._raus()
+	for i in 6: m.beginnen(["br", "duell", "bau"][i % 3], i); await warte(4); m._raus(); await warte(3)
+	print("SPEICHER ", OS.get_static_memory_usage() / 1048576, " MB, Knoten ", m.get_tree().get_node_count(), ", verwaist ", Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+func netz(was: String) -> void:
+	var code := str(G.args.get("code", "TEST7")); m.modus = str(G.args.get("modus", "br"))
+	if was == "host": Netz.hosten(code)
+	else: await m.get_tree().create_timer(4).timeout; Netz.beitreten(code)
+	var t := 0.0; while t < 60 and Netz.namen.size() < 2: await m.get_tree().create_timer(.5).timeout; t += .5
+	print(was, " namen=", Netz.namen, " nach ", t, " s"); if Netz.namen.size() < 2: print("NETZ FEHLER"); return
+	await m.get_tree().create_timer(1).timeout; if was == "host": m._start()
+	while m.spiel == null: await m.get_tree().create_timer(.2).timeout
+	var s: Spiel = m.spiel; G.args["auto"] = "1"
+	for i in 40:
+		await m.get_tree().create_timer(.5).timeout; if s.ich.modus != "boden" and i > 4: s.ich.modus = "boden"; s.ich.global_position = Vector3(6 if was == "host" else 9, .3, 3); s.ich.gier = 0.0
+		if i > 8: s.ich.wunsch = Vector2(.6 * sin(i * .8), 0)
+		if i == 14 and was == "gast": s.ich.mat.holz = 100; s.tat_alle(["bau", "w", s.bau.ziel("w", s.ich.global_position, 0, 0), "holz"])
+		if i == 20 and was == "host": Netz.alle(["schuss", Vector3(0, 1, -20), "gewehr"]); s.lebend = 42
+		if i == 24 and was == "gast": Netz.chef(["schaden", 1, 0.0]); s.ich.dinge.verband = 1; s.heilen("verband")
+	for id: int in s.akt: if not s.akt[id].bot: print(was, " sieht ", s.akt[id].anzeige, " bei ", s.akt[id].global_position.snapped(Vector3.ONE * .1), " hp=", s.akt[id].hp)
+	print(was, " teile=", s.bau.teile.keys(), " lebend=", s.lebend, " akteure=", s.akt.size()); if DisplayServer.get_name() != "headless": await bild("netz_" + was)
+	await m.get_tree().create_timer(3 if was == "gast" else 1).timeout

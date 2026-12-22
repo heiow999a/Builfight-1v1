@@ -26,6 +26,8 @@ static func hol(n: String) -> Material:
 		"betonboden": m = mixm("beton", "schutt", Vector2(.3, .3), Vector2(.5, .5), Color(.95, .94, .9), Color(.8, .77, .7), .67, .08, .15)
 		"beton": m = std("beton", Vector2(.32, .32), Color(1.0, .98, .94))
 		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.70, .76, .80), Color(1.05, .92, .84), .54, .13, .1, .9, .55)
+		"rostblech_i": m = hol("rostblech").duplicate()
+		"dachblech_i": m = hol("dachblech").duplicate(); (m as ShaderMaterial).set_shader_parameter("raum", .5)
 		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.2, 1.05, .96), Color(.72, .72, .70), .52, .13, .1, .55)
 		"ziegeldach": m = mixm("dachziegel", "dachgrau", Vector2(.40, .40), Vector2(.40, .40), Color(.80, .66, .58), Color(.66, .62, .58), .60, .10, 0.0, .72)
 		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
@@ -46,4 +48,5 @@ static func hol(n: String) -> Material:
 		"draht":
 			var g := StandardMaterial3D.new(); g.albedo_color = Color(.06, .06, .06); g.roughness = .9; m = g
 		_: push_error("Material fehlt: " + n)
+	if n in ["innen", "decke", "dielen", "betonboden", "holz", "rostblech_i"]: (m as ShaderMaterial).set_shader_parameter("raum", .55 if n != "decke" else .8)
 	M[n] = m; return m

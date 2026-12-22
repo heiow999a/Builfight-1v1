@@ -1,0 +1,386 @@
+class_name Spiel
+extends Node3D
+# Spielablauf: Modi "br" (Battle Royale, Freunde als Team), "duell" (1 gegen 1, 3 Siege), "bau" (Übung ohne Gegner)
+const NAMEN := ["Falke", "Wolf", "Ranger", "Kobra", "Nomad", "Viper", "Bär", "Luchs", "Rabe", "Jäger", "Anker", "Sturm", "Otter", "Puma", "Hammer", "Fuchs", "Adler", "Dachs", "Marder", "Keiler"]
+var welt: Welt; var bau: Bauten; var ton: Ton; var hud: Hud; var kam: Camera3D; var env: Environment
+var modus := "br"; var saat := 1; var rng := RandomNumberGenerator.new(); var ich: Akteur; var akt := {}      # id -> Akteur
+var ferne := {}               # Bots, die gerade nur gerechnet werden: id -> {p, hp, ziel, name}
+var beute := {}               # Nr -> {p, art, n, node}
+var kisten := {}              # Nr -> {p, node, auf}
+var naechste_beute := 1000
+var t := 0.0; var lebend := 1; var zone := Vector2.ZERO; var zr := 330.0; var ziel_z := Vector2.ZERO; var ziel_r := 330.0; var phase := 0; var pt := 0.0; var von_z := Vector2.ZERO; var von_r := 330.0; var zieht := false
+var baut := false; var bau_t := "w"; var bau_art := "holz"; var geist := MeshInstance3D.new(); var bau_z: Array = []; var bau_ok := ""; var bau_takt := 0.0
+var kpos := Vector3.ZERO; var kdist := 2.4; var fov := 66.0; var hub := 0.0; var fertig := false; var tasten := {}; var send_t := 0.0; var bot_t := 0.0; var sek := 0.0; var siege := {}; var runde := 1; var pause := 0.0; var spur_i := 0; var spuren: Array[MeshInstance3D] = []; var blitz := OmniLight3D.new(); var rauch: Array[CPUParticles3D] = []; var ruck := 0.0; var auto_ := false; var feuer := false; var feuer_alt := false; var zuschau: Akteur; var wand_ring: MeshInstance3D; var raum_l := 1.0; var ld_takt := 0
+const PHASEN := [[75.0, 45.0, .58], [50.0, 40.0, .55], [40.0, 35.0, .5], [30.0, 30.0, .45], [25.0, 25.0, .4], [20.0, 25.0, .0]]
+func _init(w: Welt, h: Hud, k: Camera3D, e: Environment, tn: Ton) -> void: welt = w; hud = h; kam = k; env = e; ton = tn
+func _ready() -> void:
+	bau = Bauten.new(); bau.welt = welt; add_child(bau); bau.weg.connect(func(p: Vector3) -> void: staub(p, 1.6); ton.da("bruch", p))
+	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.45, .72, 1.0, .30); m.emission_enabled = true; m.emission = Color(.2, .42, .7); m.emission_energy_multiplier = .5; m.cull_mode = BaseMaterial3D.CULL_BACK; m.roughness = .4; geist.material_override = m; geist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; geist.visible = false; add_child(geist)
+	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(1, .86, .55, .55); sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	for i in 14: var s := MeshInstance3D.new(); var bx := BoxMesh.new(); bx.size = Vector3(.012, .012, 1); s.mesh = bx; s.material_override = sm; s.visible = false; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s); spuren.append(s)
+	blitz.light_color = Color(1, .75, .4); blitz.omni_range = 7; blitz.light_energy = 0; blitz.shadow_enabled = false; add_child(blitz)
+	for i in 8:
+		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = 12; c.lifetime = .8; c.explosiveness = 1; c.direction = Vector3.UP; c.spread = 70; c.initial_velocity_min = .8; c.initial_velocity_max = 2.6; c.gravity = Vector3(0, -3.5, 0); c.scale_amount_min = .4; c.scale_amount_max = 1.3; var q := BoxMesh.new(); q.size = Vector3(.05, .05, .05); var qm := StandardMaterial3D.new(); qm.albedo_color = Color(.46, .41, .34); q.material = qm; c.mesh = q; add_child(c); rauch.append(c)
+	_sturmwand()
+func _sturmwand() -> void:
+	wand_ring = MeshInstance3D.new(); var z := CylinderMesh.new(); z.top_radius = 1; z.bottom_radius = 1; z.height = 1; z.radial_segments = 96; z.rings = 1; z.cap_top = false; z.cap_bottom = false; wand_ring.mesh = z; var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform sampler2D r : repeat_enable;\nvarying vec3 w;\nvoid vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz; }\nvoid fragment(){ float a = atan(w.x, w.z); float n = texture(r, vec2(UV.x*14., w.y*.012 - TIME*.02)).r*.6 + texture(r, vec2(UV.x*40. + TIME*.02, w.y*.03)).g*.4; float h = 1.-smoothstep(20., 150., w.y); ALBEDO = mix(vec3(.34,.42,.52), vec3(.62,.70,.78), n); ALPHA = (.16+.5*smoothstep(.4,.75,n))*h; }"
+	var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("r", Mats.rausch()); wand_ring.material_override = m; wand_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; wand_ring.visible = false; add_child(wand_ring)
+# ---------- Rundenstart
+func beginnen(m: String, s: int) -> void:
+	modus = m; saat = s; rng.seed = s; t = 0; var i := 0; var ids := Netz.namen.keys() if Netz.aktiv() else [1]; ids.sort()
+	for id: int in ids:
+		var f := [Color.WHITE, Color(.72, .85, 1.0), Color(1.0, .84, .70), Color(.8, .8, .8)][i % 4] as Color; var a := Akteur.new(f); a.id = id; a.lokal = id == Netz.ich(); a.anzeige = Netz.namen.get(id, G.name_ich) if Netz.aktiv() else G.name_ich; a.team = 0 if m != "duell" else i; add_child(a); akt[id] = a; siege[id] = 0; i += 1
+		if a.lokal: ich = a
+	match m:
+		"br": _br_start(ids)
+		"duell":
+			if ids.size() == 1: _bot_neu(-1, "Gegner", 1); siege[-1] = 0
+			_duell_runde()
+		"bau":
+			ich.global_position = Vector3(8, .3, 40); _voll(ich); ich.gier = 0; zr = 9999; hud.hinweis("Übung: frei bauen, unbegrenzt Material", 4)
+	kpos = ich.kopf(); hud.start(self)
+func _voll(a: Akteur) -> void:
+	a.slots = ["gewehr", "flinte"]; a.magazin = {gewehr = 30, flinte = 6}; a.vorrat = {gewehr = 120, flinte = 24, praezision = 0, pistole = 0}; a.waffe = "gewehr"; a.mat = {holz = 500, ziegel = 300, metall = 300}; a.dinge = {verband = 3, platte = 2}; a.hp = 100; a.sch = 50; a.lebt = true
+func _br_start(ids: Array) -> void:
+	var w := rng.randf() * TAU; var o: Array = Welt.ORTE[rng.randi() % 3]; var p := Vector3(o[1] + cos(w) * 95, 190, o[2] + sin(w) * 95); var k := 0
+	for id: int in ids: var a: Akteur = akt[id]; a.global_position = p + Vector3(k * 7, k * 3, 0); a.netz_ziel = a.global_position; a.modus = "fall"; a.gier = atan2(p.x - o[1], p.z - o[2]); a.neig = -.5; k += 1
+	for i in 100 - ids.size(): var q := Vector3.ZERO; var h: Vector3 = welt.beute[rng.randi() % welt.beute.size()]; q = h + Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)) if i % 3 else Vector3(rng.randf_range(-230, 230), 0, rng.randf_range(-230, 230)); q.y = welt.hoch(q.x, q.z) + .1; ferne[-1 - i] = {p = q, hp = 100.0, name = NAMEN[i % NAMEN.size()] + (" %d" % (i / NAMEN.size() + 1) if i >= NAMEN.size() else ""), z = q}
+	lebend = 100; zone = Vector2(rng.randf_range(-60, 60), rng.randf_range(-60, 60)); zr = 330; von_z = zone; von_r = zr; _neue_zone(); wand_ring.visible = true; var nr := 1
+	for q: Vector3 in welt.beute:
+		if rng.randf() < .82: _lege(nr, q + Vector3(0, .1, 0), _zufallsding()); nr += 1
+		if rng.randf() < .35: _kiste(nr, q + Vector3(1.1, 0, .5)); nr += 1
+	for i in 40: var x := rng.randf_range(-220, 220); var z := rng.randf_range(-220, 220); if not welt.bei_haus(x, z, 2): _lege(nr, Vector3(x, welt.hoch(x, z) + .12, z), _zufallsding()); nr += 1
+func _zufallsding() -> Array:
+	var u := rng.randf()
+	if u < .24: return ["gewehr", 30]
+	if u < .38: return ["flinte", 6]
+	if u < .45: return ["praezision", 5]
+	if u < .55: return ["pistole", 15]
+	if u < .72: return ["munition", 1]
+	if u < .82: return ["verband", 2]
+	if u < .91: return ["platte", 1]
+	return ["holz", 60]
+func _duell_runde() -> void:
+	for k: String in bau.teile.keys(): bau.entfernen(k)
+	var i := 0; var m := Vector3(-150, 0, 60)
+	for id: int in akt: var a: Akteur = akt[id]; var p := m + Vector3(-20 if i == 0 else 20, 0, 0); p.y = welt.hoch(p.x, p.z) + .2; a.global_position = p; a.netz_ziel = p; a.velocity = Vector3.ZERO; _voll(a); a.gier = -PI / 2 if i == 0 else PI / 2; a.neig = 0; a.sch = 100; i += 1
+	zr = 60; zone = Vector2(-150, 60); hud.hinweis("Runde %d" % runde, 2)
+# ---------- Beute
+func _lege(nr: int, p: Vector3, d: Array) -> void:
+	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.visibility_range_end = 45; var art: String = d[0]
+	if art in ["gewehr", "flinte", "praezision", "pistole"]: mi.mesh = Soldat.waffennetz(art); mi.rotation = Vector3(0, rng.randf() * TAU, PI / 2); mi.position.y = .03
+	else: mi.mesh = Welt.requisit({munition = "ammo_box", verband = "ammo_box", platte = "metal_jerrycan_green", holz = "palette"}.get(art, "ammo_box")); mi.scale = Vector3.ONE * (1.25 if art != "holz" else .6)
+	n.add_child(mi); n.position = p; add_child(n); beute[nr] = {p = p, art = art, n = d[1], node = n}
+func _kiste(nr: int, p: Vector3) -> void:
+	var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit("old_military_crate"); mi.position = p; mi.rotation.y = rng.randf() * TAU; mi.visibility_range_end = 90; add_child(mi); kisten[nr] = {p = p, node = mi, auf = false}
+func naechstes() -> Array: # was in Reichweite liegt: ["b"/"k", Nr]
+	var b := 2.3; var a := []; var p := ich.global_position
+	for k: int in beute: var d: float = p.distance_to(beute[k].p); if d < b: b = d; a = ["b", k]
+	for k: int in kisten: var d: float = p.distance_to(kisten[k].p); if not kisten[k].auf and d < b: b = d; a = ["k", k]
+	return a
+func nehmen() -> void:
+	var n := naechstes(); if n.is_empty() or not ich.lebt: return
+	if n[0] == "k": tat_alle(["kiste", n[1], randi() % 100000]); return
+	var d: Dictionary = beute[n[1]]; var art: String = d.art
+	if art in Waffen.VORRAT:
+		var s := ich.slots.find("")
+		if s < 0: s = maxi(0, ich.slots.find(ich.waffe)); tat_alle(["leg", ich.global_position + Vector3(0, .1, 0), [ich.slots[s], ich.magazin.get(ich.slots[s], 0)]])
+		ich.slots[s] = art; ich.magazin[art] = d.n; ich.vorrat[art] += Waffen.VORRAT[art] / 2; waehlen(s + 1)
+	elif art == "munition":
+		for w: String in ich.slots: if w != "": ich.vorrat[w] += Waffen.VORRAT[w] / 2
+	elif art in ich.dinge: ich.dinge[art] += d.n
+	else: ich.mat.holz += d.n
+	ton.hier("nimm"); tat_alle(["weg", n[1]])
+func tat_alle(a: Array) -> void: netz_tat(Netz.ich(), a); Netz.alle(a)
+# ---------- Netz: Taten und Lagen
+func netz_tat(von: int, a: Array) -> void:
+	match a[0]:
+		"weg": if beute.has(a[1]): beute[a[1]].node.queue_free(); beute.erase(a[1])
+		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2]) if Netz.ich() == von or true else null
+		"kiste":
+			if kisten.has(a[1]) and not kisten[a[1]].auf: var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; for i in 3: _lege(int(a[1]) * 100000 + i + 50, k.p + Vector3(cos(i * 2.1), .06, sin(i * 2.1)) * 1.0, _zufallsding() if i else ["gewehr", 30] if rng.randf() < .5 else ["flinte", 6])
+		"bau": if bau.setzen(a[1], a[2], a[3], 0): ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
+		"form": bau.umbauen(a[1], a[2]); if bau.teile.has(a[1]): ton.da("bau", bau.teile[a[1]].node.global_position)
+		"teilweg": bau.entfernen(a[1])
+		"schuss": schuss_zeigen(von if a.size() < 4 else a[3], a[1], a[2])
+		"hieb": if akt.has(von): akt[von].sol.schlag = 1.0
+		"schaden": if Netz.meister(): _schaden(a[1], a[2], von)
+		"teilsch": if Netz.meister(): _teilschaden(a[1], a[2])
+		"heil":
+			if Netz.meister() and akt.has(von) and akt[von].lebt:
+				var x: Akteur = akt[von]
+				if a[1] == "verband": x.hp = minf(100, x.hp + 35)
+				else: x.sch = minf(100, x.sch + 50)
+				tat_alle(["hp", von, x.hp, x.sch])
+		"hp": if akt.has(a[1]): var x: Akteur = akt[a[1]]; var v := x.hp + x.sch; x.hp = a[2]; x.sch = a[3]; if x == ich and v > x.hp + x.sch + .5 and a.size() > 4: hud.getroffen(a[4])
+		"tot": _tot(a[1], a[2], a[3])
+		"ende": _ende(a[1])
+		"runde": runde = a[1]; siege = a[2]; _duell_runde()
+		"zone": von_z = a[1]; von_r = a[2]; ziel_z = a[3]; ziel_r = a[4]; phase = a[5]; pt = a[6]; zieht = a[7]
+func netz_lage(id: int, d: PackedFloat32Array) -> void:
+	if not akt.has(id) or id == Netz.ich(): return
+	var a: Akteur = akt[id]; a.netz_ziel = Vector3(d[0], d[1], d[2]); a.netz_v = Vector3(d[3], d[4], d[5]); a.gier = d[6]; a.neig = d[7]; var f := int(d[8]); a.ducken = f & 1; a.zielen = f & 2; a.modus = ["boden", "fall", "gleit"][(f >> 2) & 3]; a.waffe = Waffen.W.keys()[(f >> 4) & 7]; a.ladezeit = 1.0 if f & 128 else 0.0; a.heilzeit = 1.0 if f & 256 else 0.0; a.stumm = 0
+func _lage_senden() -> void:
+	var f := (1 if ich.ducken else 0) | (2 if ich.zielen else 0) | (["boden", "fall", "gleit"].find(ich.modus) << 2) | (Waffen.W.keys().find(ich.waffe) << 4) | (128 if ich.ladezeit > 0 else 0) | (256 if ich.heilzeit > 0 else 0); var p := ich.global_position; var v := ich.velocity; Netz.lage.rpc(PackedFloat32Array([p.x, p.y, p.z, v.x, v.y, v.z, ich.gier, ich.neig, f]))
+func _bots_senden() -> void: # Gastgeber: nahe Bots, dazu die Zahl der Lebenden
+	var d := PackedFloat32Array([lebend, t])
+	for id: int in akt: var a: Akteur = akt[id]; if a.bot: d.append_array(PackedFloat32Array([id, a.global_position.x, a.global_position.y, a.global_position.z, a.gier, a.neig, Waffen.W.keys().find(a.waffe) | (8 if a.lebt else 0) | (16 if a.ducken else 0), a.hp]))
+	Netz.bots.rpc(d)
+func netz_bots(d: PackedFloat32Array) -> void:
+	lebend = int(d[0]); var da := {}
+	for i in range(2, d.size(), 8):
+		var id := int(d[i]); da[id] = true
+		if not akt.has(id): _bot_neu(id, "Bot", 1000 - id); akt[id].global_position = Vector3(d[i + 1], d[i + 2], d[i + 3]); akt[id].netz_ziel = akt[id].global_position
+		var a: Akteur = akt[id]; var p := Vector3(d[i + 1], d[i + 2], d[i + 3]); a.netz_v = (p - a.netz_ziel) / .12 if a.stumm > .02 else a.netz_v; if a.netz_v.length() > 8: a.netz_v = a.netz_v.normalized() * 6
+		a.netz_ziel = p; a.gier = lerp_angle(a.gier, d[i + 4], .6); a.neig = d[i + 5]; var f := int(d[i + 6]); a.waffe = Waffen.W.keys()[f & 7]; a.lebt = f & 8; a.ducken = f & 16; a.hp = d[i + 7]; a.stumm = 0
+	for id: int in akt.keys(): if akt[id].bot and not da.has(id): akt[id].queue_free(); akt.erase(id)
+func spieler_weg(id: int) -> void:
+	if akt.has(id): akt[id].queue_free(); akt.erase(id); if modus == "br": lebend -= 1
+	if modus == "duell" and not fertig: _ende(Netz.ich())
+	hud.hinweis("Mitspieler hat verlassen", 3)
+# ---------- Schaden (nur Gastgeber)
+func _schaden(ziel: int, s: float, von: int) -> void:
+	if not akt.has(ziel): return
+	var a: Akteur = akt[ziel]; if not a.lebt or pause > 0 and modus == "duell": return
+	if akt.has(von) and akt[von].team == a.team and von != ziel and not a.bot and modus == "br" and not akt[von].bot: return
+	var r := minf(a.sch, s); a.sch -= r; a.hp -= s - r; var q := Vector3.ZERO; if akt.has(von): q = akt[von].global_position
+	if a.bot: a.ki.wut = von; a.ki.wt = 6.0
+	tat_alle(["hp", ziel, a.hp, a.sch, q])
+	if a.hp <= 0: tat_alle(["tot", ziel, von, a.anzeige])
+func _tot(ziel: int, von: int, n: String) -> void:
+	if not akt.has(ziel): return
+	var a: Akteur = akt[ziel]; if not a.lebt: return
+	a.lebt = false; a.hp = 0; a.collision_layer = 0; var vn := "Sturm"
+	if akt.has(von): akt[von].abschuesse += 1; vn = akt[von].anzeige
+	hud.meldung("%s  ▸  %s" % [vn, n]); if von == Netz.ich() and ziel != von: hud.hinweis("Ausgeschaltet: " + n, 2)
+	if modus == "br":
+		lebend -= 1
+		if Netz.meister(): var w := a.waffe if a.waffe != "hacke" else "pistole"; naechste_beute += 1; tat_alle(["leg", a.global_position + Vector3(.4, .1, 0), [w, Waffen.W[w].mag]]); tat_alle(["leg", a.global_position + Vector3(-.4, .1, .3), ["munition", 1] if rng.randf() < .6 else ["platte", 1]])
+	if Netz.meister(): _pruefe_ende()
+func _pruefe_ende() -> void:
+	if fertig: return
+	if modus == "duell":
+		var l := []; for id: int in akt: if akt[id].lebt: l.append(id)
+		if l.size() <= 1 and pause <= 0: if l.size(): siege[l[0]] += 1
+		if l.size() <= 1 and pause <= 0: pause = 3.5
+	elif modus == "br":
+		var team := 0; for id: int in akt: if not akt[id].bot and akt[id].lebt: team += 1
+		if team == 0: tat_alle(["ende", 0])
+		elif lebend <= team: tat_alle(["ende", 1])
+func _ende(wer: int) -> void:
+	if fertig: return
+	fertig = true; var sieg := wer == 1 if modus == "br" else wer == Netz.ich(); hud.ende(sieg, lebend, ich.abschuesse)
+func _teilschaden(k: String, s: float) -> void:
+	if bau.treffer(k, s): tat_alle(["teilweg", k]); for q in bau.haltlos(): tat_alle(["teilweg", q])
+# ---------- Waffen
+func waehlen(n: int) -> void: # 0 Hacke, 1/2 Waffen
+	var w := "hacke" if n == 0 else ich.slots[n - 1]; if w == "" or ich.waffe == w: baut = false; return
+	ich.waffe = w; ich.ladezeit = 0; ich.takt = .25; baut = false; ich.heilzeit = 0; ton.hier("laden", -14)
+func laden() -> void:
+	var w := ich.waffe; if w == "hacke" or ich.ladezeit > 0 or ich.magazin.get(w, 0) >= Waffen.W[w].mag or ich.vorrat[w] <= 0: return
+	ich.ladezeit = Waffen.W[w].laden; ton.hier("laden")
+func heilen(art: String) -> void:
+	if ich.dinge[art] <= 0 or ich.heilzeit > 0 or (ich.hp >= 100 if art == "verband" else ich.sch >= 100): return
+	ich.heilzeit = 2.6; ich.heilart = art; baut = false
+func strahl(o: Vector3, d: Vector3, w: float, ohne: Akteur, maske := 7) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(o, o + d * w, maske, [ohne.get_rid()]); return get_world_3d().direct_space_state.intersect_ray(q)
+func schiessen() -> void:
+	var w := ich.waffe; var W: Dictionary = Waffen.W[w]
+	if ich.takt > 0 or ich.ladezeit > 0 or not ich.lebt or ich.modus != "boden" or ich.heilzeit > 0: return
+	if w == "hacke": _hieb(); return
+	if ich.magazin.get(w, 0) <= 0: laden(); return
+	ich.takt = W.takt; ich.magazin[w] -= 1; ich.sol.rueck = 1.0; ich.neig += W.rueck * (.6 if ich.zielen else 1.0); ich.gier += randfn(0, W.rueck * .25); ruck = 1.0; var st: float = W.streu * (.35 if ich.zielen else 1.0) + ich.streu * .02 + Vector2(ich.velocity.x, ich.velocity.z).length() * .0028; ich.streu = minf(1.6, ich.streu + .28)
+	var ko := kam.global_position; var kd := -kam.global_basis.z; var o := ich.kopf(); var summe := {}; var enden: Array = []
+	for i in W.n:
+		var d := (kd + kam.global_basis.x * randfn(0, st * .5) + kam.global_basis.y * randfn(0, st * .5)).normalized(); var s := strahl(ko + d * maxf(0, (o - ko).dot(d)), d, W.weit, ich); var ziel: Vector3 = s.position if s else ko + d * W.weit
+		var s2 := strahl(o, (ziel - o).normalized(), o.distance_to(ziel) + .3, ich); if s2: s = s2; ziel = s2.position # nicht durch Deckung direkt vor der Figur
+		enden.append(ziel); if not s: continue
+		var c: Object = s.collider; var ab := clampf(1.15 - o.distance_to(ziel) / W.weit, .35, 1.0)
+		if c is Akteur:
+			var k: bool = ziel.y - (c as Akteur).global_position.y > (1.52 if not (c as Akteur).ducken else 1.1); summe[c] = summe.get(c, 0.0) + W.sch * (W.kopf if k else 1.0) * ab; if k: summe["k"] = 1
+		elif c.has_meta("teil"): summe[c.get_meta("teil")] = summe.get(c.get_meta("teil"), 0.0) + W.bau
+	schuss_zeigen(ich.id, enden[0], w); if W.n > 1: for i in range(1, 5): _spur(ich.muendung(), enden[i])
+	Netz.alle(["schuss", enden[0], w])
+	for k: Variant in summe:
+		if k is Akteur: hud.trefferzeichen(summe.has("k"), summe[k]); ton.hier("treffer", -8); Netz.chef(["schaden", (k as Akteur).id, summe[k]])
+		elif k is String and k != "k": Netz.chef(["teilsch", k, summe[k]])
+func _hieb() -> void:
+	ich.takt = Waffen.W.hacke.takt; ich.sol.schlag = 1.0; Netz.alle(["hieb"]); await get_tree().create_timer(.2).timeout; if not is_inside_tree() or not ich.lebt: return
+	var s := strahl(ich.kopf(), -kam.global_basis.z, Waffen.W.hacke.weit, ich); if s.is_empty(): return
+	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .5)
+	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20)
+	elif c.has_meta("teil"): Netz.chef(["teilsch", c.get_meta("teil"), 50.0])
+	else:
+		var art := "holz"; var n := 14; var baum := false
+		for q: Vector3 in welt.baum_ort.get(Vector2i(floori(p.x / 16), floori(p.z / 16)), []): if Vector2(q.x - p.x, q.z - p.z).length() < .7: baum = true
+		if c.has_meta("fest"): art = {haus = "ziegel", stein = "ziegel", metall = "metall"}[c.get_meta("fest")]
+		elif not baum: n = 9
+		var h := welt.haus_an(ich.global_position); if h == null and c.has_meta("fest") and c.get_meta("fest") == "haus": for g in welt.haeuser: if p.x > g.ort.x - 1 and p.x < g.ort.x + g.nx * G.T + 1 and p.z > g.ort.z - 1 and p.z < g.ort.z + g.nz * G.T + 1: h = g
+		if h and h.typ in ["halle", "schuppen"]: art = "metall"
+		if (c as Node).name == "Boden": return
+		ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
+func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
+	if not akt.has(id): return
+	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35)
+func _spur(a: Vector3, b: Vector3) -> void:
+	var l := a.distance_to(b); if l < 1.5: return
+	var s := spuren[spur_i]; spur_i = (spur_i + 1) % spuren.size(); s.visible = true; s.global_position = a.lerp(b, .5); s.look_at(b, Vector3.UP if absf((b - a).normalized().y) < .98 else Vector3.RIGHT); s.scale = Vector3(1, 1, l); s.set_meta("t", .05)
+var _ri := 0
+func staub(p: Vector3, g: float) -> void: var c := rauch[_ri]; _ri = (_ri + 1) % rauch.size(); c.global_position = p; c.scale_amount_max = 1.2 * maxf(g, .5); c.initial_velocity_max = 2.2 + g; c.restart()
+# ---------- Bauen
+func bau_an(typ: String) -> void: bau_t = typ; baut = true; ich.heilzeit = 0
+func bauen() -> void:
+	if bau_ok != "" or bau_z.is_empty() or bau_takt > 0: if bau_ok != "" and bau_takt <= 0: hud.hinweis(bau_ok, .8); bau_takt = .3
+	if bau_ok != "" or bau_z.is_empty() or bau_takt > 0: return
+	if modus != "bau":
+		if ich.mat[bau_art] < 10:
+			for q: String in Bauten.ARTEN: if ich.mat[q] >= 10: bau_art = q; break
+		if ich.mat[bau_art] < 10: hud.hinweis("Zu wenig Material", 1); bau_takt = .5; return
+		ich.mat[bau_art] -= 10
+	bau_takt = .13; tat_alle(["bau", bau_t, bau_z.duplicate(), bau_art])
+func umbauen() -> void: # Wand anpassen: voll, Tür, Fenster, halbhoch
+	var s := strahl(kam.global_position, -kam.global_basis.z, 9, ich); if s.is_empty() or not (s.collider as Object).has_meta("teil"): hud.hinweis("Eigene Wand anvisieren", 1); return
+	var k: String = s.collider.get_meta("teil"); if bau.teile[k].typ != "w": return
+	tat_alle(["form", k, (int(bau.teile[k].form) + 1) % 4])
+func _geist() -> void:
+	geist.visible = baut and ich.lebt and ich.modus == "boden"; if not geist.visible: return
+	bau_z = bau.ziel(bau_t, ich.global_position, ich.gier, ich.neig); bau_ok = bau.geht(bau_t, bau_z); var n := bau.netz(bau_t, bau_art, 0); geist.mesh = n[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; m.albedo_color = Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else Color(.5, .12, .08)
+# ---------- Sturm
+func _neue_zone() -> void:
+	von_z = zone; von_r = zr; var f: float = PHASEN[mini(phase, 5)][2]; ziel_r = zr * f if phase else 190.0; var w := rng.randf() * TAU; var l := rng.randf() * maxf(0, minf(zr - ziel_r, 120)) * .8; ziel_z = zone + Vector2(cos(w), sin(w)) * l; ziel_z = ziel_z.clamp(Vector2(-170, -170), Vector2(170, 170)); pt = PHASEN[mini(phase, 5)][0] + (25.0 if phase == 0 else 0.0); zieht = false
+func _sturm(dt: float) -> void:
+	if modus == "bau": return
+	if modus == "duell": return
+	pt -= dt
+	if zieht: var l: float = PHASEN[mini(phase, 5)][1]; var f := clampf(1 - pt / l, 0, 1); zone = von_z.lerp(ziel_z, f); zr = lerpf(von_r, ziel_r, f)
+	if pt <= 0 and Netz.meister():
+		if zieht: phase += 1; zone = ziel_z; zr = ziel_r; _neue_zone()
+		else: zieht = true; pt = PHASEN[mini(phase, 5)][1]; von_z = zone; von_r = zr
+		Netz.alle(["zone", von_z, von_r, ziel_z, ziel_r, phase, pt, zieht])
+	wand_ring.position = Vector3(zone.x, 60, zone.y); wand_ring.scale = Vector3(maxf(zr, .1), 240, maxf(zr, .1))
+func im_sturm(p: Vector3) -> bool: return modus != "bau" and Vector2(p.x, p.z).distance_to(zone) > zr
+# ---------- Bots
+func _bot_neu(id: int, n: String, team: int) -> Akteur:
+	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var a := Akteur.new(f); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.waffe = ["gewehr", "gewehr", "flinte", "pistole"][absi(id) % 4]; a.magazin = {gewehr = 30, flinte = 6, pistole = 15}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0}; add_child(a); akt[id] = a; return a
+func _bots(dt: float) -> void:
+	bot_t += dt; var mensch: Array[Vector3] = []; for id: int in akt: if not akt[id].bot: mensch.append(akt[id].global_position)
+	if modus == "br" and bot_t > .5:
+		bot_t = 0; var nah := 0; for id: int in akt: if akt[id].bot: nah += 1
+		for id: int in akt.keys():
+			var a: Akteur = akt[id]; if not a.bot: continue
+			var d := 1e9; for m in mensch: d = minf(d, m.distance_to(a.global_position))
+			if not a.lebt:
+				a.ki.zt = maxf(0, a.ki.zt) + .5
+				if a.ki.zt > 6: a.queue_free(); akt.erase(id)
+			elif d > 135: ferne[id] = {p = a.global_position, hp = a.hp, name = a.anzeige, z = a.ki.ziel}; a.queue_free(); akt.erase(id); nah -= 1
+		var grenze: int = [9, 13, 18][G.qual]
+		for id: int in ferne.keys():
+			var b: Dictionary = ferne[id]; var d := 1e9; for m in mensch: d = minf(d, Vector2(m.x - b.p.x, m.z - b.p.z).length())
+			if d < 110 and nah < grenze and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id); a.global_position = _frei(b.p); a.hp = b.hp; a.ki.ziel = b.z; ferne.erase(id); nah += 1
+			else: # ferne Bots laufen gerechnet zur Zone
+				var z2: Vector3 = b.z; if Vector2(b.p.x - z2.x, b.p.z - z2.z).length() < 5 or Vector2(z2.x, z2.z).distance_to(ziel_z) > ziel_r: var w := rng.randf() * TAU; var r := sqrt(rng.randf()) * ziel_r * .85; b.z = Vector3(ziel_z.x + cos(w) * r, 0, ziel_z.y + sin(w) * r)
+				var v := Vector3(b.z.x - b.p.x, 0, b.z.z - b.p.z).normalized() * 2.2; b.p += v; b.p.y = welt.hoch(b.p.x, b.p.z)
+		# Kämpfe außer Sicht: Teilnehmerzahl folgt dem Sturm
+		var soll := 100.0 * pow(clampf(1 - t / 400.0, 0, 1), 1.25); if lebend > soll + 2 and ferne.size() > 1 and rng.randf() < .8: var ks := ferne.keys(); var x: int = ks[rng.randi() % ks.size()]; var y: int = ks[rng.randi() % ks.size()]; if x != y: tat_meld(ferne[y].name, ferne[x].name); ferne.erase(x); lebend -= 1; _pruefe_ende()
+	for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.bot and a.lebt: _bot(a, dt)
+func tat_meld(a: String, b: String) -> void: if rng.randf() < .35: hud.meldung("%s  ▸  %s" % [a, b])
+func _frei(p: Vector3) -> Vector3:
+	var q := Vector3(p.x, 0, p.z); for i in 8: if welt.bei_haus(q.x, q.z, .8): q += Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
+	q.y = welt.hoch(q.x, q.z) + .15; return q
+func _bot(a: Akteur, dt: float) -> void:
+	var k: Dictionary = a.ki; a.takt -= dt; k.sicht -= dt; k.bt -= dt; k.wt -= dt; var p := a.global_position
+	if a.ladezeit > 0: a.ladezeit -= dt; if a.ladezeit <= 0: a.magazin[a.waffe] = Waffen.W[a.waffe].mag
+	if k.sicht <= 0:
+		k.sicht = rng.randf_range(.25, .45); var alt: int = k.feind; k.feind = 0; var b := 75.0 if modus != "duell" else 140.0
+		for id: int in akt:
+			var o: Akteur = akt[id]; if o == a or not o.lebt or o.team == a.team or o.modus == "fall": continue
+			var d := p.distance_to(o.global_position); if d > b: continue
+			var ri := (o.global_position - p).normalized(); var vorn := ri.dot(a.blick()) > .1 or d < 12 or k.wt > 0 and k.wut == id; if not vorn: continue
+			if strahl(a.kopf(), (o.kopf() - a.kopf()).normalized(), a.kopf().distance_to(o.kopf()) - .5, a, 1).is_empty(): b = d; k.feind = id
+		if k.feind != 0 and k.feind != alt: k.reak = rng.randf_range(.45, 1.0)
+	a.wunsch = Vector2.ZERO; a.spr = false; a.sprint = false
+	if k.feind != 0 and akt.has(k.feind) and akt[k.feind].lebt:
+		var o: Akteur = akt[k.feind]; var d := o.global_position + Vector3(0, 1.15, 0) - a.kopf(); var e := d.length(); a.gier = lerp_angle(a.gier, atan2(-d.x, -d.z), minf(1, dt * 7)); a.neig = lerpf(a.neig, asin(clampf(d.y / e, -1, 1)), minf(1, dt * 7)); a.zielen = e > 14; k.reak -= dt; k.zt -= dt
+		if k.zt <= 0: k.zt = rng.randf_range(.7, 1.9); k.seite = [-1.0, 1.0, 0.0][rng.randi() % 3]; a.ducken = rng.randf() < .22 and e > 12
+		a.wunsch = Vector2(k.seite, -1.0 if e > (22 if a.waffe != "flinte" else 7) else (.6 if e < 5 else 0.0)).limit_length(1)
+		if k.wt > 5.6 and k.bt <= 0 and rng.randf() < .5: k.bt = 5.0; var z := bau.ziel("w", p, a.gier, 0); if bau.geht("w", z) == "": tat_alle(["bau", "w", z, "holz"])
+		if k.reak <= 0 and a.takt <= 0 and a.ladezeit <= 0: _bot_schuss(a, o, e)
+	else:
+		a.zielen = false; a.ducken = false; a.neig = lerpf(a.neig, 0, dt * 3); k.zt -= dt; var zi: Vector3 = k.ziel; var fern := Vector2(zi.x - p.x, zi.z - p.z).length()
+		if k.wt > 0 and akt.has(k.wut): var w: Vector3 = akt[k.wut].global_position - p; a.gier = lerp_angle(a.gier, atan2(-w.x, -w.z), dt * 5)
+		if zi == Vector3.ZERO or fern < 3 or k.zt < -14 or modus == "br" and Vector2(zi.x, zi.z).distance_to(ziel_z) > ziel_r:
+			k.zt = 0; var w := rng.randf() * TAU; var r := rng.randf_range(8, 45); k.ziel = p + Vector3(cos(w), 0, sin(w)) * r
+			if modus == "duell": for id: int in akt: if id != a.id: k.ziel = akt[id].global_position
+			if modus == "br" and Vector2(k.ziel.x, k.ziel.z).distance_to(ziel_z) > ziel_r: k.ziel = Vector3(ziel_z.x + cos(w) * ziel_r * .6, 0, ziel_z.y + sin(w) * ziel_r * .6)
+		var d: Vector3 = k.ziel - p; var g := atan2(-d.x, -d.z); a.gier = lerp_angle(a.gier, g + k.get("umweg", 0.0), minf(1, dt * 4)); a.wunsch = Vector2(0, -1); a.sprint = im_sturm(p) or fern > 40
+	var vv := Vector2(a.velocity.x, a.velocity.z).length(); if a.wunsch.length() > .3 and vv < .7: k.klemm += dt
+	else: k.klemm = maxf(0, k.klemm - dt)
+	if k.klemm > .45: k.klemm = 0; k.umweg = rng.randf_range(.8, 1.9) * (1 if rng.randf() < .5 else -1); a.spr = true; k.seite = -k.seite; get_tree().create_timer(1.6).timeout.connect(func() -> void: k.umweg = 0.0)
+	a.laufen(dt, welt.hoch(p.x, p.z))
+func _bot_schuss(a: Akteur, o: Akteur, e: float) -> void:
+	var W: Dictionary = Waffen.W[a.waffe]; if a.magazin.get(a.waffe, 0) <= 0: a.ladezeit = W.laden; return
+	a.magazin[a.waffe] -= 1; a.ki.sal += 1; a.takt = maxf(W.takt * 1.35, .15); if a.waffe != "flinte" and a.ki.sal % 5 == 0: a.takt = rng.randf_range(.5, 1.1)
+	var st := .022 + .014 * o.velocity.length() / 5.0 + (.012 if o.bot else .016); var summe := 0.0; var ende := Vector3.ZERO; var m := a.kopf(); var teil := ""
+	for i in (W.n if W.n == 1 else 5):
+		var d := (o.global_position + Vector3(0, 1.05, 0) - m).normalized(); d = (d + Vector3(rng.randfn(0, st), rng.randfn(0, st), rng.randfn(0, st))).normalized(); var s := strahl(m, d, minf(W.weit, e + 25), a); ende = s.position if s else m + d * (e + 25)
+		if s and s.collider is Akteur:
+			if s.collider == o: summe += W.sch * (1.6 if W.n > 1 else .62) * clampf(1.1 - e / W.weit, .3, 1)
+		elif s and (s.collider as Object).has_meta("teil"): teil = s.collider.get_meta("teil")
+	tat_alle(["schuss", ende, a.waffe, a.id])
+	if summe > 0: _schaden(o.id, summe, a.id)
+	if teil != "": _teilschaden(teil, W.bau * .7 * W.n)
+# ---------- Takt
+func _physics_process(dt: float) -> void:
+	if ich == null: return
+	t += dt; ich.takt -= dt; bau_takt -= dt; ich.streu = maxf(0, ich.streu - dt * 3.2)
+	if ich.lebt:
+		if ich.ladezeit > 0:
+			ich.ladezeit -= dt
+			if ich.ladezeit <= 0: var w := ich.waffe; var n: int = mini(Waffen.W[w].mag - ich.magazin.get(w, 0), ich.vorrat[w]); ich.magazin[w] = ich.magazin.get(w, 0) + n; if modus != "bau": ich.vorrat[w] -= n
+		if ich.heilzeit > 0: ich.heilzeit -= dt; if ich.heilzeit <= 0: ich.dinge[ich.heilart] -= 1; ton.hier("nimm"); Netz.chef(["heil", ich.heilart])
+		ich.laufen(dt, welt.hoch(ich.global_position.x, ich.global_position.z)); ich.spr = false; ich.global_position.x = clampf(ich.global_position.x, -258, 258); ich.global_position.z = clampf(ich.global_position.z, -258, 258)
+		if feuer:
+			if baut: bauen()
+			elif Waffen.W[ich.waffe].get("auto", false) or not feuer_alt or ich.waffe == "hacke": schiessen()
+		feuer_alt = feuer; _geist()
+	else: geist.visible = false
+	for id: int in akt: var a: Akteur = akt[id]; if not a.lokal and (not a.bot or not Netz.meister()): a.folgen(dt)
+	if Netz.meister() and not fertig:
+		_bots(dt); sek += dt
+		if sek > 1:
+			sek = 0
+			for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.lebt and im_sturm(a.global_position) and a.modus == "boden": _schaden(id, [2.0, 3.0, 5.0, 8.0, 10.0, 12.0][mini(phase, 5)] if modus == "br" else 5.0, 0)
+			for id: int in akt: var a: Akteur = akt[id]; if not a.bot: Netz.alle(["hp", id, a.hp, a.sch])
+			if modus == "br": for id: int in ferne.keys(): if im_sturm(ferne[id].p) and rng.randf() < .06: ferne.erase(id); lebend -= 1
+		if pause > 0:
+			pause -= dt
+			if pause <= 0:
+				var s := 0; for id: int in siege: if siege[id] >= 3: s = id
+				if s != 0: tat_alle(["ende", s])
+				else: runde += 1; tat_alle(["runde", runde, siege])
+	_sturm(dt); send_t += dt
+	if Netz.aktiv() and send_t > .066: send_t = 0; _lage_senden(); if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
+func _process(dt: float) -> void:
+	if ich == null: return
+	ld_takt += 1; blitz.light_energy = maxf(0, blitz.light_energy - dt * 60)
+	for s in spuren: if s.visible: var z: float = s.get_meta("t") - dt; s.set_meta("t", z); if z < 0: s.visible = false
+	for id: int in akt:
+		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
+		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
+	kamera(dt); welt.gras_um(kam.global_position)
+func kamera(dt: float) -> void:
+	var a := ich; if not ich.lebt: if zuschau == null or not is_instance_valid(zuschau) or not zuschau.lebt: for id: int in akt: if akt[id].team == ich.team and akt[id].lebt: zuschau = akt[id]
+	if not ich.lebt and zuschau and is_instance_valid(zuschau): a = zuschau
+	var luft := a.modus != "boden"; var z := ich.zielen and not baut and ich.waffe != "hacke" and not luft; var pra := z and ich.waffe == "praezision"; var bs := Basis(Vector3.UP, ich.gier) * Basis(Vector3.RIGHT, ich.neig); var pi := a.kopf() + Vector3(0, .06, 0); kpos = Vector3(pi.x, lerpf(kpos.y, pi.y, minf(1, dt * 16)), pi.z) if absf(kpos.y - pi.y) < 3 else pi
+	var ab := Vector3(.60, .10, 2.25); if z: ab = Vector3(.50, .06, 1.25)
+	if baut: ab = Vector3(.72, .42, 3.1)
+	if luft: ab = Vector3(0, 1.7, 7.4)
+	if pra: ab = Vector3(.0, .0, -.35)
+	hub = 1; kdist = lerpf(kdist, ab.z, minf(1, dt * 11)); ld_x = lerpf(ld_x, ab.x, minf(1, dt * 11)); ld_y = lerpf(ld_y, ab.y, minf(1, dt * 11)); var raum := get_world_3d().direct_space_state
+	var seit := kpos + bs.x * ld_x + Vector3(0, ld_y, 0); var q := PhysicsRayQueryParameters3D.create(kpos, seit + bs.x * .22, 1); var h := raum.intersect_ray(q); if h: seit = kpos.lerp(seit, clampf((kpos.distance_to(h.position) - .24) / maxf(.01, kpos.distance_to(seit)), 0, 1))
+	var ziel := seit + bs.z * kdist; var best := kdist
+	for e: Vector3 in [Vector3.ZERO, bs.x * .16, -bs.x * .16, bs.y * .14, -bs.y * .14]: q = PhysicsRayQueryParameters3D.create(seit + e * .5, ziel + e + bs.z * .2, 1); h = raum.intersect_ray(q); if h: best = minf(best, maxf(.15, seit.distance_to(h.position) - .28))
+	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fov = lerpf(fov, (20.0 if pra else 46.0) if z else (72.0 if luft else (70.0 if a.sprint and a.velocity.length() > 5 else 65.0)), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
+	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) else .0019, dt * 2)
+var ld_x := .6; var ld_y := .1; var nahe := 2.3

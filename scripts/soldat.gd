@@ -43,8 +43,9 @@ static func skelett() -> void:
 			for k in q.size() / 4: o.append(Quaternion(q[k * 4], q[k * 4 + 1], q[k * 4 + 2], q[k * 4 + 3]).normalized())
 			t[BI[b]] = o
 		KL[c] = {d = float(SK.clips[c].d), t = t}
-func _init(farbe := Color.WHITE) -> void:
-	skelett(); add_child(sk); var n := PAR.size()
+var farbe := Color.WHITE
+func _init(f_ := Color.WHITE) -> void:
+	farbe = f_; skelett(); add_child(sk); var n := PAR.size()
 	for i in n: sk.add_bone(SK.bones[i][0])
 	for i in n:
 		if PAR[i] >= 0: sk.set_bone_parent(i, PAR[i])
@@ -59,7 +60,7 @@ func nimm(n: String) -> void:
 	if n == w_art: return
 	w_art = n; waffe.mesh = waffennetz(n); laden = 0
 func hell(l: float) -> void: # Raumlicht auf die Figur
-	licht = lerpf(licht, l, .15)
+	licht = lerpf(licht, l, .12); var k := lerpf(.42, 1.0, licht); _mat.albedo_color = Color(farbe.r * k, farbe.g * k, farbe.b * k); _mat2.albedo_color = _mat.albedo_color
 func fk() -> void:
 	for i in PAR.size():
 		var p := PAR[i]

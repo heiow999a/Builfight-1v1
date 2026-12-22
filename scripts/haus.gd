@@ -18,7 +18,7 @@ func _init(t: String, i: int, j: int, drehung: int, seed_: int) -> void:
 		dorfhaus = [3, 2, 2, "putz", "ziegeldach"], backstein = [3, 2, 2, "ziegelwand", "ziegeldach"], blechhaus = [3, 2, 2, "putz2", "dachblech"], kate = [2, 2, 1, "putz", "dachblech"], huette = [2, 1, 1, "putz2", "graudach"], kontor = [3, 3, 2, "ziegelwand", "flach"], flach = [3, 2, 1, "putz", "flach"], halle = [3, 5, 2, "rostblech", "dachblech"], lager = [3, 4, 2, "ziegelwand", "dachblech"], schuppen = [1, 2, 1, "rostblech", "dachblech"]}
 	var s: Array = spec[t]; nx = s[0]; nz = s[1]; et = s[2]; wand = s[3]
 	var hallig := t in ["halle", "lager", "schuppen"]
-	if t in ["halle", "schuppen"]: innen = "rostblech"
+	if t in ["halle", "schuppen"]: innen = "rostblech_i"
 	if hallig or t == "flach": boden = "betonboden"
 	b.licht = _licht; b.ton = Color(.5, rng.randf(), .5)
 	var W := nx * T; var L := nz * T; var tuer_x := drehung % 2
@@ -107,7 +107,7 @@ func _wand(si: String, k: int, e: int, art: String, n: int) -> void:
 			if absf(x1 - h) < .01 and k == n - 1: x1 += ecke if a == 0 else -ecke
 			var nn := aus if a == 0 else inn; var yy := t.position.y; var hh := t.size.y
 			if a == 1:
-				yy = maxf(yy, G.OB - .02); hh = t.end.y - (G.UB if t.end.y > H - .05 and not (typ in ["halle", "lager", "schuppen"]) else 0.0) - yy
+				yy = maxf(yy, G.OB - .02) if e == 0 or not (typ in ["halle", "lager"]) else yy; hh = t.end.y - (G.UB if t.end.y > H - .05 and not (typ in ["halle", "lager", "schuppen"]) else 0.0) - yy
 				if hh <= 0: continue
 			var schaden := .5 + (.16 if yy < .1 else 0.0)
 			var c := b.ton; c.r = schaden
@@ -225,7 +225,7 @@ func _satteldach(W: float, L: float, mt: String, neig: float, offen: bool) -> vo
 	var X := Vector3.RIGHT if quer else Vector3.BACK; var Z := Vector3.BACK if quer else Vector3.RIGHT; var mi := ort + Vector3(W * .5, y + gr, L * .5)
 	for s: float in [-1.0, 1.0]:
 		var first := mi + Vector3(0, hh, 0); var ab := (Z * s * cos(wk) + Vector3.DOWN * sin(wk)) * sl; var n := (Z * s * sin(wk) + Vector3.UP * cos(wk)); var o := first - X * (lg * .5 + u)
-		b.face(mt, o + n * .1, X * (lg + 2 * u), ab, n, Vector2.ZERO if s > 0 else Vector2(7, 3), 4, 2); b.face("altholz" if not offen else "dachblech", o - n * .02, X * (lg + 2 * u), ab, -n, Vector2.ZERO, 5, 4)
+		b.face(mt, o + n * .1, X * (lg + 2 * u), ab, n, Vector2.ZERO if s > 0 else Vector2(7, 3), 4, 2); b.face("altholz" if not offen else "dachblech_i", o - n * .02, X * (lg + 2 * u), ab, -n, Vector2.ZERO, 5, 4)
 		b.face("holz", o + ab - n * .02, X * (lg + 2 * u), n * .12, ab.normalized())
 		for e2: float in [-1.0, 1.0]: b.face("holz", first + X * e2 * (lg * .5 + u) - n * .05, ab, n * .15, X * e2)
 		var bs := Basis(X, n, X.cross(n)); b.kbox(first + ab * .5 + n * .04, Vector3(lg + 2 * u, .12, sl), bs)

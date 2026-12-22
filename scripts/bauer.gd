@@ -1,7 +1,7 @@
 class_name Bauer
 # Sammelt Flächen je Material und macht daraus Netze; "kol" sind die Kollisionsdreiecke.
-const MISCH := ["putz", "putz2", "innen", "ziegelwand", "decke", "dielen", "betonboden", "rostblech", "dachblech", "ziegeldach"]
-const FEIN := ["innen", "decke", "dielen", "betonboden", "holz", "glas", "loch", "olivlack"]
+const MISCH := ["putz", "putz2", "innen", "ziegelwand", "decke", "dielen", "betonboden", "rostblech", "dachblech", "ziegeldach", "rostblech_i", "dachblech_i"]
+const FEIN := ["innen", "decke", "dielen", "betonboden", "holz", "glas", "loch", "olivlack", "rostblech_i", "dachblech_i"]
 var s := {}
 var kol := PackedVector3Array()
 var licht := Callable()      # func(p, n) -> float: vorberechneter Himmelsanteil
