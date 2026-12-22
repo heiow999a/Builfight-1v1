@@ -28,6 +28,10 @@ func lauf() -> void:
 	m.beginnen("br", 31); s = m.spiel; h = m.hud; await p.phys(4); G.args.erase("auto"); s.fertig = true
 	for id: int in s.akt.keys(): if s.akt[id].bot: s.akt[id].queue_free(); s.akt.erase(id)
 	s.ferne.clear(); var a := s.ich
+	if G.args.has("nurbild"):
+		await frisch(); await tasche(901); G.pad = true; Hud.pad_test = {}; h.sack_auf(); await pad([], Vector2.ZERO); await p.bild("e_inventar"); h.sack_zu(); await p.warte(6); await p.bild("e_tasche"); Hud.pad_test = {}; G.pad = false; G.touch = true; h.sack_auf(); await p.warte(3); await p.bild("e_inventar2"); h.sack_zu()
+		await frisch(); G.touch = true; var x := s._bot_neu(-7000, "Lauter", 900); x.set_physics_process(false); h.laut_da(x, a.global_position + Vector3(10, 0, 0), "schritt"); x.id = -7001; h.laut_da(x, a.global_position + Vector3(-18, 0, 6), "schritt"); h.laut_da(x, a.global_position + Vector3(0, 0, -40), "schuss"); for lk: String in h.laute: h.laute[lk].t = 9.0
+		await p.warte(3); await p.bild("e_laute"); return
 	# ---------- Controller
 	G.edit_auto = false; weg = "Controller"; await frisch(); await pad([], Vector2.ZERO); await tipp(9); ok("Pause", h.pausiert); await tipp(0); ok("Weiter", not h.pausiert)
 	var o := a.global_position; await pad([], Vector2(0, -1)); await p.phys(40); ok("Laufen", a.global_position.distance_to(o) > 1.5); ok("Rennen", a.sprint); await pad([])
