@@ -1,1 +1,1 @@
-ZEIT=900; ARGS="--test=spiel --qual=0 --touch=1"
+KOPFLOS=1; ZEIT=700; ARGS="--test=spiel --qual=0 --touch=1"

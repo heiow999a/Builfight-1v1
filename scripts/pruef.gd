@@ -5,6 +5,7 @@ var m: Node3D; var aus: String
 func _init(main: Node3D, was: String) -> void: m = main; aus = str(G.args.get("aus", "user://")); merken(); _lauf(was)
 func merken() -> void: Engine.set_meta("pruef", self)
 func bild(n: String) -> void:
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw; m.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [aus, n]); print("BILD ", n, " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " Dreiecke ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " Aufrufe")
 func warte(n: int) -> void: for i in n: await m.get_tree().process_frame
 func gras() -> void: for i in 160: m.welt.gras_um(m.kam.global_position, true)
