@@ -68,8 +68,11 @@ func _init(t: String, i: int, j: int, drehung: int, seed_: int) -> void:
 	if hat_treppe: _treppe(Vector3(loch.position.x, 0, loch.position.y))
 	if nx == 3 and not hallig: _trennwand(W, L)
 	if hallig: _halleninneres(W, L)
+	for si: String in "nswo": # Haustüren für die Wege der Bots: [davor, dahinter]
+		for k in (plan[0][si] as String).length():
+			if plan[0][si][k] in "dt": var q := _seite(si, k); tueren.append([ort + q[0] - q[2] * 1.7, ort + q[0] + q[2] * 1.3])
 	_einrichten(W, L, hallig, plan); _stk("", {}); _kistenplaetze(W, L, hallig, plan)
-var kisten: Array = []
+var kisten: Array = []; var tueren: Array = []
 func _kistenplaetze(W: float, L: float, hallig: bool, plan: Array) -> void: # sinnvolle Ecken: an der Wand, frei, nicht vor Tür oder Treppe
 	var n := 3 if typ in ["halle", "lager"] else (2 if typ in ["kontor", "dorfhaus", "backstein", "blechhaus"] else 1); var r := RandomNumberGenerator.new(); r.seed = nr * 131 + 5
 	for q in n:

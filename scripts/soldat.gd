@@ -132,6 +132,7 @@ static func probe(c: Dictionary, t: float, i: int) -> Quaternion:
 	var f := fposmod(t, 1.0) * (n - 1); var k := int(f); return q[k].slerp(q[mini(k + 1, n - 1)], f - k)
 func schritt(dt: float) -> void:
 	_takt += 1; _hist += dt; var kam := get_viewport().get_camera_3d(); var e := kam.global_position.distance_squared_to(global_position) if kam else 0.0; var alle := 1 if e < 900 else (2 if e < 3600 else 5)
+	if G.qual == 0 and e > 400: alle += 1
 	if dt < .011 and e > 60: alle *= 2 # bei hoher Bildrate rechnen entfernte Figuren jedes zweite Bild
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return

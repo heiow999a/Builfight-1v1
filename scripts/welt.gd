@@ -94,7 +94,7 @@ func gelaende() -> void:
 				if werk: c.r = maxf(c.r, f * .75)
 				c.a = clampf(.45 + d * .3, .45, 1.0) if d < 2 else c.a; karte.set_pixel(x + 512, z + 512, c)
 func gelaende_netz() -> void:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/gelaende.gdshader")
+	var m := ShaderMaterial.new(); m.shader = Mats.shader("gelaende")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
 	m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("karte", ImageTexture.create_from_image(karte))
 	var kc := 32
@@ -296,26 +296,39 @@ func _requisiten_netze() -> void:
 const GK := 12.0
 func _kraut_vorbereiten() -> void:
 	_gras_n = [Natur.horst("gras0", false, 1.15, .62, 2, 1.2, Color(.86, .92, .74)), Natur.horst("gras1", false, 1.1, .66, 2, 1.2, Color(.80, .92, .72)), Natur.horst("gras2", false, 1.2, 1.02, 2, 1.15, Color(.92, .92, .74)), Natur.horst("kraut0", true, .34, .62, 3, 1.1), Natur.horst("kraut2", true, .5, .78, 2, 1.1), Natur.horst("farn0", true, 1.3, .6, 3, 1.0), Natur.horst("gras3", false, 1.0, 1.25, 2, 1.1, Color(.96, .90, .74))]
+var _job := {} # Kachel, die gerade über mehrere Bilder entsteht
+func gras_weite() -> int: return maxi(1, [3, 4, 5][G.qual] - G.sparen)
 func gras_um(p: Vector3, alles := false) -> void:
 	if _gras_n.is_empty(): return
-	var R: int = [2, 4, 5][G.qual]; var c := Vector2i(floori(p.x / GK), floori(p.z / GK))
-	for k: Vector2i in _gras.keys():
-		if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
-			for n: Node in _gras[k]: n.queue_free()
-			_gras.erase(k)
-	if p.y - hoch(p.x, p.z) > 45: return
+	if alles: # nur für Aufnahmen
+		while _job.size(): _gras_weiter(100000)
+	elif _job.size(): _gras_weiter(700); return
+	var R := gras_weite(); var c := Vector2i(floori(p.x / GK), floori(p.z / GK))
+	if c != _gmitte or R != _gr:
+		_gmitte = c; _gr = R; _gfertig = false
+		for k: Vector2i in _gras.keys():
+			if maxi(absi(k.x - c.x), absi(k.y - c.y)) > R + 1:
+				for n: Node in _gras[k]: n.queue_free()
+				_gras.erase(k)
+	if _gfertig or p.y - hoch(p.x, p.z) > 45: return
 	for r in R + 1:
 		for i in range(-r, r + 1):
 			for j in range(-r, r + 1):
 				var k := c + Vector2i(i, j)
 				if maxi(absi(i), absi(j)) == r and not _gras.has(k): _gras_kachel(k); if not alles: return
+	_gfertig = true
+var _gmitte := Vector2i(99999, 0); var _gr := 0; var _gfertig := false
 func _gras_kachel(k: Vector2i) -> void:
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var li: Array = [[], [], [], [], [], [], []]; var x0 := k.x * GK; var z0 := k.y * GK; var ring := maxi(absi(int(x0)), absi(int(z0))) < 370; _gras[k] = []
 	if not ring: return
 	var dicht: int = [120, 230, 360][G.qual]; var mh: Array = []
 	for h in haeuser: if h.ort.x < x0 + GK + 1 and h.ort.x + h.nx * G.T > x0 - 1 and h.ort.z < z0 + GK + 1 and h.ort.z + h.nz * G.T > z0 - 1: mh.append(h)
-	for q in dicht:
-		var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false
+	_job = {k = k, r = r, li = li, mh = mh, q = 0, n = dicht, x0 = x0, z0 = z0, a = 0, h = absi(k.x * 31 + k.y * 17)}
+func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
+	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var li: Array = _job.li; var mh: Array = _job.mh; var x0: float = _job.x0; var z0: float = _job.z0; var hs: int = _job.h; var sorte := [hs % 2, 2 if hs % 3 else 6, 3 + hs % 3]
+	while _job.q < _job.n:
+		if Time.get_ticks_usec() > bis: return
+		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + 512), 0, 1023), clampi(int(z + 512), 0, 1023)); var u := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var art := 0; var gr := r.randf_range(.6, 1.15) * (1.0 + fl * .5); var drin := false; var am := false
 		for h: Haus in mh:
 			if x > h.ort.x - .2 and x < h.ort.x + h.nx * G.T + .2 and z > h.ort.z - .2 and z < h.ort.z + h.nz * G.T + .2: drin = true
 			elif x > h.ort.x - 1.1 and x < h.ort.x + h.nx * G.T + 1.1 and z > h.ort.z - 1.1 and z < h.ort.z + h.nz * G.T + 1.1: am = true
@@ -328,15 +341,11 @@ func _gras_kachel(k: Vector2i) -> void:
 			gr *= .6
 		elif fl < -.18 and u > .35: continue
 		var v := r.randf()
-		if v < .42: art = 0
-		elif v < .74: art = 1
-		elif v < .86: art = 2
-		elif v < .905: art = 3
-		elif v < .95: art = 4
-		elif v < .965: art = 5
-		else: art = 6
-		if fl > .12 and art < 2 and u < .5: art = 2
+		art = sorte[0] if v < .74 else (sorte[1] if v < .89 else sorte[2])
+		if fl > .12 and art < 2 and u < .5: art = sorte[1]
 		var y := hoch(x, z); var t := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .08)) * Basis.from_scale(Vector3(gr, gr * r.randf_range(.75, 1.2), gr)), Vector3(x, y, z)); li[art].append(t)
-	var ende: float = GK * ([2, 4, 5][G.qual] + .5)
-	for a in li.size():
-		if li[a].size(): _gras[k].append(_mm(_gras_n[a], li[a], Vector3(x0 + GK * .5, 0, z0 + GK * .5), 0, ende, false, true))
+	var ende: float = GK * (gras_weite() + .5)
+	while _job.a < li.size(): # je Bild ein Netz übergeben
+		var a: int = _job.a; _job.a += 1
+		if li[a].size(): _gras[_job.k].append(_mm(_gras_n[a], li[a], Vector3(x0 + GK * .5, 0, z0 + GK * .5), 0, ende, false, true)); if us < 5000: return
+	_job = {}

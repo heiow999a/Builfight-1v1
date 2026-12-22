@@ -6,11 +6,15 @@ static func rausch() -> Texture2D:
 	if _n == null: _n = load("res://tex/rausch.png")
 	return _n
 static func tex(n: String) -> Texture2D: return load("res://tex/%s.jpg" % n)
+static var _sh := {}
+static func shader(n: String) -> Shader: # sparsame Fassung für 120fps-Performance und Balanced, volle nur bei Quality
+	if not _sh.has(n): var q: Shader = load("res://shaders/%s.gdshader" % n); var z := Shader.new(); z.code = q.code.replace("//KLEIN", "#define KLEIN") if G.qual < 2 else q.code; _sh[n] = z
+	return _sh[n]
 static func std(t: String, scale: Vector2, tint := Color.WHITE, metal := 0.0, nstr := 1.0, sat := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/std.gdshader")
 	m.set_shader_parameter("c", tex(t + "_c")); m.set_shader_parameter("n", tex(t + "_n")); m.set_shader_parameter("scale", scale); m.set_shader_parameter("tint", tint); m.set_shader_parameter("metal", metal); m.set_shader_parameter("nstr", nstr); m.set_shader_parameter("sat", sat); return m
 static func mixm(a: String, b: String, sa: Vector2, sb: Vector2, ta: Color, tb: Color, grenze: float, kante := .018, relief := 1.0, satt := 1.0, sattb := 1.0) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/mix.gdshader")
+	var m := ShaderMaterial.new(); m.shader = shader("mix")
 	for k: Array in [["ac", tex(a + "_c")], ["an", tex(a + "_n")], ["bc", tex(b + "_c")], ["bn", tex(b + "_n")], ["rausch", rausch()], ["sa", sa], ["sb", sb], ["ta", ta], ["tb", tb], ["grenze", grenze], ["kante", kante], ["relief", relief], ["satt", satt], ["sattb", sattb]]: m.set_shader_parameter(k[0], k[1])
 	return m
 static func hol(n: String) -> Material:
@@ -33,7 +37,7 @@ static func hol(n: String) -> Material:
 		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
 		"holz": m = std("holz", Vector2(.55, .55), Color(1.05, .96, .86), 0.0, 1.1)
 		"altholz": m = std("altholz", Vector2(.5, .5), Color(1.12, 1.0, .86), 0.0, 1.2)
-		"bauholz": m = std("altholz", Vector2(.6, .6), Color(1.18, 1.0, .82), 0.0, 1.3, .8)
+		"bauholz": m = std("altholz", Vector2(.6, .6), Color(1.06, .94, .80), 0.0, 1.2, .66)
 		"weissholz": m = std("holz", Vector2(.7, .7), Color(2.3, 2.25, 2.1), 0.0, .8, .25)
 		"metall": m = std("lack", Vector2(.6, .6), Color(.9, .9, .88), .2)
 		"olivlack": m = std("lack", Vector2(.35, .35), Color(.95, 1.0, .70), .05, .6, .55)

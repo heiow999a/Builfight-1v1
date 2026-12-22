@@ -25,7 +25,7 @@ static func kartenbild(w: Welt) -> ImageTexture: # Straßen, Häuser, Wald und H
 	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 func hinweis(t: String, d := 2.0) -> void: hin = t; hin_t = d
 func meldung(t: String) -> void:
-	tips.push_front([t, 5.0]); if tips.size() > 4: tips.pop_back()
+	tips.push_front([t, 5.0]); if tips.size() > 3: tips.pop_back()
 func plus(t: String) -> void: plus_ = [t, 1.2]
 func trefferzeichen(k: bool, s: float) -> void: tz = .22; tz_kopf = k; schadenszahl = s
 func getroffen(von: Vector3) -> void: rot = 1.0; var d := von - sp.ich.global_position; rot_w = atan2(d.x, -d.z) + sp.ich.gier
@@ -337,7 +337,8 @@ func _process(dt: float) -> void:
 		plus_[1] -= dt
 		if plus_[1] < 0: plus_ = []
 	for t: Array in tips: t[1] -= dt
-	tips = tips.filter(func(t: Array) -> bool: return t[1] > 0); naechst = sp.naechstes() if sp.ich.lebt and sp.ich.modus == "boden" else []
+	tips = tips.filter(func(t: Array) -> bool: return t[1] > 0); such_t -= dt
+	if such_t <= 0 or naechst.size() and not (sp.beute if naechst[0] == "b" else sp.kisten).has(naechst[1]): such_t = .09; naechst = sp.naechstes() if sp.ich.lebt and sp.ich.modus == "boden" else []
 	var offen := adm != null and (adm.visible or adm.m.opt != null)
 	if not offen: _pad(dt)
 	if not is_instance_valid(sp) or sp == null: return
@@ -345,7 +346,8 @@ func _process(dt: float) -> void:
 	for i: int in gedr.keys(): # Platz lange halten wirft die Ausrüstung weg
 		var gn: String = gedr[i]; if gn.length() == 2 and gn[0] == "s" and gn != "s0" and int(gn[1]) == a_platz(): halt_s[i] = halt_s.get(i, 0.0) + dt; if halt_s[i] > .55: halt_s.erase(i); gedr.erase(i); sp.wegwerfen()
 	for i: int in halt_s.keys(): if not gedr.has(i): halt_s.erase(i)
-	_layout(); var w := pw; var t := sp.tasten; var a := sp.ich
+	bild_t += dt; if bild_t > .0155 or knoepfe.is_empty(): bild_t = 0; _layout()
+	var w := pw; var t := sp.tasten; var a := sp.ich
 	if not G.args.has("auto"):
 		if stick_an:
 			var d := (stick_p - stick_0) / (58 * S); w = d.limit_length(1.0) if d.length() > .12 else Vector2.ZERO; a.sprint = d.length() > .85 and d.y < -.55
@@ -356,7 +358,7 @@ func _process(dt: float) -> void:
 		a.wunsch = w if not pausiert and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
 	self_modulate.a = G.E.hud_a if ende_.is_empty() and not pausiert else 1.0; karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); if sp.auftakt and sp.auftakt.phase == "insel": ks.set_shader_parameter("mitte", Vector2.ZERO); ks.set_shader_parameter("dreh", 0.0); ks.set_shader_parameter("weite", 350.0)
 	mal_t += dt; if mal_t > .0155: mal_t = 0; queue_redraw() # Anzeige höchstens 60-mal je Sekunde
-var mal_t := 0.0
+var mal_t := 0.0; var such_t := 0.0; var bild_t := 0.0
 # ---------- Zeichnen
 func _karte_da() -> bool: return ende_.is_empty() and not (sp.auftakt and sp.auftakt.phase == "einstieg")
 func verlauf(r: Rect2, o: Color, u: Color) -> void: draw_polygon(PackedVector2Array([r.position, r.position + Vector2(r.size.x, 0), r.end, r.position + Vector2(0, r.size.y)]), PackedColorArray([o, o, u, u]))
@@ -368,7 +370,7 @@ func gk_nadel(q: Vector2, c: Color) -> void: draw_circle(q, 9 * S, Color(0, 0, 0
 func kasten(r: Rect2, c := GLAS, rand := Color(1, 1, 1, .0)) -> void:
 	draw_rect(r, c); if rand.a > 0: draw_rect(r, rand, false, 1.6 * S)
 func rund(n: String, aktiv := false) -> Vector2:
-	var k: Array = knoepfe[n]; var c: Vector2 = k[0]; var r: float = k[1]; var g := gedr.values().has(n) or aktiv; draw_circle(c, r, Color(.10, .11, .11, .34) if not g else Color(.75, .78, .76, .34)); draw_arc(c, r, 0, TAU, 48, Color(.92, .94, .92, .55 if not g else .95), 1.5 * S, true); return c
+	var k: Array = knoepfe[n]; var c: Vector2 = k[0]; var r: float = k[1]; var g := gedr.values().has(n) or aktiv; draw_circle(c, r, Color(.06, .07, .08, .30) if not g else Color(.75, .78, .76, .34)); draw_arc(c, r, 0, TAU, 48, Color(.92, .94, .92, .38 if not g else .95), 1.3 * S, true); return c
 func _draw() -> void:
 	if sp == null or not is_instance_valid(sp) or sp.ich == null: return
 	var g := size; var a := sp.ich; var r := g.x; var u := g.y; var M := g * .5; var W := HELL
@@ -552,6 +554,7 @@ func _slots(a: Akteur) -> void:
 	for i in 6:
 		var c: Vector2 = knoepfe["s%d" % i][0]; var h := (Vector2(28, 28) if i == 0 else Vector2(39, 33)) * S; var x: Dictionary = {art = "hacke"} if i == 0 else a.slots[i - 1]; var an := a.platz == i and not sp.baut; if an: c.y -= 6 * S
 		var rc := Rect2(c - h, h * 2); var art: String = x.get("art", ""); var fa := Color(.55, .60, .63); if Waffen.ist_waffe(art): fa = Waffen.STUFE[x.st][1]
+		if art == "" and not an: draw_rect(rc, Color(.05, .07, .08, .22)); draw_rect(rc, Color(1, 1, 1, .10), false, 1.0 * S); continue # leere Plätze zurückhaltend
 		draw_rect(rc, Color(.05, .07, .08, .55)); if art != "" and i: verlauf(rc, Color(fa, .22 if Waffen.ist_waffe(art) else .08), Color(fa, .82 if Waffen.ist_waffe(art) else .25))
 		if art == "hacke":
 			var hb := Katalog.bild("hacke", a.sol.hacke_id)

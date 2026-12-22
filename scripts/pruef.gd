@@ -222,6 +222,11 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 		await phys(1)
 	var luftb := 0; var gel := 0; for bi: int in pr.akt: if pr.akt[bi].bot: luftb += int(pr.akt[bi].modus != "boden"); gel += 1
 	print("BOTS sichtbar=", gel, " davon in der Luft=", luftb, " fern=", pr.ferne.size(), " abgesprungen=", pr.ferne.values().filter(func(x: Dictionary) -> bool: return x.has("aus")).size())
+	Engine.time_scale = 1.0; pr.ich.global_position = Vector3(0, m.welt.hoch(0, 2) + .2, 2); pr.ich.modus = "boden"; pr.ich.hp = 100; G.adm.unl = true; G.adm.god = true; var vk := pr.kisten.values().filter(func(x: Dictionary) -> bool: return x.auf).size()
+	for bi in 6: var bz := pr._bot_neu(-900 - bi, "Test%d" % bi, 900 + bi, false); bz.global_position = Vector3(-34 + bi * 13, m.welt.hoch(-34 + bi * 13, 4) + .2, 4); bz.team = 77
+	pr.ich.team = 77; for bi in 60 * 32: await phys(1)
+	for bi in 6: if pr.akt.has(-900 - bi): var bz: Akteur = pr.akt[-900 - bi]; print("LOOT ", bz.anzeige, " waffe=", bz.waffe, " Stufe=", bz.stufe, " Kisten=", bz.ki.get("satt", 0), " lebt=", bz.lebt)
+	print("LOOT Kisten offen ", vk, " -> ", pr.kisten.values().filter(func(x: Dictionary) -> bool: return x.auf).size()); pr.ich.team = 0; G.adm.unl = false; G.adm.god = false; Engine.time_scale = 4.0
 	print("AUFTAKT fertig ", pr.auftakt.phase, " ", pr.ich.modus, " t=%.1f" % pr.t); var kn := 0; var wn := 0
 	for kk: int in pr.kisten.keys().slice(0, 6):
 		pr.ich.global_position = pr.kisten[kk].p + Vector3(0, .1, 0); pr.ich.modus = "boden"; await phys(2); pr.nehmen(); kn += int(pr.kisten[kk].auf)
@@ -319,8 +324,8 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(3); var L: Lobby = m.lobby
 	if w.call("lobby"):
 		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
-		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
-		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu()
+		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); G.E.fps_an = 2.0; m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
+		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu(); G.E.fps_an = 0.0
 	if w.call("sieg"):
 		m.beginnen("br", 78); var s: Spiel = m.spiel; s.ich.modus = "boden"; hin(Vector3(18, 0, 2.5), 1.45); await warte(4); s.ich.slots = [{art = "gewehr", st = 4, mag = 24}, {art = "flinte", st = 1, mag = 5}, {art = "smg", st = 2, mag = 30}, {art = "praezision", st = 3, mag = 1}, {art = "verband", n = 3}]; s.waehlen(1, true); var k: Dictionary = s.kisten.values()[0]; for x: Dictionary in s.kisten.values(): if (x.p as Vector3).distance_to(Vector3(20, 0, -10)) < (k.p as Vector3).distance_to(Vector3(20, 0, -10)): k = x
 		var kn: Node3D = k.node; s.ich.global_position = k.p + kn.global_basis.z * 2.2 + Vector3(0, .1, 0); s.ich.gier = kn.rotation.y; s.ich.neig = -.3; s.ich.velocity = Vector3.ZERO; await warte(8); await bild("s_kiste"); s.nehmen(); print("KISTE auf=", k.auf); await warte(3); await phys(40); await warte(3); await bild("s_beute"); m.hud._tat("tanz", true); await warte(3); await bild("s_tanzrad"); m.hud._tat("tzu", true); m.hud._tat("karte", true); await warte(3); await bild("s_karte"); m.hud.gk.zu(); hin(Vector3(18, 0, 2.5), 1.45)
