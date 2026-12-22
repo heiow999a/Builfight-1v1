@@ -29,8 +29,16 @@ func laufen(dt: float, boden: float) -> void:
 	if heilzeit > 0: v = minf(v, 2.2)
 	var z := w * v * tempo_f; var a := 12.0 if is_on_floor() else 3.0; velocity.x = lerpf(velocity.x, z.x, minf(1, a * dt)); velocity.z = lerpf(velocity.z, z.z, minf(1, a * dt)); velocity.y -= 21.0 * dt
 	if spr and is_on_floor(): velocity.y = 7.4 * sqrt(sprung_f); ducken = false
-	move_and_slide()
+	var vor := global_position; var am := is_on_floor(); var soll := Vector3(velocity.x, 0, velocity.z) * dt; move_and_slide()
+	if am and velocity.y <= .5 and soll.length() > .02: _stufe(vor, soll)
 	if global_position.y < boden - 1.5: global_position.y = boden + .1; velocity.y = 0
+func _stufe(vor: Vector3, soll: Vector3) -> void: # kleine Absätze bis 55 cm einfach hochlaufen statt hängen bleiben
+	var weg := global_position - vor; weg.y = 0; if weg.dot(soll.normalized()) > soll.length() * .5: return
+	var ri := soll.normalized() * maxf(soll.length(), .14); var o := global_transform; if test_move(o, Vector3(0, .57, 0)): return
+	o.origin.y += .57; if test_move(o, ri): return
+	o.origin += ri; var k := KinematicCollision3D.new(); if not test_move(o, Vector3(0, -.6, 0), k): return
+	var h := .57 + k.get_travel().y; if h < .03 or h > .56 or k.get_normal().angle_to(Vector3.UP) > floor_max_angle: return
+	global_position += Vector3(0, h + .01, 0) + soll
 func folgen(dt: float) -> void: # Mitspieler: Lage aus dem Netz glätten
 	stumm += dt; netz_ziel += netz_v * dt * (1.0 if stumm < .3 else 0.0); global_position = global_position.lerp(netz_ziel, minf(1, dt * 12)) if global_position.distance_to(netz_ziel) < 6 else netz_ziel; velocity = netz_v
 func zeigen(dt: float, l: float) -> void:

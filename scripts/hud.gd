@@ -101,7 +101,7 @@ func _maus(e: InputEventMouseButton) -> void:
 			elif ende_.is_empty() and not pausiert: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
 	match e.button_index:
-		MOUSE_BUTTON_LEFT: sp.feuer = e.pressed
+		MOUSE_BUTTON_LEFT: _tat("feuer", e.pressed)
 		MOUSE_BUTTON_RIGHT:
 			if sp.edit.size(): if e.pressed: sp.edit_reset()
 			sp.ich.zielen = e.pressed and not sp.baut and sp.edit.is_empty()
@@ -142,11 +142,16 @@ func _hilfe() -> float: # Zielhilfe: bremst den Blick nahe am Gegner, zieht nie 
 func _drehen(d: Vector2) -> void: var k := G.empf * (.45 if sp.ich.zielen else 1.0); sp.ich.gier -= d.x * k; sp.ich.neig = clampf(sp.ich.neig - d.y * k, -1.35, 1.3)
 func _tat(n: String, an: bool) -> void:
 	var a := sp.ich
-	if n in ["feuer", "feuer2"]: sp.feuer = an; return
+	if n in ["feuer", "feuer2"]:
+		sp.feuer = an
+		if an and sp.baut and sp.edit.is_empty(): sp.bau_druck(sp.bau_t)
+		return
 	if n == "sprung": a.hoch_ = an
 	if n in ["b0", "b1", "b2", "b3"]: # Bauteil antippen setzt es sofort, Halten baut weiter
-		if an: _bauart(["w", "b", "r", "d"][int(n[1])])
-		sp.feuer = an; return
+		var bt: String = ["w", "b", "r", "d"][int(n[1])]
+		if an: _bauart(bt); sp.bau_druck(bt); sp.bau_halt[bt] = true
+		else: sp.bau_halt.erase(bt)
+		return
 	if not an: return
 	match n:
 		"sprung": a.spr = true
@@ -155,7 +160,7 @@ func _tat(n: String, an: bool) -> void:
 		"laden": sp.laden()
 		"bau":
 			if sp.edit.size(): sp.edit_zu(); sp.baut = false
-			elif sp.baut: sp.baut = false
+			elif sp.baut: sp.baut = false; sp.bau_halt.clear()
 			else: _bauart(sp.bau_t)
 		"edit": sp.editieren()
 		"reset": sp.edit_reset()
@@ -169,7 +174,7 @@ func _tat(n: String, an: bool) -> void:
 		"platte": sp.heilen("platte")
 		"admin": sp.feuer = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; adm.auf()
 		"auto": G.edit_auto = not G.edit_auto; G.sichern()
-		"pause": pausiert = not pausiert; sp.feuer = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		"pause": pausiert = not pausiert; sp.feuer = false; sp.bau_halt.clear(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		"weiter":
 			pausiert = false
 			if not G.touch and not G.pad: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -177,7 +182,7 @@ func _tat(n: String, an: bool) -> void:
 # ---------- Controller, Belegung wie im bisherigen Spiel (Nummern nach Browser-Standard)
 # 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menü, 10 L3, 11 R3, 12 hoch, 13 runter, 14 links, 15 rechts
 const JOY := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, -1, -2, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
-var pv: Array[bool] = []; var pb: Array[bool] = []; var pw := Vector2.ZERO; var pad_bau := -1; var b_seit := -1.0
+var pv: Array[bool] = []; var pb: Array[bool] = []; var pw := Vector2.ZERO; var b_seit := -1.0
 static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
 	for j in Input.get_connected_joypads():
 		var k: Array[bool] = []; var kn := Input.is_joy_known(j); var l := Vector2(Input.get_joy_axis(j, JOY_AXIS_LEFT_X), Input.get_joy_axis(j, JOY_AXIS_LEFT_Y)); var r := Vector2(Input.get_joy_axis(j, JOY_AXIS_RIGHT_X), Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y))
@@ -227,12 +232,13 @@ func _pad(dt: float) -> void:
 		if ed.call(2): _tat("drehen", true)
 	elif sp.baut:
 		for q: Array in [[7, "w"], [6, "r"], [5, "b"], [4, "d"]]: # Knopf setzt das Teil sofort, Halten baut weiter
-			if ed.call(q[0]): sp.bau_an(q[1]); sp.feuer = true; pad_bau = q[0]
-		if pad_bau >= 0 and not pb[pad_bau]: sp.feuer = false; pad_bau = -1
-		if ed.call(3): sp.baut = false; sp.feuer = false
+			if ed.call(q[0]): sp.bau_an(q[1]); sp.bau_druck(q[1]); sp.bau_halt[q[1]] = true
+			elif not pb[q[0]]: sp.bau_halt.erase(q[1])
+		sp.feuer = false
+		if ed.call(3): sp.baut = false; sp.bau_halt.clear()
 		if ed.call(2): _tat("drehen", true)
 	else:
-		pad_bau = -1; sp.feuer = pb[7] and (sp.feuer or ed.call(7)); a.zielen = pb[6]
+		sp.bau_halt.clear(); sp.feuer = pb[7] and (sp.feuer or ed.call(7)); a.zielen = pb[6]
 		if ed.call(4): _naechste(-1)
 		if ed.call(5): _naechste(1)
 		if ed.call(3): sp.waehlen(0 if a.waffe != "hacke" else (1 if a.slots[0] != "" else 2))
@@ -313,7 +319,11 @@ func _draw() -> void:
 	elif a.lebt and a.zielen and a.waffe == "praezision": draw_arc(M, u * .47, 0, TAU, 96, Color(0, 0, 0, .96), u * .06, true); draw_rect(Rect2(-position.x, 0, M.x - u * .47 + position.x, u), Color.BLACK); draw_rect(Rect2(M.x + u * .47, 0, M.x, u), Color.BLACK); draw_line(Vector2(M.x - u * .47, M.y), Vector2(M.x + u * .47, M.y), Color(0, 0, 0, .8), 1.4 * S); draw_line(Vector2(M.x, 0), Vector2(M.x, u), Color(0, 0, 0, .8), 1.4 * S)
 	if tz > 0: var c := Color(1, .35, .25) if tz_kopf else W; for q: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]: draw_line(M + q * 9 * S, M + q * 17 * S, c, 2.4 * S, true)
 	if tz > 0: txt(M + Vector2(26, -14) * S, str(int(schadenszahl)), 17, Color(1, .82, .35) if tz_kopf else W)
-	if plus_.size(): txt(M + Vector2(0, 96) * S, plus_[0], 16, W, 1)
+	if sp.blick_t > 0: # Haltbarkeit des getroffenen Teils
+		var lb := sp.bau.leben(sp.blick_teil)
+		if lb.size():
+			var al := clampf(sp.blick_t * 2, 0, 1); var fr: float = lb[0] / lb[1]; var bo := Rect2(M + Vector2(-70, 42) * S, Vector2(140, 9) * S); draw_rect(bo.grow(2 * S), Color(0, 0, 0, .55 * al)); draw_rect(Rect2(bo.position, Vector2(bo.size.x * fr, bo.size.y)), Color(Color(.86, .30, .20).lerp(Color(.62, .84, 1.0), fr), al)); txt(M + Vector2(0, 66) * S, "%d / %d" % [int(lb[0]), int(lb[1])], 12, Color(HELL, al), 1)
+	if plus_.size(): txt(M + Vector2(0, 92) * S, plus_[0], 16, W, 1)
 	var tx := hin if hin_t > 0 else ""
 	if a.modus == "fall": tx = "Freier Fall  •  " + ("Knopf" if G.touch else "Leertaste") + " öffnet den Schirm"
 	elif a.modus == "gleit" and hin_t <= 0: tx = "Gleitflug  •  nach unten schauen sinkt schneller"

@@ -9,19 +9,26 @@ var beute := {}               # Nr -> {p, art, n, node}
 var kisten := {}              # Nr -> {p, node, auf}
 var naechste_beute := 1000
 var t := 0.0; var lebend := 1; var zone := Vector2.ZERO; var zr := 330.0; var ziel_z := Vector2.ZERO; var ziel_r := 330.0; var phase := 0; var pt := 0.0; var von_z := Vector2.ZERO; var von_r := 330.0; var zieht := false
-var baut := false; var bau_t := "w"; var bau_art := "holz"; var geist := MeshInstance3D.new(); var bau_z: Array = []; var bau_ok := ""; var bau_takt := 0.0
+var baut := false; var bau_t := "w"; var bau_art := "holz"; var geist := MeshInstance3D.new(); var bau_z: Array = []; var bau_ok := ""
 var kpos := Vector3.ZERO; var kdist := 2.4; var fov := 66.0; var hub := 0.0; var fertig := false; var tasten := {}; var send_t := 0.0; var bot_t := 0.0; var sek := 0.0; var siege := {}; var runde := 1; var pause := 0.0; var spur_i := 0; var spuren: Array[MeshInstance3D] = []; var blitz := OmniLight3D.new(); var rauch: Array[CPUParticles3D] = []; var ruck := 0.0; var auto_ := false; var feuer := false; var feuer_alt := false; var zuschau: Akteur; var wand_ring: MeshInstance3D; var raum_l := 1.0; var ld_takt := 0
 const PHASEN := [[75.0, 45.0, .58], [50.0, 40.0, .55], [40.0, 35.0, .5], [30.0, 30.0, .45], [25.0, 25.0, .4], [20.0, 25.0, .0]]
 func _init(w: Welt, h: Hud, k: Camera3D, e: Environment, tn: Ton) -> void: welt = w; hud = h; kam = k; env = e; ton = tn
 func _ready() -> void:
-	bau = Bauten.new(); bau.welt = welt; add_child(bau); bau.weg.connect(func(p: Vector3) -> void: staub(p, 1.6); ton.da("bruch", p))
+	bau = Bauten.new(); bau.welt = welt; bau.fest = welt.fest; welt.fest.heil(); add_child(bau); bau.weg.connect(_bruch); for bt: String in ["w", "b", "r", "d"]: for ba: String in Bauten.ARTEN: bau.netz(bt, ba, 0)
 	var m := StandardMaterial3D.new(); m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.albedo_color = Color(.45, .72, 1.0, .30); m.emission_enabled = true; m.emission = Color(.2, .42, .7); m.emission_energy_multiplier = .5; m.cull_mode = BaseMaterial3D.CULL_BACK; m.roughness = .4; geist.material_override = m; geist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; geist.visible = false; add_child(geist)
 	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(1, .86, .55, .55); sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	for i in 14: var s := MeshInstance3D.new(); var bx := BoxMesh.new(); bx.size = Vector3(.012, .012, 1); s.mesh = bx; s.material_override = sm; s.visible = false; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s); spuren.append(s)
 	blitz.light_color = Color(1, .75, .4); blitz.omni_range = 7; blitz.light_energy = 0; blitz.shadow_enabled = false; add_child(blitz)
 	for i in 8:
 		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = 12; c.lifetime = .8; c.explosiveness = 1; c.direction = Vector3.UP; c.spread = 70; c.initial_velocity_min = .8; c.initial_velocity_max = 2.6; c.gravity = Vector3(0, -3.5, 0); c.scale_amount_min = .4; c.scale_amount_max = 1.3; var q := BoxMesh.new(); q.size = Vector3(.05, .05, .05); var qm := StandardMaterial3D.new(); qm.albedo_color = Color(.46, .41, .34); q.material = qm; c.mesh = q; add_child(c); rauch.append(c)
+	for i in 6:
+		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = [14, 22, 30][G.qual]; c.lifetime = 1.3; c.explosiveness = .96; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.direction = Vector3.UP; c.spread = 85; c.initial_velocity_min = .5; c.initial_velocity_max = 3.4; c.gravity = Vector3(0, -11, 0); c.particle_flag_rotate_y = false; c.angular_velocity_max = 420; c.angular_velocity_min = -420; c.angle_max = 180; c.scale_amount_min = .5; c.scale_amount_max = 1.5; c.mesh = BoxMesh.new(); add_child(c); truemmer.append(c)
 	_sturmwand()
+var truemmer: Array[CPUParticles3D] = []; var _ti := 0; var _tt := -1.0
+func _bruch(p: Vector3, art: String, g: Vector3) -> void: # Teil zerbricht: Bretter, Brocken oder Blech fliegen
+	if kam.global_position.distance_to(p) > 120: return
+	if _tt != t: _tt = t; ton.da("bruch", p); staub(p, 1.6)
+	var c := truemmer[_ti]; _ti = (_ti + 1) % truemmer.size(); c.global_position = p; c.emission_box_extents = g * .42; (c.mesh as BoxMesh).size = {holz = Vector3(.10, .62, .04), ziegel = Vector3(.24, .12, .15), metall = Vector3(.34, .42, .02)}[art]; (c.mesh as BoxMesh).material = Mats.hol({holz = "bauholz", ziegel = "ziegelwand", metall = "rostblech"}[art]); c.restart()
 func _sturmwand() -> void:
 	wand_ring = MeshInstance3D.new(); var z := CylinderMesh.new(); z.top_radius = 1; z.bottom_radius = 1; z.height = 1; z.radial_segments = 96; z.rings = 1; z.cap_top = false; z.cap_bottom = false; wand_ring.mesh = z; var sh := Shader.new()
 	sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform sampler2D r : repeat_enable;\nvarying vec3 w;\nvoid vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz; }\nvoid fragment(){ float a = atan(w.x, w.z); float n = texture(r, vec2(UV.x*14., w.y*.012 - TIME*.02)).r*.6 + texture(r, vec2(UV.x*40. + TIME*.02, w.y*.03)).g*.4; float h = 1.-smoothstep(20., 150., w.y); ALBEDO = mix(vec3(.34,.42,.52), vec3(.62,.70,.78), n); ALPHA = (.16+.5*smoothstep(.4,.75,n))*h; }"
@@ -64,7 +71,7 @@ func _zufallsding() -> Array:
 static func botname(i: int) -> String: return NAMEN[i % NAMEN.size()] + (" %d" % (i / NAMEN.size() + 1) if i >= NAMEN.size() else "")
 func _duell_runde() -> void:
 	for k: String in bau.teile.keys(): bau.entfernen(k)
-	var i := 0; var m := Vector3(-150, 0, 60)
+	welt.fest.heil(); var i := 0; var m := Vector3(-150, 0, 60)
 	for id: int in akt: var a: Akteur = akt[id]; var p := m + Vector3(-20 if i == 0 else 20, 0, 0); p.y = welt.hoch(p.x, p.z) + .2; a.global_position = p; a.netz_ziel = p; a.velocity = Vector3.ZERO; _voll(a); a.gier = -PI / 2 if i == 0 else PI / 2; a.neig = 0; a.sch = 100; i += 1
 	zr = 60; zone = Vector2(-150, 60); hud.hinweis("Runde %d" % runde, 2)
 # ---------- Beute
@@ -103,18 +110,23 @@ func netz_tat(von: int, a: Array) -> void:
 			if kisten.has(a[1]) and not kisten[a[1]].auf: var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; for i in 3: _lege(int(a[1]) * 100000 + i + 50, k.p + Vector3(cos(i * 2.1), .06, sin(i * 2.1)) * 1.0, _zufallsding() if i else ["gewehr", 30] if rng.randf() < .5 else ["flinte", 6])
 		"bau":
 			if not bau.setzen(a[1], a[2], a[3], 0, a[4] if a.size() > 4 else von): return
-			if a[1] in ["r", "b"]: _anheben(a[1], a[2])
+			if a[1] != "w": _anheben(a[1], a[2])
 			ton.da("bau", Bauten.lage(a[1], a[2][0], a[2][1], a[2][2], a[2][3]).origin)
 		"tuer": bau.tuer(a[1], a[2])
 		"form":
 			if not bau.teile.has(a[1]): return
 			bau.umbauen(a[1], a[2], a[3] if a.size() > 3 else -1); var tl: Dictionary = bau.teile[a[1]]; ton.da("bau", (tl.node as Node3D).global_position)
 			if tl.typ != "w" and ich: _anheben(tl.typ, [tl.i, tl.j, tl.y, tl.r], a[2])
-		"teilweg": bau.entfernen(a[1])
+		"teilweg":
+			for k: String in a[1]:
+				if welt.fest.lebt(k) and welt.fest.st[k].typ == "b": _beute_faellt(welt.fest.st[k])
+				if edit.size() and edit.k == k: edit_zu()
+				bau.entfernen(k)
+		"teilhp": bau.zeige(a[1], a[2], a[3])
 		"schuss": schuss_zeigen(von if a.size() < 4 else a[3], a[1], a[2])
 		"hieb": if akt.has(von): akt[von].sol.schlag = 1.0
 		"schaden": if Netz.meister(): _schaden(a[1], a[2], von)
-		"teilsch": if Netz.meister(): _teilschaden(a[1], a[2])
+		"teilsch": if Netz.meister(): _teilschaden(a[1], a[2], akt[von].global_position if akt.has(von) else Vector3.ZERO)
 		"heil":
 			if Netz.meister() and akt.has(von) and akt[von].lebt:
 				var x: Akteur = akt[von]
@@ -183,9 +195,18 @@ func _pruefe_ende() -> void:
 func _ende(wer: int) -> void:
 	if fertig: return
 	fertig = true; var sieg := wer == 1 if modus == "br" else wer == Netz.ich(); hud.ende(sieg, lebend, ich.abschuesse)
-func _teilschaden(k: String, s: float) -> void:
+func _teilschaden(k: String, s: float, von := Vector3.ZERO) -> void: # nur Gastgeber
 	if G.a("unbreak") and bau.teile.has(k) and bau.teile[k].von == ich.id: return
-	if bau.treffer(k, s): tat_alle(["teilweg", k]); for q in bau.haltlos(): tat_alle(["teilweg", q])
+	var hp := bau.treffer(k, s); if hp < 0: return
+	if hp > 0: tat_alle(["teilhp", k, hp, von])
+	else: tat_alle(["teilweg", bau.folgen([k])])
+func _beute_faellt(b: Dictionary) -> void: # Ausrüstung auf einem zerstörten Boden fällt eine Etage tiefer
+	for l: Dictionary in [beute, kisten]:
+		for n: int in l:
+			var q: Vector3 = l[n].p; if q.x < b.i * G.T or q.x > (b.i + 1) * G.T or q.z < b.j * G.T or q.z > (b.j + 1) * G.T or q.y < b.y * .64 - .2 or q.y > b.y * .64 + 1.5: continue
+			q.y -= G.H if b.y > 0 else 0.0; l[n].p = q; var tw := create_tween(); tw.tween_property(l[n].node, "position:y", (l[n].node as Node3D).position.y - (G.H if b.y > 0 else 0.0), .7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+var blick_teil := ""; var blick_t := 0.0   # zuletzt getroffenes Teil, für die Anzeige der Haltbarkeit
+func teil_getroffen(k: String) -> void: blick_teil = k; blick_t = 2.6
 # ---------- Waffen
 func waehlen(n: int) -> void: # 0 Hacke, 1/2 Waffen
 	var w := "hacke" if n == 0 else ich.slots[n - 1]; if w == "" or ich.waffe == w: baut = false; return
@@ -217,27 +238,20 @@ func schiessen() -> void:
 		var c: Object = s.collider; var ab := clampf(1.15 - o.distance_to(ziel) / W.weit, .35, 1.0)
 		if c is Akteur:
 			var k: bool = ziel.y - (c as Akteur).global_position.y > (1.52 if not (c as Akteur).ducken else 1.1); summe[c] = summe.get(c, 0.0) + W.sch * (W.kopf if k else 1.0) * ab; if k: summe["k"] = 1
-		elif c.has_meta("teil"): summe[c.get_meta("teil")] = summe.get(c.get_meta("teil"), 0.0) + W.bau
+		else: var tk := Fest.was(s); if tk != "": summe[tk] = summe.get(tk, 0.0) + W.bau
 	ich.sol.pump = 1.0; schuss_zeigen(ich.id, enden[0], w); if W.n > 1: for i in range(1, 5): _spur(ich.muendung(), enden[i])
 	Netz.alle(["schuss", enden[0], w])
 	for k: Variant in summe:
 		if k is Akteur: hud.trefferzeichen(summe.has("k"), summe[k]); ton.hier("treffer", -8); Netz.chef(["schaden", (k as Akteur).id, summe[k]])
-		elif k is String and k != "k": Netz.chef(["teilsch", k, summe[k]])
+		elif k is String and k != "k": teil_getroffen(k); Netz.chef(["teilsch", k, summe[k]])
 func _hieb() -> void:
 	ich.takt = Waffen.W.hacke.takt; ich.sol.schlag = 1.0; Netz.alle(["hieb"]); await get_tree().create_timer(.2).timeout; if not is_inside_tree() or not ich.lebt: return
 	var s := strahl(ich.kopf(), -kam.global_basis.z, Waffen.W.hacke.weit, ich); if s.is_empty(): return
 	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .5)
-	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20)
-	elif c.has_meta("teil"): Netz.chef(["teilsch", c.get_meta("teil"), 50.0])
-	else:
-		var art := "holz"; var n := 14; var baum := false
-		for q: Vector3 in welt.baum_ort.get(Vector2i(floori(p.x / 16), floori(p.z / 16)), []): if Vector2(q.x - p.x, q.z - p.z).length() < .7: baum = true
-		if c.has_meta("fest"): art = {haus = "ziegel", stein = "ziegel", metall = "metall"}[c.get_meta("fest")]
-		elif not baum: n = 9
-		var h := welt.haus_an(ich.global_position); if h == null and c.has_meta("fest") and c.get_meta("fest") == "haus": for g in welt.haeuser: if p.x > g.ort.x - 1 and p.x < g.ort.x + g.nx * G.T + 1 and p.z > g.ort.z - 1 and p.z < g.ort.z + g.nz * G.T + 1: h = g
-		if h and h.typ in ["halle", "schuppen"]: art = "metall"
-		if (c as Node).name == "Boden": return
-		ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
+	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20); return
+	var k := Fest.was(s); var l := bau.leben(k); if k == "" or l.is_empty(): return
+	teil_getroffen(k); Netz.chef(["teilsch", k, 50.0]); if bau.teile.has(k): return # Eigene Bauteile geben nichts zurück
+	var art: String = l[2]; var n: int = 9 + int(minf(9, l[1] / 40.0)); n += 12 if l[0] <= 50 else 0; ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
 func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
 	if not akt.has(id): return
 	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35)
@@ -247,16 +261,37 @@ func _spur(a: Vector3, b: Vector3) -> void:
 var _ri := 0
 func staub(p: Vector3, g: float) -> void: var c := rauch[_ri]; _ri = (_ri + 1) % rauch.size(); c.global_position = p; c.scale_amount_max = 1.2 * maxf(g, .5); c.initial_velocity_max = 2.2 + g; c.restart()
 # ---------- Bauen
+var bau_halt := {}          # gedrückt gehaltene Bauteiltasten
+var bau_puffer := {}        # kurz vorgemerkte Tastendrücke: Teil -> Restzeit
+var bau_folge := {}         # Teil -> Zeit bis zum nächsten Setzen beim Halten
 func bau_an(typ: String) -> void: bau_t = typ; baut = true; ich.heilzeit = 0
-func bauen() -> void:
-	if bau_ok != "" or bau_z.is_empty() or bau_takt > 0: if bau_ok != "" and bau_takt <= 0: hud.hinweis(bau_ok, .8); bau_takt = .3
-	if bau_ok != "" or bau_z.is_empty() or bau_takt > 0: return
-	if modus != "bau":
-		if ich.mat[bau_art] < 10:
-			for q: String in Bauten.ARTEN: if ich.mat[q] >= 10: bau_art = q; break
-		if ich.mat[bau_art] < 10: hud.hinweis("Zu wenig Material", 1); bau_takt = .5; return
-		if not G.a("infMats"): ich.mat[bau_art] -= 10
-	bau_takt = .13; tat_alle(["bau", bau_t, bau_z.duplicate(), bau_art])
+func bau_druck(typ: String) -> void: # Taste gedrückt: sofort setzen, sonst kurz weiter versuchen
+	if ich.heilzeit > 0: ich.heilzeit = 0
+	bau_t = typ; bau_folge[typ] = .10
+	if _setze(typ, false) != "": bau_puffer[typ] = .20
+func _loesung(typ: String) -> Dictionary:
+	var E := ich.global_position + Vector3(0, 1.45, 0); var f := -kam.global_basis.z; f = ich.blick(); var D := (kam.global_position + f * (kdist + 6.0) - E).normalized(); return bau.loese(typ, ich.global_position, ich.gier, ich.neig, D, ich.id, ich.is_on_floor())
+func _setze(typ: String, halten: bool) -> String: # Ziel wird immer frisch für genau dieses Teil bestimmt
+	if not ich.lebt or ich.modus != "boden": return "geht nicht"
+	var l := _loesung(typ); if l.grund != "": return l.grund
+	if halten and l.neben: return "Steht schon"
+	if modus != "bau" and not G.a("infMats"):
+		if ich.mat[bau_art] < 10: for q: String in Bauten.ARTEN: if ich.mat[q] >= 10: bau_art = q; break
+		if ich.mat[bau_art] < 10: return "Zu wenig Material"
+		ich.mat[bau_art] -= 10
+	tat_alle(["bau", typ, l.z, bau_art]); return ""
+func _bau_takt(dt: float) -> void:
+	for typ: String in bau_puffer.keys():
+		var g := _setze(typ, false); bau_puffer[typ] -= dt
+		if g == "": bau_puffer.erase(typ)
+		elif bau_puffer[typ] <= 0:
+			bau_puffer.erase(typ)
+			if g != "Steht schon": hud.hinweis(g, .9)
+	var an := bau_halt.keys()
+	if feuer and baut and not bau_t in an: an.append(bau_t)
+	for typ: String in an:
+		bau_folge[typ] = bau_folge.get(typ, 0.0) - dt
+		if bau_folge[typ] <= 0 and _setze(typ, true) == "": bau_folge[typ] = .04
 func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil steht, landet darauf
 	var p := ich.global_position; var u: float = p.x - z[0] * G.T; var v: float = p.z - z[1] * G.T; if u < 0 or v < 0 or u > G.T or v > G.T: return
 	var f := 0.0; if typ == "r": f = [G.T - v, G.T - u, v, u][z[3]] * G.H / G.T
@@ -264,47 +299,60 @@ func _anheben(typ: String, z: Array, form := 0) -> void: # wer im neuen Bauteil 
 		var i := (1 if u > G.T * .5 else 0) + (2 if v > G.T * .5 else 0); var q := Formen.treppe(form); if not q.has(i): return
 		var e := fposmod(u, G.T * .5) / G.T * 2; var g := fposmod(v, G.T * .5) / G.T * 2; f = (q[i][1] + (0.0 if q[i][0] < 0 else [1 - g, e, g, 1 - e][q[i][0]] * .5)) * G.H
 	if typ == "d": f = Formen.dachhoehe(form, u / G.T, v / G.T) * (G.H if form else G.H * .62)
-	var h: float = z[2] * Bauten.S + f + .08; if p.y < h and p.y > h - 2.0: ich.global_position.y = h; ich.velocity.y = 0
+	var h: float = z[2] * Bauten.S + f + .08; var fuss: float = z[2] * Bauten.S - (.9 if typ != "b" else 1.2)
+	if p.y < h and p.y > fuss: ich.global_position.y = h; ich.velocity.y = maxf(0, ich.velocity.y)
 # ---------- Editieren wie in Fortnite: Teil anvisieren, Felder ziehen, bestätigen
 var edit := {}               # leer oder {k, mask, r, path, an, sel, vorher, letzt}
-var kacheln: Array[MeshInstance3D] = []; var km: Array[StandardMaterial3D] = []; var edit_wahl := false; var edit_zeiger := Vector2(-1, -1); var edit_k := ""; var edit_t := -9.0
-func _teil_strahl(o: Vector3, d: Vector3) -> String: # erst genau, dann mit etwas Spielraum
-	var k := _teil_suche(o, d, 0.0); return k if k != "" else _teil_suche(o, d, .9)
-func _teil_suche(o: Vector3, d: Vector3, sp: float) -> String: # nächstes eigenes Teil, Öffnungen zählen als Teil der Fläche
-	var best := 11.0; var b := ""; var w := PhysicsRayQueryParameters3D.create(o, o + d * 11.0, 1, [ich.get_rid()]); var ohne: Array[RID] = [ich.get_rid()]
-	for i in 6: # nur Fremdes verdeckt
-		w.exclude = ohne; var h := get_world_3d().direct_space_state.intersect_ray(w); if h.is_empty(): break
-		if (h.collider as Object).has_meta("teil"): ohne.append(h.rid); continue
-		best = o.distance_to(h.position) + .15; break
-	for k: String in bau.teile:
-		var t: Dictionary = bau.teile[k]; if not _meins(t): continue
-		var x: float = (t.i + .5) * G.T; var z: float = (t.j + .5) * G.T; if absf(x - o.x) > 14 or absf(z - o.z) > 14: continue
-		var y: float = t.y * Bauten.S; var l := 99.0
-		match t.typ:
-			"w":
-				var n: Node3D = t.node; var lo: Vector3 = n.global_transform.affine_inverse() * o; var ld: Vector3 = n.global_basis.inverse() * d
-				if absf(ld.z) > .001: var s := -lo.z / ld.z; var q := lo + ld * s; if s > 0 and absf(q.x) < G.T * .5 + sp and q.y > -sp and q.y < G.H + sp: l = s
-			"b":
-				if absf(d.y) > .001: var s := (y - o.y) / d.y; var q := o + d * s; if s > 0 and absf(q.x - x) < G.T * .5 + sp and absf(q.z - z) < G.T * .5 + sp: l = s
-			_:
-				var bx := AABB(Vector3(x - G.T * .5, y, z - G.T * .5), Vector3(G.T, G.H, G.T)); var tr := false
-				for i in 40: # Fläche der Treppe oder des Dachs entlang des Blicks suchen
-					var q := o + d * (i * .28); if not bx.has_point(q): continue
-					var h := _flaeche(t, q.x, q.z); if h > -1 and absf(q.y - h) < .3 or tr and h > -1 and (q.y < h): l = i * .28; break
-					tr = true
-		if l < best: best = l; b = k
-	return b
-func _meins(t: Dictionary) -> bool: return modus == "bau" or t.von == ich.id or modus == "br" and int(t.von) > 0
-func _flaeche(t: Dictionary, x: float, z: float) -> float:
-	var u: float = clampf(x / G.T - t.i, 0, 1); var v: float = clampf(z / G.T - t.j, 0, 1); var y: float = t.y * Bauten.S
-	if t.typ == "d": return y + Formen.dachhoehe(t.form, u, v) * (G.H if t.form else G.H * .62)
-	return y + [1 - v, 1 - u, v, u][t.r] * G.H
+var kacheln: Array[MeshInstance3D] = []; var km: Array[StandardMaterial3D] = []; var edit_wahl := false; var edit_zeiger := Vector2(-1, -1); 
+var letzt_k := ""; var letzt_t := -99.0
+func _teil_strahl(o: Vector3, d: Vector3) -> String: # erst genau, dann mit etwas Spielraum rundherum
+	var k := _teil_wahl(o, d); if k != "": return k
+	for w: Vector2 in [Vector2(.04, 0), Vector2(-.04, 0), Vector2(0, .04), Vector2(0, -.04), Vector2(.09, 0), Vector2(-.09, 0), Vector2(0, .09), Vector2(0, -.09)]: k = _teil_wahl(o, (d + kam.global_basis.x * w.x + kam.global_basis.y * w.y).normalized()); if k != "": return k
+	return ""
+func _teil_wahl(o: Vector3, d: Vector3) -> String:
+	# "Fest" ist, was der Blick wirklich trifft. "Loch" sind editierte Teile, durch deren Öffnung man schaut.
+	var L: Array = []; var ende := 10.0; var ohne: Array[RID] = [ich.get_rid()]; var w := PhysicsRayQueryParameters3D.create(o, o + d * ende, 1); var raum := get_world_3d().direct_space_state; var ges := {}
+	for i in 10:
+		w.exclude = ohne; var h := raum.intersect_ray(w); if h.is_empty(): break
+		var k := Fest.was(h); var s: float = o.distance_to(h.position)
+		if not bau.teile.has(k) or not _meins(bau.teile[k]): ende = s; break # Fremdes, Gelände und Häuser verdecken
+		ohne.append(h.rid); ges[k] = 1; L.append({k = k, t = s, fest = true, alt = t - bau.teile[k].edt < 1.1, fuss = false})
+	var c := Vector2i(floori(o.x / G.T), floori(o.z / G.T)); var letzt := letzt_k if t - letzt_t < 4.0 else ""
+	for a in range(-3, 4):
+		for b in range(-3, 4):
+			var ze := c + Vector2i(a, b); if not bau.zelle.has(ze): continue
+			for k: String in bau.zelle[ze]:
+				var u: Dictionary = bau.teile[k]; if ges.has(k) or not _meins(u) or u.typ == "d": continue
+				var y: float = u.y * Bauten.S; var s := -1.0
+				if u.typ == "w":
+					if u.form == 0: continue
+					var n: Node3D = u.node; var lo: Vector3 = n.global_transform.affine_inverse() * o; var ld: Vector3 = n.global_basis.inverse() * d; if absf(ld.z) < .001: continue
+					s = -lo.z / ld.z; var q := lo + ld * s; if absf(q.x) > G.T * .5 or q.y < 0 or q.y > G.H: continue
+				else:
+					if absf(d.y) < .001 or u.typ == "b" and u.form == 0: continue
+					s = (y + (.1 if u.typ == "r" else 0.0) - o.y) / d.y; var q := o + d * s; if q.x < u.i * G.T or q.x > (u.i + 1) * G.T or q.z < u.j * G.T or q.z > (u.j + 1) * G.T: continue
+					if u.typ == "r": if s > 0 and s < ende + .4 and k != letzt and d.y < 0: L.append({k = k, t = s - .4, fest = true, alt = false, fuss = true})
+					if u.typ == "r": continue
+				if s > 0 and s < ende: L.append({k = k, t = s, fest = false, alt = k == letzt, frisch = t - u.edt < 8.0, fuss = false})
+	L.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.t < y.t); var S1 := {}; var own := {}
+	for q: Dictionary in L:
+		if not q.fest: continue
+		if q.alt and own.is_empty(): own = q
+		if q.alt or S1.size(): continue
+		if q.fuss: if L.any(func(z: Dictionary) -> bool: return z.fest and not z.fuss and bau.teile[z.k].typ != "b" and z.t < q.t): continue
+		S1 = q
+	for q: Dictionary in L: if not q.fest and not q.alt and not q.frisch and bau.teile[q.k].typ == "w" and (S1.is_empty() or q.t < S1.t): return q.k # älteres Fenster: es selbst ist gemeint
+	if S1.size(): return S1.k
+	for q: Dictionary in L: if not q.alt and q != own: return q.k
+	for q: Dictionary in L: if q.k != letzt: return q.k
+	return L[0].k if L.size() else ""
+func _meins(t_: Dictionary) -> bool: return modus == "bau" or t_.von == ich.id or modus == "br" and int(t_.von) > 0
 func editieren() -> void: # Edit-Taste: öffnen oder bestätigen
 	if edit.size(): edit_fertig(); return
 	if not ich.lebt or ich.modus != "boden": return
 	var k := _teil_strahl(kam.global_position - kam.global_basis.z * nahe * .9, -kam.global_basis.z)
 	if k == "": hud.hinweis("Kein eigenes Bauteil im Fadenkreuz", 1); return
-	var t: Dictionary = bau.teile[k]; edit = {k = k, mask = int(t.form), r = int(t.r), path = [], an = -1, sel = false, vorher = baut, letzt = Vector2(-1, -1)}; baut = false; ich.zielen = false; feuer = false; edit_wahl = false; ton.hier("laden", -14); (t.node as Node3D).get_child(0).visible = false
+	var t: Dictionary = bau.teile[k]; edit = {k = k, mask = int(t.form), r = int(t.r), path = [], an = -1, sel = false, vorher = baut, letzt = Vector2(-1, -1)}; baut = false; bau_halt.clear(); bau_puffer.clear(); ich.zielen = false; feuer = false; edit_wahl = false; ton.hier("laden", -14); (t.node as Node3D).get_child(0).visible = false
 func edit_zu() -> void:
 	if edit.is_empty(): return
 	if bau.teile.has(edit.k): (bau.teile[edit.k].node as Node3D).get_child(0).visible = true
@@ -319,7 +367,7 @@ func edit_fertig() -> void:
 	var k: String = edit.k; if not bau.teile.has(k): edit_zu(); return
 	var t: Dictionary = bau.teile[k]
 	if Formen.name(t.typ, edit.mask) == "": hud.hinweis("Diese Form gibt es nicht", 1); edit.mask = int(t.form); edit.path = []; edit.sel = false; return
-	var m: int = edit.mask; var r: int = edit.r; edit_zu(); edit_k = k; edit_t = self.t
+	var m: int = edit.mask; var r: int = edit.r; edit_zu(); letzt_k = k; letzt_t = self.t; t.edt = self.t
 	if m != t.form or t.typ == "r" and r != t.r: tat_alle(["form", k, m, r])
 func edit_feld(genau := false) -> int: # Feld unter Fadenkreuz oder Finger
 	var t: Dictionary = bau.teile[edit.k]; var o := kam.global_position; var d := -kam.global_basis.z
@@ -370,7 +418,7 @@ func _edit_zeigen(hover: int) -> void:
 		else: c.global_transform = Transform3D(Basis.IDENTITY, o + Vector3(((i & 1) + .5) * G.T / 2, .12, ((i >> 1) + .5) * G.T / 2)); (c.mesh as BoxMesh).size = Vector3(G.T / 2 - .07, .05 if an and t.typ == "b" else .14, G.T / 2 - .07)
 		if t.typ == "d": an = not an
 		c.material_override = km[2] if i == hover else (km[3] if not gut and not an else (km[1] if an else km[0]))
-	geist.visible = gut and t.typ != "w"
+	geist.visible = gut and t.typ != "w"; var gm: StandardMaterial3D = geist.material_override; gm.albedo_color = Color(.45, .72, 1.0, .24); gm.emission = Color(.2, .42, .7)
 	if geist.visible: geist.mesh = bau.netz(t.typ, t.art, edit.mask)[0]; geist.transform = Bauten.lage(t.typ, t.i, t.j, t.y, edit.r if t.typ == "r" and edit.mask == 0 else 0)
 func rampe_drehen() -> void: # eigene Aktion: Rampe im Fadenkreuz um 90 Grad drehen
 	var k: String = edit.k if edit.size() else _teil_strahl(kam.global_position - kam.global_basis.z * nahe * .9, -kam.global_basis.z); if k == "" or bau.teile[k].typ != "r": return
@@ -390,7 +438,8 @@ func _tueren(dt: float) -> void: # Türen gehen auf, wenn jemand davorsteht
 func _geist() -> void:
 	if edit.size(): return
 	geist.visible = baut and ich.lebt and ich.modus == "boden"; if not geist.visible: return
-	bau_z = bau.ziel(bau_t, ich.global_position, ich.gier, ich.neig); bau_ok = bau.geht(bau_t, bau_z); var n := bau.netz(bau_t, bau_art, 0); geist.mesh = n[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; m.albedo_color = Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else Color(.5, .12, .08)
+	var l := _loesung(bau_t); var schon: bool = l.grund == "Steht schon"; geist.visible = not schon; if schon: return
+	bau_z = l.z; bau_ok = l.grund; geist.mesh = bau.netz(bau_t, bau_art, 0)[0]; geist.transform = Bauten.lage(bau_t, bau_z[0], bau_z[1], bau_z[2], bau_z[3]); geist.scale = Vector3.ONE * 1.003; var m: StandardMaterial3D = geist.material_override; m.albedo_color = Color(.45, .72, 1.0, .30) if bau_ok == "" else Color(.9, .35, .28, .22); m.emission = Color(.2, .42, .7) if bau_ok == "" else Color(.5, .12, .08)
 # ---------- Sturm
 func _neue_zone() -> void:
 	von_z = zone; von_r = zr; var f: float = PHASEN[mini(phase, 5)][2]; ziel_r = zr * f if phase else 190.0; var w := rng.randf() * TAU; var l := rng.randf() * maxf(0, minf(zr - ziel_r, 120)) * .8; ziel_z = zone + Vector2(cos(w), sin(w)) * l; ziel_z = ziel_z.clamp(Vector2(-170, -170), Vector2(170, 170)); pt = PHASEN[mini(phase, 5)][0] + (25.0 if phase == 0 else 0.0); zieht = false
@@ -541,15 +590,15 @@ func _bot_schuss(a: Akteur, o: Akteur, e: float) -> void:
 		var d := (o.global_position + Vector3(0, 1.05, 0) - m).normalized(); d = (d + Vector3(rng.randfn(0, st), rng.randfn(0, st), rng.randfn(0, st))).normalized(); var s := strahl(m, d, minf(W.weit, e + 25), a); ende = s.position if s else m + d * (e + 25)
 		if s and s.collider is Akteur:
 			if s.collider == o: summe += W.sch * (1.6 if W.n > 1 else .62) * clampf(1.1 - e / W.weit, .3, 1)
-		elif s and (s.collider as Object).has_meta("teil"): teil = s.collider.get_meta("teil")
+		elif s: teil = Fest.was(s)
 	tat_alle(["schuss", ende, a.waffe, a.id])
 	if summe > 0: _schaden(o.id, summe, a.id)
-	if teil != "": _teilschaden(teil, W.bau * .7 * W.n)
+	if teil != "": _teilschaden(teil, W.bau * .7 * W.n, a.global_position)
 # ---------- Takt
 func _physics_process(dt: float) -> void:
 	if ich == null: return
 	_adm_takt(dt)
-	t += dt; ich.takt -= dt; bau_takt -= dt; ich.streu = maxf(0, ich.streu - dt * 3.2)
+	t += dt; ich.takt -= dt; ich.streu = maxf(0, ich.streu - dt * 3.2)
 	if ich.lebt:
 		if ich.ladezeit > 0:
 			ich.ladezeit -= dt
@@ -558,9 +607,10 @@ func _physics_process(dt: float) -> void:
 		ich.laufen(dt, welt.hoch(ich.global_position.x, ich.global_position.z)); ich.spr = false; ich.global_position.x = clampf(ich.global_position.x, -258, 258); ich.global_position.z = clampf(ich.global_position.z, -258, 258)
 		if feuer:
 			if edit.size(): pass
-			elif baut: bauen()
+			elif baut: pass
 			elif Waffen.W[ich.waffe].get("auto", false) or not feuer_alt or ich.waffe == "hacke": schiessen()
-		feuer_alt = feuer; _geist(); _edit_takt()
+		feuer_alt = feuer; blick_t -= dt; if edit.is_empty(): _bau_takt(dt)
+		_geist(); _edit_takt()
 	else: geist.visible = false
 	for id: int in akt: var a: Akteur = akt[id]; if not a.lokal and (not a.bot or not Netz.meister()): a.folgen(dt)
 	if Netz.meister() and not fertig:

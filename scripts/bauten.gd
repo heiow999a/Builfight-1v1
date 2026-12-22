@@ -6,123 +6,247 @@ const ARTEN := ["holz", "ziegel", "metall"]
 const LEBEN := {holz = 150.0, ziegel = 300.0, metall = 450.0}
 var teile := {}          # Schlüssel -> {typ, i, j, y, r, art, form, hp, max, node}
 var netze := {}
-var welt: Welt
-signal weg(p: Vector3)
+var kx := {}             # Kante -> {Schlüssel: 1}
+var zelle := {}          # Zelle -> {Schlüssel: 1}
+var welt: Welt; var fest: Fest
+signal weg(p: Vector3, art: String, g: Vector3)
 static func schl(t: String, i: int, j: int, y: int, r: int) -> String: return "%s,%d,%d,%d,%d" % [t, i, j, y, r]
 static func lage(t: String, i: int, j: int, y: int, r: int) -> Transform3D:
 	var o := Vector3((i + .5) * G.T, y * S, (j + .5) * G.T)
 	if t == "w": o = Vector3((i + .5) * G.T, y * S, j * G.T) if r == 0 else Vector3(i * G.T, y * S, (j + .5) * G.T); return Transform3D(Basis(Vector3.UP, 0.0 if r == 0 else PI / 2), o)
 	return Transform3D(Basis(Vector3.UP, r * PI / 2), o)
-func phase(i: int, j: int, p: Vector3) -> int: # Höhenraster der Umgebung übernehmen: Häuser 0, sonst Nachbarteile, sonst Gelände
-	for h in welt.haeuser: if i * G.T > h.ort.x - G.T * 1.6 and i * G.T < h.ort.x + h.nx * G.T + G.T * .6 and j * G.T > h.ort.z - G.T * 1.6 and j * G.T < h.ort.z + h.nz * G.T + G.T * .6: return 0
-	var best := 99.0; var f := -1
-	for k: String in teile:
-		var t: Dictionary = teile[k]
-		if absi(t.i - i) <= 2 and absi(t.j - j) <= 2: var d: float = absf(t.i - i) + absf(t.j - j) + absf(t.y * S - p.y) * .1; if d < best: best = d; f = posmod(t.y, 6)
-	return f if f >= 0 else posmod(roundi(welt.hoch((i + .5) * G.T, (j + .5) * G.T) / S), 6)
-func ziel(t: String, p: Vector3, gier: float, neig: float) -> Array: # [i, j, y, r]
-	var v := Vector3(-sin(gier), 0, -cos(gier)); var i := floori(p.x / G.T); var j := floori(p.z / G.T); var r := 0; var ax := absf(v.x) > absf(v.z); var vor := .35
+static func kanten(t: String, i: int, j: int, y: int, r: int) -> Array[Vector3i]: # Kantenmitten: waagrecht verdoppelte Koordinaten, Höhe in Schritten
+	var x := i * 2; var z := j * 2
 	if t == "w":
-		if ax: r = 1; i += 1 if v.x > 0 else 0
-		else: j += 1 if v.z > 0 else 0
-		if absf((i * G.T - p.x) if ax else (j * G.T - p.z)) < .45:
-			if ax: i += 1 if v.x > 0 else -1
-			else: j += 1 if v.z > 0 else -1
-		vor = 1.0
-	else:
-		var q := p + v * (2.9 if t == "r" else 2.5); 
-		if neig > .75 and t != "r": q = p
-		i = floori(q.x / G.T); j = floori(q.z / G.T); vor = 1.9 if t == "r" else .9
-		if t == "r": r = (3 if v.x > 0 else 1) if ax else (0 if v.z < 0 else 2)
-	var ph := phase(i, j, p); var y := floori((p.y + vor) / S); y -= posmod(y - ph, 6)
-	if t in ["b", "d"] and neig > .45: y += 6
-	if t == "w" and neig > .8: y += 6
-	if t in ["b", "w"] and neig < -1.1 and t == "b" and p.y - y * S > 1.0: pass
-	return [i, j, y, r]
-func geht(t: String, z: Array) -> String: # "" = erlaubt, sonst Grund
-	if teile.has(schl(t, z[0], z[1], z[2], z[3] if t == "w" or t == "r" else 0)): return "Schon belegt"
-	if t != "w":
-		for q in 4: if teile.has(schl(t, z[0], z[1], z[2], q)): return "Schon belegt"
-		if t == "r" and teile.has(schl("d", z[0], z[1], z[2], 0)) or t == "d" and _rampe(z[0], z[1], z[2]): return "Schon belegt"
-	var y0: float = z[2] * S
-	for h in welt.haeuser: # Überlappungsprüfung gegen Häuser
-		var a := h.ort.x; var b := a + h.nx * G.T; var c := h.ort.z; var d := c + h.nz * G.T; var top := h.et * G.H - .1; var x: float = (z[0] + (.5 if t != "w" or z[3] == 0 else 0.0)) * G.T; var w: float = (z[1] + (.5 if t != "w" or z[3] == 1 else 0.0)) * G.T
-		if x > a - .1 and x < b + .1 and w > c - .1 and w < d + .1 and y0 < top + (2.4 if not (h.typ in ["kontor", "flach"]) else 0.0): return "Gebäude im Weg"
-	var bo := welt.hoch((z[0] + .5) * G.T, (z[1] + .5) * G.T)
-	if y0 < bo - 2.6: return "Im Boden"
-	if y0 > bo + 1.0 and not _halt(t, z): return "Kein Halt"
+		if r == 0: return [Vector3i(x + 1, y, z), Vector3i(x + 1, y + 6, z), Vector3i(x, y + 3, z), Vector3i(x + 2, y + 3, z)]
+		return [Vector3i(x, y, z + 1), Vector3i(x, y + 6, z + 1), Vector3i(x, y + 3, z), Vector3i(x, y + 3, z + 2)]
+	var e: Array[Vector3i] = [Vector3i(x + 1, y, z), Vector3i(x + 1, y, z + 2), Vector3i(x, y, z + 1), Vector3i(x + 2, y, z + 1)]
+	if t == "r": e.append([Vector3i(x + 1, y + 6, z), Vector3i(x, y + 6, z + 1), Vector3i(x + 1, y + 6, z + 2), Vector3i(x + 2, y + 6, z + 1)][r])
+	return e
+const HOCH := [Vector2i(0, -1), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 0)] # bergauf je Drehung
+# ---------- Wohin gebaut wird: geordnete Liste möglicher Plätze, der erste gültige gewinnt. Die Vorschau zeigt genau diesen Platz.
+var achse := {}
+func _platz(t: String, i: int, j: int, y: int) -> String: # Rampe oder Dach teilen sich einen Platz
+	if t == "b": var k := schl("b", i, j, y, 0); return k if teile.has(k) else str(fest.raster.get(k, ""))
+	var d := schl("d", i, j, y, 0); if teile.has(d): return d
+	for q in 4: var k := schl("r", i, j, y, q); if teile.has(k): return k
 	return ""
-func _rampe(i: int, j: int, y: int) -> bool:
-	for q in 4: if teile.has(schl("r", i, j, y, q)): return true
-	return false
-func _ecken(t: String, i: int, j: int, y: int, r: int) -> Array[Vector3i]: # Auflagepunkte auf dem Raster
-	var a: Array[Vector3i] = []
+func _wand_an(c: Vector2i, v: Vector2i, y: int) -> bool: # geschlossene Wand zwischen Zelle c und der Zelle in Richtung v
+	var k := schl("w", c.x + (1 if v.x > 0 else 0), c.y + (1 if v.y > 0 else 0), y, 1 if v.x else 0)
+	if teile.has(k): var m: int = teile[k].form; return not ((m & 18) == 18 or (m & 9) == 9 or (m & 36) == 36)
+	return fest.raster.has(k) and not fest.st[fest.raster[k]].tor
+func rampe_unter(p: Vector3) -> Dictionary:
+	var c := Vector2i(floori(p.x / G.T), floori(p.z / G.T)); if not zelle.has(c): return {}
+	for k: String in zelle[c]: var t: Dictionary = teile[k]; if t.typ == "r" and t.form == 0 and absf(p.y - flaeche(t, p.x, p.z)) < .55: return t
+	return {}
+static func flaeche(t: Dictionary, x: float, z: float) -> float:
+	var u: float = clampf(x / G.T - t.i, 0, 1); var v: float = clampf(z / G.T - t.j, 0, 1); var y: float = t.y * S
+	if t.typ == "b": return y
+	if t.typ == "d": return y + Formen.dachhoehe(t.form, u, v) * (G.H if t.form else G.H * .62)
+	if t.form:
+		var i := (1 if u >= .5 else 0) + (2 if v >= .5 else 0); var q := Formen.treppe(t.form); if not q.has(i): return -99.0
+		var e := clampf(u * 2 - (i & 1), 0, 1); var g := clampf(v * 2 - (i >> 1), 0, 1); return y + (q[i][1] + (0.0 if q[i][0] < 0 else [1 - g, e, g, 1 - e][q[i][0]] * .5)) * G.H
+	return y + [1 - v, 1 - u, v, u][t.r] * G.H
+func phase(c: Vector2i, p: Vector3) -> int: # Höhenraster der Umgebung: nächstes Haus- oder Bauteil, sonst -1
+	var best := 1e9; var f := -1
+	for a in range(-2, 3):
+		for b in range(-2, 3):
+			var q := c + Vector2i(a, b); var w := (absi(a) + absi(b)) * 4.0; if w >= best: continue
+			if zelle.has(q): for k: String in zelle[q]: var d: float = w + absf(teile[k].y * S - p.y) * .5; if d < best: best = d; f = posmod(teile[k].y, 6)
+			if fest.zelle.has(q) and w < best: best = w; f = 0
+	return f
+func loese(t: String, p: Vector3, gier: float, neig: float, D := Vector3.ZERO, wer := 0, steht := true) -> Dictionary: # {z, grund, neben}
+	var f := Vector3(-sin(gier), 0, -cos(gier)); var E := p + Vector3(0, 1.45, 0); if D == Vector3.ZERO: D = Basis(Vector3.UP, gier) * Basis(Vector3.RIGHT, neig) * Vector3.FORWARD
+	var th := asin(clampf(D.y, -1, 1)); var auf := rampe_unter(p) if steht else {}; var q: bool = achse.get(wer, false); var ax_ := absf(f.x); var az_ := absf(f.z)
+	if ax_ > az_ * 1.18: q = true # knapp an der Diagonale bleibt die letzte Richtung
+	elif az_ > ax_ * 1.18: q = false
+	if auf.size(): var h: Vector2i = HOCH[auf.r]; if absf(h.x * f.x + h.y * f.z) > .55: q = h.x != 0 # auf der Rampe zählt ihre Richtung
+	achse[wer] = q
+	var a := Vector2i(int(signf(f.x)), 0) if q else Vector2i(0, int(signf(f.z))); if a == Vector2i.ZERO: a = Vector2i(1, 0) if q else Vector2i(0, -1)
+	var C := Vector2i(floori(p.x / G.T), floori(p.z / G.T)); var weit := floori((p.x + f.x * G.T * .54) / G.T) != C.x if q else floori((p.z + f.z * G.T * .54) / G.T) != C.y; var A := C + a if weit else C
+	var ph := posmod(auf.y, 6) if auf.size() else phase(C, p); var boden_ph := false
+	if ph < 0: ph = posmod(roundi(welt.hoch((A.x + .5) * G.T, (A.y + .5) * G.T) / S), 6); boden_ph = true
+	var S0 := ph + 6 * roundi((p.y + .05 - ph * S) / G.H); var K := ph + 6 * (floori((p.y + 1.7 - ph * S) / G.H) + 1); var way := 0
+	if auf.size(): way = a.x * HOCH[auf.r].x + a.y * HOCH[auf.r].y
+	var r := (3 if a.x > 0 else 1) if q else (0 if a.y < 0 else 2); var L: Array = []
+	var dazu := func(c: Vector2i, y: int, hoch_ := false, ersatz := false) -> void: L.append([[c.x, c.y, y, r if t == "r" else 0], hoch_, ersatz])
 	if t == "w":
-		var e := Vector3i(i + (1 if r == 0 else 0), y, j + (0 if r == 0 else 1)); a = [Vector3i(i, y, j), e, Vector3i(i, y + 6, j), Vector3i(e.x, y + 6, e.z)]
+		var rand := func(c: Vector2i, y: int, ersatz := false) -> void: L.append([[c.x + (1 if a.x > 0 else 0), c.y + (1 if a.y > 0 else 0), y, 1 if q else 0], false, ersatz])
+		if way > 0:
+			if _platz("r", (C + a).x, (C + a).y, auf.y + 6) != "": rand.call(C + a, auf.y + 6)
+			rand.call(C, auf.y + 6); rand.call(C, auf.y)
+		else:
+			if th > .6: rand.call(C, S0 + 6)
+			rand.call(C, S0); rand.call(C, S0 + 6); rand.call(C, S0 + 12)
+			if not steht: rand.call(C, S0 - 6, true)
 	else:
-		for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
-			var hoch_ := 0
-			if t == "r": hoch_ = 6 if (r == 0 and q.y == 0) or (r == 2 and q.y == 1) or (r == 3 and q.x == 1) or (r == 1 and q.x == 0) else 0
-			a.append(Vector3i(i + q.x, y + hoch_, j + q.y))
-	return a
-func _halt(t: String, z: Array) -> bool:
-	var e := _ecken(t, z[0], z[1], z[2], z[3]); var h := haus_halt(e)
-	if h: return true
-	for k: String in teile:
-		var u: Dictionary = teile[k]
-		if absi(u.i - z[0]) > 1 or absi(u.j - z[1]) > 1 or absi(u.y - z[2]) > 6: continue
-		var n := 0
-		for p in _ecken(u.typ, u.i, u.j, u.y, u.r): if p in e: n += 1
-		if n >= 2: return true
+		var oben := func() -> void:
+			for k: int in [K, K + 6]:
+				var s := (k * S - E.y) / maxf(D.y, .05); var o := floori((E.x + D.x * s) / G.T) != C.x if q else floori((E.z + D.z * s) / G.T) != C.y
+				if o: dazu.call(C + a, k, true); dazu.call(C, k, true)
+				else: dazu.call(C, k, true); dazu.call(C + a, k, true)
+		var flach := func() -> void:
+			if way > 0: dazu.call(C + a, auf.y + 6); dazu.call(C + a * 2, auf.y + (12 if t == "r" else 6)); return
+			if auf.size() and way < 0: dazu.call(C + a, auf.y); dazu.call(C + a, auf.y - 6); return
+			if auf.size(): dazu.call(C + a, S0); dazu.call(C, auf.y + 6, t != "r"); dazu.call(C + a, auf.y); return
+			var zu := _wand_an(C, a, S0); if weit and zu: dazu.call(C, S0) # Wand direkt davor: in die eigene Zelle bauen
+			var pl := _platz("r", A.x, A.y, S0); var ist_r := pl != "" and teile.has(pl) and teile[pl].typ == "r" and not zu
+			if t == "r":
+				dazu.call(A, S0)
+				if ist_r: dazu.call(A + HOCH[teile[pl].r], S0 + 6)
+			elif ist_r and A != C: dazu.call(A, S0 + 6); dazu.call(A + HOCH[teile[pl].r], S0 + 6)
+			else:
+				dazu.call(A, S0); dazu.call(C + a if A == C else A + a, S0)
+			if not steht: dazu.call(A, S0 - 6, false, true); dazu.call(A, S0 + 6, false, true)
+		if t == "r":
+			if th > 1.0: oben.call()
+			flach.call()
+		elif th > .42: oben.call(); flach.call()
+		elif th < -1.0: dazu.call(C, auf.y if auf.size() else S0); flach.call()
+		else: flach.call()
+	if not boden_ph: # kein Anschluss an die Umgebung: auf das Gelände setzen
+		var c := C if t == "w" else A; var y := roundi(welt.hoch((c.x + .5) * G.T, (c.y + .5) * G.T) / S)
+		if absf(y * S - p.y) < 2.0:
+			if t == "w": L.append([[c.x + (1 if a.x > 0 else 0), c.y + (1 if a.y > 0 else 0), y, 1 if q else 0], false, true])
+			else: dazu.call(c, y, false, true)
+	var schon := false; var grund := "Kein Anschluss"
+	for l: Array in L:
+		var z: Array = l[0]; var g := geht(t, z)
+		if g == "Steht schon": schon = true; continue
+		if l[2] and schon: continue
+		if g == "" and t != "w":
+			var d := Vector2i(z[0], z[1]) - C; var cc := C; var v := Vector2i(signi(d.x), signi(d.y))
+			for i in maxi(absi(d.x), absi(d.y)):
+				var y: int = z[2]
+				if l[1]: var b: float = ((cc.x + (1 if v.x > 0 else 0)) * G.T - E.x) / (D.x if absf(D.x) > 1e-5 else 1e-5) if v.x else ((cc.y + (1 if v.y > 0 else 0)) * G.T - E.z) / (D.z if absf(D.z) > 1e-5 else 1e-5); y = mini(y, ph + 6 * floori((E.y + D.y * b - ph * S) / G.H)) if b > 0 else y
+				if _wand_an(cc, v, y): g = "Wand im Weg"
+				cc += v
+			if g == "" and t == "b": var h: float = z[2] * S - p.y; if h > 1.15 and h < 1.95 and p.x + .3 > z[0] * G.T and p.x - .3 < (z[0] + 1) * G.T and p.z + .3 > z[1] * G.T and p.z - .3 < (z[1] + 1) * G.T: g = "Du stehst im Weg"
+		if g == "": return {z = z, grund = "", neben = schon}
+		grund = g
+	return {z = L[0][0], grund = "Steht schon" if schon else grund, neben = schon}
+func ziel(t: String, p: Vector3, gier: float, neig: float) -> Array: return loese(t, p, gier, neig, Vector3.ZERO, 99).z
+func geht(t: String, z: Array) -> String: # "" = erlaubt, sonst Grund
+	var i: int = z[0]; var j: int = z[1]; var y: int = z[2]
+	if t == "w":
+		var k := schl("w", i, j, y, z[3])
+		if teile.has(k) or fest.raster.has(k): return "Steht schon"
+	else:
+		var k := _platz(t, i, j, y)
+		if k != "": return "Steht schon" if not teile.has(k) or teile[k].typ == t else "Platz ist belegt"
+	var x := (i + (.5 if t != "w" or z[3] == 0 else 0.0)) * G.T; var w := (j + (.5 if t != "w" or z[3] == 1 else 0.0)) * G.T; if absf(x) > 262 or absf(w) > 262: return "Außerhalb"
+	var ab := y * S + (.3 if t == "b" else (1.7 if t == "d" else 3.1)); if ab < welt.hoch(x, w): return "Im Boden"
+	for h in welt.haeuser: # nur echte Hindernisse im Haus: Treppenhaus und Dachstuhl
+		if x < h.ort.x - .1 or x > h.ort.x + h.nx * G.T + .1 or w < h.ort.z - .1 or w > h.ort.z + h.nz * G.T + .1: continue
+		if h.hat_treppe and y >= 0 and y < 6 and t in ["r", "d"] and fest.lebt("H%d:T" % h.nr) and h.loch.grow(-.1).intersects(Rect2(i * G.T - h.ort.x, j * G.T - h.ort.z, G.T, G.T)): return "Treppe im Weg"
+		if y == h.et * 6 and t != "b":
+			for si in 2: for q in 8: if fest.lebt("H%d:D%d%d" % [h.nr, si, q]): return "Dach im Weg"
+	if _nachbar(t, i, j, y, z[3], {}): return ""
+	return "" if _stuetze(t, i, j, y, z[3], {}) != "" else "Kein Anschluss"
+func _nachbar(t: String, i: int, j: int, y: int, r: int, ohne: Dictionary) -> bool:
+	for e in kanten(t, i, j, y, r):
+		if kx.has(e): for k: String in kx[e]: if not ohne.has(k): return true
+		if fest.kx.has(e): for k: String in fest.kx[e]: if not ohne.has(k): return true
 	return false
-func haus_halt(e: Array[Vector3i]) -> bool:
-	var n := 0
-	for p in e:
-		var w := Vector3(p.x * G.T, p.y * S, p.z * G.T)
-		for h in welt.haeuser: if w.x > h.ort.x - .1 and w.x < h.ort.x + h.nx * G.T + .1 and w.z > h.ort.z - .1 and w.z < h.ort.z + h.nz * G.T + .1 and w.y < h.et * G.H + .1 and w.y > -.1: n += 1; break
-	return n >= 2
+func _stuetze(t: String, i: int, j: int, y: int, r: int, ohne: Dictionary) -> String: # "!" = Boden, sonst Name des tragenden Hausteils
+	var pk: Array[Vector3] = []; for e in kanten(t, i, j, y, r): if e.y == y: pk.append(Vector3(e.x * G.T * .5, y * S, e.z * G.T * .5))
+	if t != "w": pk.append(Vector3((i + .5) * G.T, y * S, (j + .5) * G.T))
+	for p in pk: if welt.hoch(p.x, p.z) >= p.y - .45: return "!"
+	var raum := get_world_3d().direct_space_state
+	for p in pk:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, .4, 0), p - Vector3(0, .45, 0), 1); var aus: Array[RID] = []
+		for n in 3:
+			q.exclude = aus; var h := raum.intersect_ray(q); if h.is_empty(): break
+			var k := Fest.was(h); if teile.has(k) or (h.collider as Object).has_meta("teil"): aus.append(h.rid); continue
+			if k != "" and fest.lebt(k) and not ohne.has(k): return k if fest.st[k].typ != "O" else "!"
+			break
+	return ""
 func setzen(t: String, z: Array, art: String, form := 0, von := 1) -> bool:
 	var r: int = z[3] if t in ["w", "r"] else 0; var k := schl(t, z[0], z[1], z[2], r)
 	if teile.has(k): return false
-	var b := StaticBody3D.new(); b.transform = lage(t, z[0], z[1], z[2], r); b.collision_layer = 1 | 4; b.set_meta("teil", k); add_child(b); teile[k] = {typ = t, i = int(z[0]), j = int(z[1]), y = int(z[2]), r = r, art = art, form = form, hp = LEBEN[art], max = LEBEN[art], node = b, von = von, auf = false}; _aussehen(k); return true
+	if t != "w" and _platz(t, z[0], z[1], z[2]) != "": return false
+	var b := StaticBody3D.new(); b.transform = lage(t, z[0], z[1], z[2], r); b.collision_layer = 1 | 4; b.set_meta("teil", k); add_child(b); teile[k] = {typ = t, i = int(z[0]), j = int(z[1]), y = int(z[2]), r = r, art = art, form = form, hp = LEBEN[art], max = LEBEN[art], node = b, von = von, auf = false, stufe = 0, edt = -99.0}; _ein(k); _aussehen(k)
+	var m := b.get_child(0) as Node3D; m.scale = Vector3(1, .82, 1); var tw := m.create_tween(); tw.tween_property(m, "scale", Vector3.ONE, .09).set_ease(Tween.EASE_OUT); return true
+func _ein(k: String) -> void:
+	var t: Dictionary = teile[k]; var z := Vector2i(t.i, t.j); if not zelle.has(z): zelle[z] = {}
+	zelle[z][k] = 1
+	for e in kanten(t.typ, t.i, t.j, t.y, t.r): if not kx.has(e): kx[e] = {}
+	for e in kanten(t.typ, t.i, t.j, t.y, t.r): kx[e][k] = 1
+func _aus(k: String) -> void:
+	var t: Dictionary = teile[k]; (zelle[Vector2i(t.i, t.j)] as Dictionary).erase(k)
+	for e in kanten(t.typ, t.i, t.j, t.y, t.r): (kx[e] as Dictionary).erase(k); if kx[e].is_empty(): kx.erase(e)
 func _aussehen(k: String) -> void:
 	var t: Dictionary = teile[k]; var b: StaticBody3D = t.node
 	for c in b.get_children(): c.free()
 	if t.typ == "r": b.transform = lage("r", t.i, t.j, t.y, t.r if t.form == 0 else 0)
-	var n := netz(t.typ, t.art, t.form, t.auf); var m := MeshInstance3D.new(); m.mesh = n[0]; b.add_child(m); var c := CollisionShape3D.new(); c.shape = n[1]; b.add_child(c)
+	var n := netz(t.typ, t.art, t.form, t.auf, t.stufe); var m := MeshInstance3D.new(); m.mesh = n[0]; m.material_overlay = Fest.riss(1.0 - t.hp / t.max); b.add_child(m); var c := CollisionShape3D.new(); c.shape = n[1]; b.add_child(c)
 func umbauen(k: String, form: int, r := -1) -> void:
 	if not teile.has(k): return
-	teile[k].form = form; teile[k].auf = false
+	_aus(k); teile[k].form = form; teile[k].auf = false
 	if r >= 0 and teile[k].typ == "r": teile[k].r = r
-	_aussehen(k)
+	_ein(k); _aussehen(k)
 func tuer(k: String, auf: bool) -> void:
 	if teile.has(k) and teile[k].auf != auf: teile[k].auf = auf; _aussehen(k)
-func treffer(k: String, sch: float) -> bool: # wahr, wenn zerstört
-	if not teile.has(k): return false
-	teile[k].hp -= sch
-	return teile[k].hp <= 0
-func entfernen(k: String) -> void:
+func leben(k: String) -> Array: # [Rest, voll, Material] oder leer
+	if teile.has(k): return [teile[k].hp, teile[k].max, teile[k].art]
+	if fest.lebt(k): return [fest.st[k].hp, fest.st[k].max, fest.st[k].art]
+	return []
+func treffer(k: String, sch: float) -> float: # Restleben; -1 = kein zerstörbares Teil
+	var l := leben(k); if l.is_empty() or fest.st.has(k) and fest.st[k].stark: return -1.0
+	return maxf(0.0, l[0] - sch)
+func zeige(k: String, hp: float, von: Vector3) -> void: # Treffer sichtbar machen: Risse, fehlende Bretter, kurzes Nachgeben
+	if fest.lebt(k): fest.zeige(k, hp, von); return
 	if not teile.has(k): return
-	var n: Node3D = teile[k].node; weg.emit(n.global_position + Vector3(0, 1.5, 0)); n.queue_free(); teile.erase(k)
-func haltlos() -> Array[String]: # was nach einem Treffer keinen Weg zum Boden mehr hat
-	var ok := {}; var offen: Array[String] = []; var pk := {}
-	for k: String in teile:
-		var t: Dictionary = teile[k]; var e := _ecken(t.typ, t.i, t.j, t.y, t.r)
-		for p in e: if not pk.has(p): pk[p] = []
-		for p in e: pk[p].append(k)
-		if t.y * S <= welt.hoch((t.i + .5) * G.T, (t.j + .5) * G.T) + 1.0 or haus_halt(e): ok[k] = true; offen.append(k)
-	while offen.size():
-		var t: Dictionary = teile[offen.pop_back()]; var z := {}
-		for p in _ecken(t.typ, t.i, t.j, t.y, t.r): for n: String in pk[p]: if not ok.has(n): z[n] = int(z.get(n, 0)) + 1
-		for n: String in z: if z[n] >= 2: ok[n] = true; offen.append(n)
-	var a: Array[String] = []
-	for k: String in teile: if not ok.has(k): a.append(k)
-	return a
+	var t: Dictionary = teile[k]; t.hp = hp; var f: float = 1.0 - hp / t.max; var st := 2 if f > .6 else (1 if f > .25 else 0)
+	if st != t.stufe: t.stufe = st; _aussehen(k)
+	var m := (t.node as Node3D).get_child(0) as MeshInstance3D; m.material_overlay = Fest.riss(f); var d := ((t.node as Node3D).global_position - von) * Vector3(1, 0, 1); if t.typ == "w": var n: Vector3 = (t.node as Node3D).global_basis.z; d = n * signf(d.dot(n))
+	Fest.wackeln(m, (t.node as Node3D).global_basis.inverse() * (d.normalized() if d.length() > .01 else Vector3.DOWN))
+func entfernen(k: String) -> void:
+	if fest.lebt(k):
+		var s: Dictionary = fest.st[k]; weg.emit(s.p, s.art, (s.gr as Vector3).clamp(Vector3.ONE * .4, Vector3.ONE * 5)); fest.brich(k); return
+	if not teile.has(k): return
+	var t: Dictionary = teile[k]; var n: Node3D = t.node; weg.emit(n.global_position + Vector3(0, 1.9 if t.typ != "b" else 0.0, 0), t.art, n.global_basis.abs() * Vector3(4.6, 3.4 if t.typ != "b" else .2, .3 if t.typ == "w" else 4.6)); _aus(k); n.collision_layer = 0; n.queue_free(); teile.erase(k)
+func _nachbarn(k: String) -> Dictionary:
+	var a := {}; var l: Array = []
+	if teile.has(k): var t: Dictionary = teile[k]; l = kanten(t.typ, t.i, t.j, t.y, t.r)
+	elif fest.st.has(k): l = fest.st[k].kanten
+	for e: Vector3i in l:
+		if kx.has(e): a.merge(kx[e])
+		if fest.kx.has(e): a.merge(fest.kx[e])
+	a.erase(k); return a
+func folgen(erste: Array) -> Array: # was mitfällt, wenn die ersten Teile weg sind: alles ohne Weg zum Boden
+	var tot := {}; var start := {}; var sicher := {}
+	for k: String in erste:
+		tot[k] = 1; start.merge(_nachbarn(k))
+		if fest.st.has(k): # Bauteile, die lose auf der Karte aufliegen, mitprüfen
+			var c := Vector2i(floori(fest.st[k].p.x / G.T), floori(fest.st[k].p.z / G.T))
+			for a in range(-2, 3): for b in range(-2, 3): if zelle.has(c + Vector2i(a, b)): start.merge(zelle[c + Vector2i(a, b)])
+	for s: String in start:
+		if tot.has(s) or sicher.has(s): continue
+		var offen: Array[String] = [s]; var ges := {s: 1}; var ok := false
+		while offen.size() and not ok:
+			var k: String = offen.pop_back()
+			if sicher.has(k): ok = true; break
+			if teile.has(k):
+				var t: Dictionary = teile[k]; var u := _stuetze(t.typ, t.i, t.j, t.y, t.r, tot)
+				if u == "!": ok = true; break
+				if u != "" and not ges.has(u): ges[u] = 1; offen.append(u)
+			elif fest.st[k].bod: ok = true; break
+			for n: String in _nachbarn(k): if not tot.has(n) and not ges.has(n): ges[n] = 1; offen.append(n)
+		if ok: sicher.merge(ges)
+		else: tot.merge(ges)
+	var l := tot.keys(); var i := 0
+	while i < l.size(): # Möbel und Kisten fallen mit ihrem Boden
+		if fest.st.has(l[i]): for o in fest.darauf(l[i]): if not tot.has(o): tot[o] = 1; l.append(o)
+		i += 1
+	return l
+var _st := 0; var _rs := RandomNumberGenerator.new()
+func fehlt() -> bool: return _rs.randf() < [0.0, .16, .38][_st]
 # --- Netze: Bretter mit Lücken, Rahmen, Streben. Je Form einmal erzeugt.
-func netz(t: String, art: String, form: int, auf := false) -> Array:
-	var k := "%s%s%d%s" % [t, art, form, auf]
+func netz(t: String, art: String, form: int, auf := false, stufe := 0) -> Array:
+	var k := "%s%s%d%s%d" % [t, art, form, auf, stufe]
 	if netze.has(k): return netze[k]
-	var b := Bauer.new(); var r := RandomNumberGenerator.new(); r.seed = hash("%s%s" % [t, art]); b.ton = Color(.5, r.randf(), .5); var T := G.T; var hz := art == "holz"; var rah := "bauholz" if hz else ("beton" if art == "ziegel" else "metall")
+	_st = stufe; _rs.seed = hash(t + art) + form; var b := Bauer.new(); var r := RandomNumberGenerator.new(); r.seed = hash("%s%s" % [t, art]); b.ton = Color(.5, r.randf(), .5); var T := G.T; var hz := art == "holz"; var rah := "bauholz" if hz else ("beton" if art == "ziegel" else "metall")
 	match t:
 		"w": _wand(b, r, art, rah, form, auf)
 		"b":
@@ -143,18 +267,28 @@ func netz(t: String, art: String, form: int, auf := false) -> Array:
 func _platte(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float) -> void:
 	if art == "holz":
 		var x := -l * .5 + .01
-		while x < l * .5 - .04: var w := minf(r.randf_range(.18, .28), l * .5 - x); b.box("bauholz", c + Vector3(x + w * .5, .02, r.randfn(0, .012)), Vector3(w - .02, .045, l - .02), Basis.IDENTITY, 2, 0, false, Color.WHITE * r.randf_range(.72, 1.0)); x += w
-	else: b.box("ziegelwand" if art == "ziegel" else "rostblech", c, Vector3(l - .01, .1, l - .01), Basis.IDENTITY, 2)
+		while x < l * .5 - .04: var w := minf(r.randf_range(.18, .28), l * .5 - x); var z := r.randfn(0, .012); var hell := Color.WHITE * r.randf_range(.72, 1.0)
+			if fehlt(): var kurz := l * _rs.randf_range(.15, .4); b.box("bauholz", c + Vector3(x + w * .5, .01, -l * .5 + kurz * .5), Vector3(w - .02, .045, kurz), Basis(Vector3.RIGHT, .05), 2, 0, false, hell)
+			else: b.box("bauholz", c + Vector3(x + w * .5, .02, z), Vector3(w - .02, .045, l - .02), Basis.IDENTITY, 2, 0, false, hell)
+			x += w
+	else: _brocken(b, "ziegelwand" if art == "ziegel" else "rostblech", c, Vector3(l - .01, .1, l - .01), Basis.IDENTITY)
 	for q: float in [-l * .5 + .08, 0.0, l * .5 - .08]: b.box(rah, c + Vector3(0, -.08, q), Vector3(l - .01, .14, .12), Basis.IDENTITY, 0)
 	b.kbox(c + Vector3(0, -.05, 0), Vector3(l, .2, l))
+func _brocken(b: Bauer, ma: String, c: Vector3, g: Vector3, bs: Basis) -> void: # Platte; beschädigt in Stücken mit Löchern
+	if _st == 0: b.box(ma, c, g, bs, 2); return
+	var n := 6 if g.x > 3 else 3; var q := Vector3(g.x / n, g.y, g.z / n)
+	for i in n: for j in n: if not fehlt(): b.box(ma, c + bs * Vector3((i + .5) * q.x - g.x * .5, 0, (j + .5) * q.z - g.z * .5), q, bs, 2)
 func _lauf(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float, d: int, hoehe: float, y0: float, boden: bool) -> void: # Treppenlauf, steigt in Richtung d
 	var D := Basis(Vector3.UP, -d * PI / 2); var P := func(x: float, y: float, z: float) -> Vector3: return Vector3(c.x, y0 + y, c.z) + D * Vector3(x, 0, z)
 	var A: Vector3 = P.call(0, .02, l * .5); var E: Vector3 = P.call(0, hoehe + .02, -l * .5); var bs := D * Basis(Vector3.RIGHT, atan2(hoehe, l)); var ln := (E - A).length(); var qx := D * Vector3.RIGHT; var rd := l * .5 - .1
 	for s: float in [-1.0, 1.0]: b.balken(rah, A + qx * s * rd + Vector3(0, -.12, 0), E + qx * s * rd + Vector3(0, -.12, 0), .12, .2)
 	if art == "holz":
 		var u := .12
-		while u < ln - .05: b.box("bauholz", A.lerp(E, u / ln) + qx * r.randfn(0, .015), Vector3(l - r.randf_range(.02, .12), .05, .23), bs * Basis(Vector3.UP, r.randfn(0, .008)), 0, 0, false, Color.WHITE * r.randf_range(.74, 1.0)); u += .315
-	else: b.box("ziegelwand" if art == "ziegel" else "rostblech", (A + E) * .5, Vector3(l - .02, .1, ln), bs, 2)
+		while u < ln - .05:
+			var m := A.lerp(E, u / ln) + qx * r.randfn(0, .015); var g := Vector3(l - r.randf_range(.02, .12), .05, .23); var dr := bs * Basis(Vector3.UP, r.randfn(0, .008)); var hell := Color.WHITE * r.randf_range(.74, 1.0); u += .315
+			if fehlt(): var k := g.x * _rs.randf_range(.15, .4); b.box("bauholz", m + qx * (k - g.x) * .5, Vector3(k, .05, .23), dr, 0, 0, false, hell)
+			else: b.box("bauholz", m, g, dr, 0, 0, false, hell)
+	else: _brocken(b, "ziegelwand" if art == "ziegel" else "rostblech", (A + E) * .5, Vector3(l - .02, .1, ln), bs)
 	var un := -y0
 	for s: float in [-1.0, 1.0]:
 		b.box(rah, P.call(s * rd, (hoehe - .3 + un) * .5, -l * .5 + .1), Vector3(.13, hoehe - .3 - un, .13), D)
@@ -172,7 +306,7 @@ func _dach(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: i
 		for e: Array in [[A, B], [B, C], [C, A]]: b.balken(rah, (e[0] as Vector3) + Vector3(0, .02, 0), (e[1] as Vector3) + Vector3(0, .02, 0), .13)
 		if art == "holz":
 			var hor: Array = [A, B, C]; hor.sort_custom(func(x: Vector3, y: Vector3) -> bool: return x.y < y.y); var U: Vector3 = hor[0]; var V: Vector3 = hor[1]; var S2: Vector3 = hor[2]
-			for z in 6: var g := (z + .5) / 6.0; b.balken("bauholz", U.lerp(S2, g) + n * .035, V.lerp(S2, g) + n * .035, .24, .03, Color.WHITE * r.randf_range(.74, 1.0))
+			for z in 6: var g := (z + .5) / 6.0; if not fehlt(): b.balken("bauholz", U.lerp(S2, g) + n * .035, V.lerp(S2, g) + n * .035, .24, .03, Color.WHITE * r.randf_range(.74, 1.0))
 func _wand(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: int, auf: bool) -> void:
 	var U := G.T / 3.0; var Q := G.H / 3.0; var L := -G.T * .5; var hz := art == "holz"; var ma := "ziegelwand" if art == "ziegel" else "rostblech"; var d := .2 if art == "ziegel" else .08; var rt := .17 if hz else .24
 	var tr: Array = Formen.CUT.get(form, []); var ecke := {}; for t: Array in tr: ecke[t[0]] = t
@@ -184,7 +318,11 @@ func _wand(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: i
 				if voll.call(c, z):
 					var e := z
 					while e < 3 and voll.call(c, e): e += 1
-					if hz: var u0 := z * Q + (j1 if z else .0); var u1 := e * Q - j2; b.box("bauholz", Vector3(x, (u0 + u1) * .5, ab), Vector3(br - r.randf_range(.012, .035), u1 - u0, .038), Basis(Vector3.BACK, dreh), 1, 0, false, hell)
+					if hz:
+						var u0 := z * Q + (j1 if z else .0); var u1 := e * Q - j2; var bb := br - r.randf_range(.012, .035)
+						if fehlt(): # gebrochen: unten und oben bleibt ein Rest stehen
+							var k1 := (u1 - u0) * _rs.randf_range(.1, .42); var k2 := (u1 - u0) * _rs.randf_range(.04, .26); b.box("bauholz", Vector3(x, u0 + k1 * .5, ab + .01), Vector3(bb, k1, .038), Basis(Vector3.BACK, dreh + _rs.randfn(0, .05)), 1, 0, false, hell); b.box("bauholz", Vector3(x, u1 - k2 * .5, ab), Vector3(bb, k2, .038), Basis(Vector3.BACK, dreh - .04), 1, 0, false, hell)
+						else: b.box("bauholz", Vector3(x, (u0 + u1) * .5, ab), Vector3(bb, u1 - u0, .038), Basis(Vector3.BACK, dreh), 1, 0, false, hell)
 					z = e
 				elif ecke.has(z * 3 + c):
 					var t: Array = ecke[z * 3 + c]; var s := 1 - (p + .5) / 7.0 if t[1] else (p + .5) / 7.0; var l := (1 - s) * Q; var u0: float = (z + 1) * Q - l if t[2] else z * Q
@@ -198,7 +336,15 @@ func _wand(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, form: i
 			var e := c
 			while e < 3 and voll.call(e, z): e += 1
 			var g := Vector2((e - c) * U, Q); var m := Vector3(L + (c + e) * .5 * U, (z + .5) * Q, 0); b.kbox(m, Vector3(g.x, g.y, .18))
-			if not hz: for s: float in [-1.0, 1.0]: b.face(ma, m + Vector3(-g.x * .5, -g.y * .5, s * d * .5), Vector3(g.x, 0, 0), Vector3(0, g.y, 0), Vector3(0, 0, s), Vector2(m.x, -m.y))
+			if not hz and _st: # beschädigt: einzelne Brocken fehlen
+				var nx_ := (e - c) * 4
+				for i in nx_:
+					for j in 4:
+						if fehlt(): continue
+						var tg := Vector2(g.x / nx_, Q / 4); var tm := m + Vector3((i + .5) * tg.x - g.x * .5, (j + .5) * tg.y - Q * .5, 0)
+						for s: float in [-1.0, 1.0]: b.face(ma, tm + Vector3(-tg.x * .5, -tg.y * .5, s * d * .5), Vector3(tg.x, 0, 0), Vector3(0, tg.y, 0), Vector3(0, 0, s), Vector2(tm.x - tg.x * .5 - (m.x - g.x * .5) + m.x, -m.y - (tm.y - m.y + Q * .5 - tg.y * .5)))
+						for s: float in [-1.0, 1.0]: b.face(ma, tm + Vector3(s * tg.x * .5, -tg.y * .5, -d * .5), Vector3(0, 0, d), Vector3(0, tg.y, 0), Vector3(s, 0, 0)); b.face(ma, tm + Vector3(-tg.x * .5, s * tg.y * .5, -d * .5), Vector3(tg.x, 0, 0), Vector3(0, 0, d), Vector3(0, s, 0))
+			elif not hz: for s: float in [-1.0, 1.0]: b.face(ma, m + Vector3(-g.x * .5, -g.y * .5, s * d * .5), Vector3(g.x, 0, 0), Vector3(0, g.y, 0), Vector3(0, 0, s), Vector2(m.x, -m.y))
 			c = e
 		for q in 3: # Rahmenhölzer an allen Kanten zwischen fest und offen
 			if not voll.call(q, z): continue

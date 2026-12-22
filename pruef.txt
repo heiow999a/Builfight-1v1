@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=300; ARGS="--test=edit --qual=0 --touch=1"
+KOPFLOS=1; ZEIT=400; ARGS="--test=bau --qual=0 --touch=1"

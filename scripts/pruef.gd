@@ -15,6 +15,7 @@ func _lauf(was: String) -> void:
 	if was == "bilder": await bilder()
 	elif was == "spiel": await spielen()
 	elif was == "edit": await editieren()
+	elif was == "bau": await bau_pruefen()
 	elif was == "steuer": await steuern(); return
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")
@@ -48,6 +49,14 @@ func bilder() -> void:
 		m.spiel.set_process(false); m.kam.global_position = Vector3(8, m.welt.hoch(8, 38) + 1.45, 39.2); m.kam.look_at(Vector3(8, m.welt.hoch(8, 34) + 1.1, 34)); m.kam.fov = 50; m.hud.visible = false
 		for i in 5: for z in 3: q[i]._hist = 0; q[i]._takt = 0; q[i].schritt(.0001)
 		await warte(2); await bild("zug"); m.hud.visible = true; m.spiel.set_process(true)
+	if w.call("bruch"): # Schadensstufen, offenes Haus, Lücke am Treppenauge, Bauen im Haus
+		leer(s); hin(Vector3(-150, 0, 62), 0, .02); var c := Vector2i(-30, 11); await phys(3); var ii := 0
+		for q: Array in [["holz", 1.0], ["holz", .5], ["holz", .2], ["ziegel", .5], ["ziegel", .2], ["metall", .2]]: var z := [c.x - 2 + ii % 3 * 1 + (ii / 3) * 0, c.y - 1, (ii / 3) * 6, 0]; s.bau.setzen("w", z, q[0]); var k: String = s.bau.teile.keys()[-1]; if q[1] < 1: s.bau.zeige(k, s.bau.teile[k].max * q[1], s.ich.global_position); ii += 1
+		s.ich.global_position.x = (c.x - .5) * G.T; s.ich.global_position.z = 66; await warte(16); gras(); await warte(4); s.teil_getroffen(s.bau.teile.keys()[2]); await warte(2); await bild("stufen"); leer(s)
+		var hs: Haus = m.welt.haeuser[2]; hin(hs.ort + Vector3(6, 0, hs.nz * G.T + 9), 0, .1); await warte(6); gras()
+		var n2 := "H2:"; for q: Array in [[0, 0, 1.0], [1, 6, 1.0], [2, 6, .6], [0, 6, .25]]: s._teilschaden(n2 + Bauten.schl("w", hs.gi + q[0], hs.gj + hs.nz, q[1], 0), 300 * q[2])
+		s._teilschaden("H2:D11", 999); await warte(50); await bild("hausloch"); m.welt.fest.heil(); s.ich.global_position = hs.ort + Vector3(hs.loch.position.x + .62, .2, hs.loch.position.y + 5.0); s.ich.gier = 0; s.ich.neig = .45; s.ich.velocity = Vector3.ZERO; await warte(14); await bild("treppenhaus")
+		s.ich.global_position = hs.ort + Vector3(7.5, .2, 8.6); s.ich.gier = .1; s.ich.neig = -.1; await phys(4); s.bau_an("r"); s.bau_druck("r"); s.bau_druck("d"); await warte(20); await bild("imhaus"); s.baut = false; leer(s)
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
 	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")
@@ -98,6 +107,79 @@ func editieren() -> void: # alle Formen bauen, Wege über Felder ziehen, Türen,
 	print("CODE falsch frei=", G.adm.unl); for c: String in ["0", "0", "0", "1"]: m.adm._ziffer(c)
 	print("CODE 0001 frei=", G.adm.unl); m.adm.auf(); for i in 6: m.adm._reiter(i); await warte(2)
 	m.adm.zu()
+func leer(s: Spiel) -> void: for k: String in s.bau.teile.keys(): s.bau.entfernen(k)
+func lose(s: Spiel) -> int: # Bauteile ohne Weg zum Boden
+	var n := 0
+	for k: String in s.bau.teile:
+		var ges := {k: 1}; var offen := [k]; var ok := false
+		while offen.size():
+			var q: String = offen.pop_back()
+			if s.bau.teile.has(q): var t: Dictionary = s.bau.teile[q]; if s.bau._stuetze(t.typ, t.i, t.j, t.y, t.r, {}) != "": ok = true; break
+			if s.welt.fest.lebt(q): ok = true; break
+			for z: String in s.bau._nachbarn(q): if not ges.has(z): ges[z] = 1; offen.append(z)
+		if not ok: n += 1
+	return n
+func bau_pruefen() -> void:
+	m.beginnen("bau", 5); var s: Spiel = m.spiel; var a := s.ich; G.args["auto"] = "1"; var f: Fest = m.welt.fest; print("STUECKE ", f.st.size(), " Hausteile ", f.raster.size())
+	# 1 Wand und sofort danach Treppe: gleiche Zelle, Blickrichtung
+	var gut := 0; var ges := 0
+	for g: float in [0.0, .4, .7, PI / 2, 2.0, PI, -PI / 2, -2.6]:
+		leer(s); hin(Vector3(-150, 0, 60), g); s.bau.achse.clear(); await phys(3); s.bau_an("w"); s.bau_druck("w"); s.bau_druck("r"); ges += 1; var w: Dictionary = {}; var r: Dictionary = {}
+		for t: Dictionary in s.bau.teile.values(): if t.typ == "w": w = t
+		for t: Dictionary in s.bau.teile.values(): if t.typ == "r": r = t
+		if w.is_empty() or r.is_empty(): print("  FEHLT ", g, " ", s.bau.teile.keys()); continue
+		var h: Vector2i = Bauten.HOCH[r.r]; var v := Vector2(-sin(g), -cos(g)); var vorn: float = h.x * v.x + h.y * v.y; var gleich: bool = r.i == floori(a.global_position.x / G.T) and r.j == floori(a.global_position.z / G.T)
+		if vorn > .69 and gleich: gut += 1
+		else: print("  FALSCH gier=", g, " ", s.bau.teile.keys(), " vorn=", vorn)
+	print("WAND+TREPPE richtig=", gut, " von ", ges)
+	# 2 alles im selben Augenblick
+	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(3); for t: String in ["w", "b", "d"]: s.bau_druck(t)
+	print("GLEICHZEITIG teile=", s.bau.teile.size(), " (soll 3) ", s.bau.teile.keys())
+	# Kasten: vier Wände drehen
+	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(2); var t0 := s.t
+	for i in 4: a.gier = i * PI / 2; await phys(1); s.bau_druck("w")
+	await phys(1); s.bau_druck("r"); print("KASTEN teile=", s.bau.teile.size(), " (soll 5) in %.2f s" % (s.t - t0))
+	# 3 Rampen, Böden und Wände halten und losrennen, in vier Richtungen auch am Hang
+	for q: Array in [[Vector3(-150, 0, 60), 0.0], [Vector3(-60, 0, -90), 1.2], [Vector3(60, 0, 120), 2.6], [Vector3(-200, 0, 0), -1.7]]:
+		leer(s); hin(q[0], q[1]); await phys(4); s.baut = true; s.bau_t = "r"; s.bau_halt = {"r": 1, "w": 1, "b": 1}; var y0 := a.global_position.y; var steht := 0; var alt := a.global_position; a.sprint = true
+		for i in 240:
+			a.wunsch = Vector2(0, -1); await phys(1)
+			if i > 10 and Vector2(a.global_position.x - alt.x, a.global_position.z - alt.z).length() < .03: steht += 1
+			alt = a.global_position
+		s.bau_halt.clear(); a.wunsch = Vector2.ZERO; print("RENNEN teile=", s.bau.teile.size(), " Höhe=+%.1f hängen=%d/240 lose=%d" % [a.global_position.y - y0, steht, lose(s)])
+	# 4 Zufallsplätze: nichts schwebt, Fuß der Rampe nahe am Boden
+	leer(s); var rn := RandomNumberGenerator.new(); rn.seed = 3; var schl := 0; var ma := 0.0; var na := 0; var rueck := 0
+	for i in 160:
+		leer(s); hin(Vector3(rn.randf_range(-220, 220), 0, rn.randf_range(-220, 220)), rn.randf() * TAU, rn.randf_range(-.6, .6)); await phys(2); var vor := s.bau.teile.size()
+		for t: String in ["r", "w", "b", "d"]:
+			s.bau_druck(t)
+		if s.bau.teile.size() == vor: schl += 1
+		na += lose(s)
+		for t: Dictionary in s.bau.teile.values(): if t.typ == "r": ma = maxf(ma, t.y * .64 - a.global_position.y); var h: Vector2i = Bauten.HOCH[t.r]; if h.x * -sin(a.gier) + h.y * -cos(a.gier) < .55: rueck += 1
+	print("ZUFALL ohne Bau=", schl, " schwebend=", na, " falsche Richtung=", rueck, " größte Stufe=%.2f" % ma); s.bau_puffer.clear()
+	# 5 Pyramide aufmachen, dann Wand editieren
+	leer(s); hin(Vector3(-150, 0, 60), 0); await phys(3); var c := Vector2i(floori(-150 / G.T), floori(60 / G.T)); s.bau.setzen("d", [c.x, c.y - 1, 0, 0], "holz"); s.bau.setzen("w", [c.x, c.y - 1, 0, 0], "holz"); s.bau.umbauen(s.bau.teile.keys()[0], 3); s.bau.teile[s.bau.teile.keys()[0]].edt = s.t; s.letzt_k = s.bau.teile.keys()[0]; s.letzt_t = s.t; a.neig = .35; await phys(3); await warte(8); s.editieren(); print("EDIT nach Pyramide wählt ", s.edit.get("k", "nichts"), " (soll w)"); s.edit_zu(); a.neig = 0
+	# 6 Bauen im Haus
+	leer(s); var hn := 0; var hr := 0; var hw := 0; var hd := 0
+	for h: Haus in m.welt.haeuser:
+		for i in h.nx:
+			for j in h.nz: hn += 1; hr += int(s.bau.geht("r", [h.gi + i, h.gj + j, 0, 0]) == ""); hd += int(s.bau.geht("d", [h.gi + i, h.gj + j, 0, 0]) == ""); hw += int(s.bau.geht("w", [h.gi + i, h.gj + j, 0, 0]) == "")
+	print("IM HAUS Zellen=", hn, " Treppe erlaubt=", hr, " Dach=", hd, " Wand=", hw)
+	# 7 Zerstörung: Wand mit der Hacke, Nachbarn bleiben
+	var hs: Haus = m.welt.haeuser[0]; var k := "H0:" + Bauten.schl("w", hs.gi, hs.gj, 0, 0); var li := []; var u0 := Time.get_ticks_usec(); s._teilschaden(k, 50); var u1 := Time.get_ticks_usec(); li.append(f.st[k].hp); while f.lebt(k): s._teilschaden(k, 50); li.append(f.st[k].hp)
+	print("HAUSWAND ", li, " erster Treffer %.1f ms, zerstört nur=%d" % [(u1 - u0) / 1000.0, f.kaputt.size()]); await phys(2)
+	var st := s.strahl(hs.ort + Vector3(2.5, 1.2, -3), Vector3(0, 0, 1), 4.5, a, 1); print("  Loch frei=", st.is_empty() or st.position.z > hs.ort.z + .5); u0 = Time.get_ticks_usec()
+	for q: String in f.st.keys(): if q.begins_with("H0:") and f.st[q].bod and f.lebt(q): s._teilschaden(q, 99999)
+	var rest := 0; for q: String in f.st: if q.begins_with("H0:") and f.lebt(q): rest += 1
+	print("HAUS komplett: übrig=", rest, " (soll 0) in %.0f ms" % ((Time.get_ticks_usec() - u0) / 1000.0)); await phys(3); var art := {}
+	for q: String in f.st: if not art.has(q[0]): art[q[0]] = q
+	for q: String in art: if q != "H": s._teilschaden(art[q], 99999); print("  ", art[q], " zerstört=", not f.lebt(art[q]))
+	var stark := 0; for q: String in f.st: stark += int(f.st[q].stark)
+	print("GROSSE STEINE unzerstörbar=", stark); f.heil(); await phys(2); st = s.strahl(hs.ort + Vector3(2.5, .6, -3), Vector3(0, 0, 1), 4.5, a, 1); rest = 0; for q: String in f.st: rest += int(f.st[q].weg); print("GEHEILT weg=", rest, " Wand steht=", st.size() > 0 and absf(st.position.z - hs.ort.z) < .4, " raster=", f.raster.size())
+	# 8 eigene Wand: Stufen
+	s.bau.setzen("w", [c.x, c.y, 0, 0], "holz"); k = s.bau.teile.keys()[-1]; li = []; while s.bau.teile.has(k): li.append([s.bau.teile[k].hp, s.bau.teile[k].stufe]); s._teilschaden(k, 50)
+	print("EIGENE WAND ", li); u0 = Time.get_ticks_usec(); for i in 200: s._loesung("r"); s._loesung("w")
+	print("ZIELSUCHE %.3f ms" % ((Time.get_ticks_usec() - u0) / 400000.0))
 func phys(n: int) -> void: for i in n: await m.get_tree().physics_frame
 func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Controller-Ereignisse
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0)
@@ -118,14 +200,14 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 		if s.bau.geht("r", z) == "" and s.bau.setzen("r", z, "holz"): n += 1; s._anheben("r", z)
 		for k in 95: s.ich.wunsch = Vector2(0, -1); G.args["auto"] = "1"; await m.get_tree().physics_frame
 	print("RAMPEN gebaut=", n, " Höhe gewonnen=%.2f" % (s.ich.global_position.y - y0)); s.ich.wunsch = Vector2.ZERO
-	var erste: String = s.bau.teile.keys()[0]; s._teilschaden(erste, 999); print("EINSTURZ übrig=", s.bau.teile.size(), " (soll 0)")
+	var erste: String = s.bau.teile.keys()[0]; s._teilschaden(erste, 9999); print("EINSTURZ übrig=", s.bau.teile.size(), " (soll 0)")
 	var frei := 0; var zu := 0
 	for h: Haus in m.welt.haeuser:
 		for i in h.nx:
 			for j in h.nz:
 				if s.bau.geht("b", [roundi(h.ort.x / G.T) + i, roundi(h.ort.z / G.T) + j, 0, 0]) == "": frei += 1
 				else: zu += 1
-	print("UEBERLAPPUNG im Haus erlaubt=", frei, " (soll 0) abgelehnt=", zu)
+	print("Böden auf Hausböden erlaubt=", frei, " (soll 0) abgelehnt=", zu)
 	# Haustüren und Treppen begehen
 	var ok := 0; var ges := 0
 	for h: Haus in m.welt.haeuser:

@@ -10,7 +10,7 @@ var karte: Image
 var beute: Array = []        # [Ort, Haus?]
 var kisten: Array = []
 var baum_ort := {}           # Zelle -> Array[Vector3] (zum Abbauen und für Bots)
-var koll: StaticBody3D; var koll2: StaticBody3D
+var fest := Fest.new()
 var gras_ref: Node3D
 var _gras := {}; var _gras_n: Array = []
 var _rq := {}                # Requisiten: Name -> {Kachel -> [[Transform, Licht]]}
@@ -25,7 +25,6 @@ const HS := [ # [Typ, Zelle x, Zelle z, Drehung (0 Eingang Nord, 2 Süd, 3 West,
 	["dorfhaus", -31, 15, 1], ["lager", -25, 16, 3], ["schuppen", -30, 21, 0], ["kate", -31, 24, 1], ["halle", -25, 23, 3], ["backstein", 34, 26, 0], ["kate", 29, 30, 1], ["schuppen", 38, 31, 0], ["blechhaus", 34, 32, 0], ["dorfhaus", -36, -30, 2], ["kate", -31, -26, 3], ["schuppen", -37, -25, 0]]
 func _ready() -> void:
 	nk.seed = 7; nk.frequency = .006; nk.fractal_octaves = 4
-func _exit_tree() -> void: if koll2: PhysicsServer3D.body_clear_shapes(koll2.get_rid())
 func hoch(x: float, z: float) -> float:
 	var a := (x + GR * .5) / ZE; var b := (z + GR * .5) / ZE; var i := clampi(floori(a), 0, N - 2); var j := clampi(floori(b), 0, N - 2); var u := clampf(a - i, 0, 1); var v := clampf(b - j, 0, 1); var k := j * N + i
 	var p := hoehe[k]; var q := hoehe[k + 1]; var r := hoehe[k + N]; var s := hoehe[k + N + 1]
@@ -95,22 +94,23 @@ func gelaende_netz() -> void:
 			var p := func(a: int, b: int) -> Vector3: return Vector3(a * ZE - GR * .5, hoehe[b * N + a], b * ZE - GR * .5)
 			var A: Vector3 = p.call(i, j); var B: Vector3 = p.call(i + 1, j); var C: Vector3 = p.call(i, j + 1); var DD: Vector3 = p.call(i + 1, j + 1); f.append_array(PackedVector3Array([A, B, C, B, DD, C]))
 	var bo := StaticBody3D.new(); bo.name = "Boden"; var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.set_faces(f); cs.shape = sh; bo.add_child(cs); add_child(bo)
-func req(n: String, tr: Transform3D, l := 1.0) -> void:
+func req(n: String, tr: Transform3D, l := 1.0, stk := "") -> void: # stk: gehört zu diesem Stück (Sandsackwall, Lkw)
 	if not _rq.has(n): _rq[n] = {}
 	var k := Vector2i(floori(tr.origin.x / 48.0), floori(tr.origin.z / 48.0))
 	if not _rq[n].has(k): _rq[n][k] = []
-	_rq[n][k].append([tr, l])
+	_rq[n][k].append([tr, l, stk])
 func stell(n: String, x: float, z: float, w := 0.0, dy := 0.0, k := 1.0, l := 1.0) -> void: if not bei_haus(x, z, .2): req(n, Transform3D(Basis(Vector3.UP, w) * k, Vector3(x, hoch(x, z) + dy, z)), l)
 func bauen(fortschritt: Callable) -> void:
-	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); koll = StaticBody3D.new(); add_child(koll); koll2 = StaticBody3D.new(); add_child(koll2); var i := 0
+	await fortschritt.call(.05, "Gelände"); gelaende(); gelaende_netz(); add_child(fest); var i := 0
 	for h: Array in HS:
 		if i % 4 == 0: await fortschritt.call(.1 + .45 * i / HS.size(), "Häuser")
 		var hs := Haus.new(h[0], h[1], h[2], h[3], 100 + i * 7); haeuser.append(hs); var sicht: float = [32.0, 48.0, 75.0][G.qual]
-		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = hs.b.netz(1) if t == 0 else (hs.b.netz(2) if t == 1 else hs.fern.netz()); add_child(mi); mi.visibility_range_end = [0.0, sicht + 8, 0.0][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var bk := hs.b.koerper(); bk.set_meta("fest", "haus"); add_child(bk)
+		hs.b.marke(""); hs.fern.marke(""); var nz := [[hs.b.netz(1), hs.b.liste(1), hs.b], [hs.b.netz(2), hs.b.liste(2), hs.b], [hs.fern.netz(), hs.fern.liste(), hs.fern, true]]
+		for t in 3: var mi := MeshInstance3D.new(); mi.mesh = nz[t][0]; add_child(mi); mi.visibility_range_end = [0.0, sicht + 8, 0.0][t]; mi.visibility_range_begin = sicht + 8 if t == 2 else 0.0; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if t == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fest.haus(hs, nz)
 		for r: Array in hs.requ: req(r[0], r[1], r[2])
 		for q: Vector3 in hs.beute: beute.append(q)
-		hs.b.s.clear(); i += 1
+		hs.b.s.clear(); hs.b.kol.clear(); hs.b.seg.clear(); hs.fern = null; i += 1
 	await fortschritt.call(.6, "Straßen und Requisiten"); _strassenrand(); _bauwerke()
 	await fortschritt.call(.72, "Wald"); _wald()
 	await fortschritt.call(.88, "Requisiten"); _requisiten_netze(); _kraut_vorbereiten(); await fortschritt.call(.95, "Licht")
@@ -133,7 +133,7 @@ func _strassenrand() -> void:
 	for li: Array in [[[-118, 9], [-86, 5], [-56, 5.5], [-22, 9.5], [14, 9], [46, 9.5], [78, 5], [104, -18], [126, -56], [138.6, -90], [138.9, -126], [138.9, -164], [139, -204]], [[14, 9], [14, -28], [12.5, -62], [-12, -108]], [[138.9, -126], [176, -118], [214, -111]]]:
 		var vor: Array = []
 		for p: Array in li:
-			var g := Vector3(p[0], hoch(p[0], p[1]), p[1]); var k := li.find(p); var nn: Array = li[mini(k + 1, li.size() - 1)] if k < li.size() - 1 else li[k - 1]; var d := Vector3(nn[0] - p[0], 0, nn[1] - p[1]).normalized(); var q := d.cross(Vector3.UP); b.rohr("altholz", g + Vector3(0, -.5, 0), g + Vector3(0, 8.2, 0), .15, .10, 7, true); b.balken("altholz", g + Vector3(0, 7.5, 0) - q * 1.1, g + Vector3(0, 7.5, 0) + q * 1.1, .1, .12); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) + q * .8, .03); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) - q * .8, .03); var at: Array = []
+			b.marke("M%d_%d" % [p[0] * 10, p[1] * 10]); var g := Vector3(p[0], hoch(p[0], p[1]), p[1]); var k := li.find(p); var nn: Array = li[mini(k + 1, li.size() - 1)] if k < li.size() - 1 else li[k - 1]; var d := Vector3(nn[0] - p[0], 0, nn[1] - p[1]).normalized(); var q := d.cross(Vector3.UP); b.rohr("altholz", g + Vector3(0, -.5, 0), g + Vector3(0, 8.2, 0), .15, .10, 7, true); b.balken("altholz", g + Vector3(0, 7.5, 0) - q * 1.1, g + Vector3(0, 7.5, 0) + q * 1.1, .1, .12); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) + q * .8, .03); b.balken("metall", g + Vector3(0, 6.7, 0), g + Vector3(0, 7.45, 0) - q * .8, .03); var at: Array = []
 			for s: float in [-.95, .3, .95]: var i := g + Vector3(0, 7.56, 0) + q * s; b.rohr("beton", i, i + Vector3(0, .16, 0), .04, .03, 6, true); at.append(i + Vector3(0, .17, 0))
 			if k % 2 == 1: b.balken("metall", g + Vector3(0, 6.2, 0), g + Vector3(0, 6.6, 0) - q * 1.5, .05); b.box("metall", g + Vector3(0, 6.55, 0) - q * 1.7, Vector3(.28, .1, .5)); b.box("metall", g + Vector3(0, 4.6, 0) + d * .24, Vector3(.4, .6, .3))
 			for s in vor.size():
@@ -141,24 +141,27 @@ func _strassenrand() -> void:
 				for e in range(1, 9): var f := e / 8.0; var P := A.lerp(B, f) - Vector3(0, sin(f * PI) * .9, 0); b.balken("draht", L, P, .022); L = P
 			vor = at; b.kbox(g + Vector3(0, 3, 0), Vector3(.28, 7, .28))
 	_setzen(b)
+var _nw := 0
 func _sandwall(x: float, z: float, w: float, r: RandomNumberGenerator) -> void:
 	var d := Vector3(cos(w), 0, -sin(w))
+	_nw += 1; var sk := "S%d" % _nw; var s := BoxShape3D.new(); s.size = Vector3(3.9, .75, .36); fest.objekt(sk, Vector3(x, hoch(x, z) + .3, z), "ziegel", 250.0, s, Transform3D(Basis(Vector3.UP, w), Vector3(x, hoch(x, z) + .36, z)))
 	for y in 5:
-		for k in 7 - y % 2 - (1 if y > 3 else 0): var p := Vector3(x, 0, z) + d * ((k + (y % 2) * .5) * .56 - 1.8 + r.randfn(0, .02)); req("sack", Transform3D(Basis(Vector3.UP, w + r.randfn(0, .07)), Vector3(p.x, hoch(p.x, p.z) + .06 + y * .128, p.z)), .6 + y * .1)
-	var c := CollisionShape3D.new(); var s := BoxShape3D.new(); s.size = Vector3(3.9, .75, .36); c.shape = s; c.transform = Transform3D(Basis(Vector3.UP, w), Vector3(x, hoch(x, z) + .36, z)); koll.add_child(c)
-func _setzen(b: Bauer) -> void:
-	var m := MeshInstance3D.new(); m.mesh = b.netz(); add_child(m)
-	if b.kol.size() > 0: var k := b.koerper(); k.set_meta("fest", "stein"); add_child(k)
+		for k in 7 - y % 2 - (1 if y > 3 else 0): var p := Vector3(x, 0, z) + d * ((k + (y % 2) * .5) * .56 - 1.8 + r.randfn(0, .02)); req("sack", Transform3D(Basis(Vector3.UP, w + r.randfn(0, .07)), Vector3(p.x, hoch(p.x, p.z) + .06 + y * .128, p.z)), .6 + y * .1, sk)
+func _setzen(b: Bauer) -> void: # Mauern, Zäune, Masten: jedes Feld einzeln zerstörbar
+	b.marke(""); var m := MeshInstance3D.new(); m.mesh = b.netz(); add_child(m); var d := {}
+	for k: String in b.seg: d[k] = {typ = "O", art = {M = "holz", Z = "metall", W = "metall"}.get(k[0], "ziegel"), hp = {M = 300.0, Z = 120.0, W = 1200.0}.get(k[0], 200.0)}
+	fest.bauer(b, [[m.mesh, b.liste(), b]], d); b.s.clear()
 func _mauer(b: Bauer, x0: float, z0: float, x1: float, z1: float, h: float) -> void: # Hofmauer aus Betonplatten zwischen Pfosten
 	var A := Vector3(x0, 0, z0); var B := Vector3(x1, 0, z1); var l := A.distance_to(B); var n := maxi(1, roundi(l / 2.56)); var w := atan2(B.x - A.x, B.z - A.z); var bs := Basis(Vector3.UP, w)
-	for i in n + 1: var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .1, 0), Vector3(.24, h + .3, .24), bs, 1, 0, true, Color(.86, .85, .8)); b.box("beton", p + Vector3(0, h + .08, 0), Vector3(.3, .07, .3), bs)
-	for i in n: var p := A.lerp(B, (i + .5) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .15, 0), Vector3(.12, h + .1, l / n - .2), bs, 2, 0, true, Color(.95, .94, .9)); b.box("beton", p + Vector3(0, h - .08, 0), Vector3(.2, .08, l / n - .2), bs, 2)
+	_nw += 1; var nr := _nw
+	for i in n + 1: b.marke("P%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .1, 0), Vector3(.24, h + .3, .24), bs, 1, 0, true, Color(.86, .85, .8)); b.box("beton", p + Vector3(0, h + .08, 0), Vector3(.3, .07, .3), bs)
+	for i in n: b.marke("P%d_%d" % [nr, i]); var p := A.lerp(B, (i + .5) / n); p.y = hoch(p.x, p.z); b.box("beton", p + Vector3(0, h * .5 - .15, 0), Vector3(.12, h + .1, l / n - .2), bs, 2, 0, true, Color(.95, .94, .9)); b.box("beton", p + Vector3(0, h - .08, 0), Vector3(.2, .08, l / n - .2), bs, 2)
 func _zaun(b: Bauer, x0: float, z0: float, x1: float, z1: float) -> void:
 	var A := Vector3(x0, 0, z0); var B := Vector3(x1, 0, z1); var l := A.distance_to(B); var n := maxi(1, roundi(l / 2.8)); var d := (B - A) / l; var qn := d.cross(Vector3.UP); var bs := Basis(Vector3.UP, atan2(d.x, d.z))
+	_nw += 1; var nr := _nw
 	for i in n + 1:
-		var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.rohr("rostblech", p + Vector3(0, -.3, 0), p + Vector3(0, 2.15, 0), .04, .04, 6, true); b.balken("rostblech", p + Vector3(0, 2.12, 0), p + Vector3(0, 2.5, 0) + qn * .28, .04)
-		if i < n: var q := A.lerp(B, float(i + 1) / n); q.y = hoch(q.x, q.z); b.face("zaun", p + Vector3(0, .04, 0), q - p, Vector3(0, 2.0, 0), qn, Vector2(0, 0), 1, 1, Color(1, 1, 1)); b.balken("rostblech", p + Vector3(0, 2.06, 0), q + Vector3(0, 2.06, 0), .035); b.balken("rostblech", p + Vector3(0, .1, 0), q + Vector3(0, .1, 0), .02); for s: float in [.33, .66, 1.0]: b.balken("draht", p + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, q + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, .014)
-	b.kbox((A + B) * .5 + Vector3(0, hoch((x0 + x1) * .5, (z0 + z1) * .5) + 1.05, 0), Vector3(.1, 2.1, l), bs)
+		b.marke("Z%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.rohr("rostblech", p + Vector3(0, -.3, 0), p + Vector3(0, 2.15, 0), .04, .04, 6, true); b.balken("rostblech", p + Vector3(0, 2.12, 0), p + Vector3(0, 2.5, 0) + qn * .28, .04)
+		if i < n: var q := A.lerp(B, float(i + 1) / n); q.y = hoch(q.x, q.z); b.kbox((p + q) * .5 + Vector3(0, 1.05, 0), Vector3(.1, 2.1, l / n), bs); b.face("zaun", p + Vector3(0, .04, 0), q - p, Vector3(0, 2.0, 0), qn, Vector2(0, 0), 1, 1, Color(1, 1, 1)); b.balken("rostblech", p + Vector3(0, 2.06, 0), q + Vector3(0, 2.06, 0), .035); b.balken("rostblech", p + Vector3(0, .1, 0), q + Vector3(0, .1, 0), .02); for s: float in [.33, .66, 1.0]: b.balken("draht", p + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, q + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, .014)
 func _bauwerke() -> void:
 	var b := Bauer.new(); b.ton = Color(1, 1, 1)
 	for z: Array in [[100, -44, 100, -98], [100, -98, 80, -98], [80, -98, 80, -192], [80, -192, 128, -192], [139, -192, 200, -192], [200, -192, 200, -118], [200, -106, 200, -72], [200, -72, 140, -72], [100, -44, 112, -40], [131, -60, 140, -72]]: _zaun(b, z[0], z[1], z[2], z[3])
@@ -166,7 +169,7 @@ func _bauwerke() -> void:
 	_wasserturm(b, Vector3(-58, 0, -36)); _wasserturm(b, Vector3(178, 0, -160)); _setzen(b)
 	for a: Array in [[141.5, -136.5, PI], [-150.0, 112.0, .4], [30.0, -12.0, 1.7], [125.0, -170.0, 0.1]]: _laster(Vector3(a[0], hoch(a[0], a[1]), a[1]), a[2])
 func _wasserturm(b: Bauer, p: Vector3) -> void:
-	p.y = hoch(p.x, p.z); var y := 11.0
+	b.marke("W%d" % int(p.x)); p.y = hoch(p.x, p.z); var y := 11.0
 	for k in 4:
 		var w := TAU * k / 4 + PI / 4; var A := p + Vector3(cos(w) * 2.7, -.4, sin(w) * 2.7); var B := p + Vector3(cos(w) * 1.9, y, sin(w) * 1.9); b.rohr("rostblech", A, B, .13, .11, 8); b.box("beton", A + Vector3(0, .4, 0), Vector3(.8, .7, .8), Basis.IDENTITY, 1, 0, true); b.kbox((A + B) * .5, Vector3(.4, y, .4)); var w2 := TAU * (k + 1) / 4 + PI / 4
 		for e in 3: var f := e / 3.0 + .03; var g := (e + 1) / 3.0; var C := p + Vector3(cos(w2) * 2.7, -.4, sin(w2) * 2.7); var E := p + Vector3(cos(w2) * 1.9, y, sin(w2) * 1.9); b.balken("rostblech", A.lerp(B, f), C.lerp(E, g), .05); b.balken("rostblech", C.lerp(E, f), A.lerp(B, g), .05); b.balken("rostblech", A.lerp(B, g), C.lerp(E, g), .08)
@@ -184,25 +187,26 @@ func _laster(p: Vector3, w: float) -> void: # Lkw, Front nach -z
 	for k in 7: q.call("dunkel", -.39 + k * .13, 1.3, -3.41, .05, .5, .03)
 	q.call("altholz", 0.0, 1.22, 1.6, 2.3, .1, 4.4); q.call("altholz", 0.0, 1.62, 3.78, 2.24, .62, .06); q.call("altholz", 0.0, 1.62, -.56, 2.24, .62, .06); q.call("metall", .85, .82, -.3, .4, .4, .9)
 	b.kbox(Vector3(0, 1.1, .1), Vector3(2.3, 1.6, 7.2)); b.kbox(Vector3(0, 2.1, -1.4), Vector3(2, 1.2, 1.3))
-	var m := MeshInstance3D.new(); m.mesh = b.netz(); m.position = p; m.rotation.y = w; add_child(m); var k2 := b.koerper(); k2.position = p; k2.rotation.y = w; k2.set_meta("fest", "metall"); add_child(k2); var bs := Basis(Vector3.UP, w)
+	var m := MeshInstance3D.new(); m.mesh = b.netz(); m.position = p; m.rotation.y = w; add_child(m); _nw += 1; var lk := "L%d" % _nw; var fo := ConcavePolygonShape3D.new(); fo.backface_collision = true; fo.set_faces(b.kol); fest.objekt(lk, p, "metall", 700.0, fo, Transform3D(Basis(Vector3.UP, w), p)).knoten = m; fest.st[lk].ruhe = p; var bs := Basis(Vector3.UP, w)
 	for z: float in [-2.72, 1.6, 2.72]:
-		for s: float in [-1.0, 1.0]: req("rad", Transform3D(bs, p + bs * Vector3(s * .95, .5, z)))
+		for s: float in [-1.0, 1.0]: req("rad", Transform3D(bs, p + bs * Vector3(s * .95, .5, z)), 1.0, lk)
 func _wald() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 21; var arten := []
 	# [Nahnetz, Fernnetz, Stammradius]
 	for a: Array in [["f", 15.5, .20, .20], ["f", 19.0, .28, .165], ["f", 11.0, .10, .21], ["k", 15.0, .34, .19], ["k", 12.0, .2, .22]]: arten.append([Natur.nadelbaum("fichte" if a[0] == "f" else "kiefer", a[1], arten.size() + 3, a[2], a[3]), Natur.fernbaum(["ffichte0", "ffichte1", "ffichte3", "fkiefer0", "fkiefer1"][arten.size()], a[1] * [.36, .33, .42, .46, .56][arten.size()], a[1]), .24])
 	for a: Array in [[true, 12.0], [true, 9.5], [false, 11.0], [false, 8.5]]: arten.append([Natur.laubbaum(a[0], a[1], arten.size() + 5), Natur.fernbaum("flaub1" if a[0] else "flaub0", a[1] * (.70 if a[0] else .85), a[1]), .2])
 	var b1 := []; for k in 3: b1.append(Natur.busch(k, 2.1, 1.75))
-	var ka := {}; var fe := {}; var ps := PhysicsServer3D; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
+	var ka := {}; var fe := {}; var baeume: Array = []; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
 		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 40.0), art, floori(z / 40.0)); if not ka.has(key): ka[key] = []
-		(ka[key] as Array).append(tr)
+		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector3i(floori(x / 128.0), art, floori(z / 128.0))
 		if art < 100:
-			var fk := Vector3i(floori(x / 128.0), art, floori(z / 128.0)); if not fe.has(fk): fe[fk] = []
+			if not fe.has(fk): fe[fk] = []
 			(fe[fk] as Array).append(tr)
 		if art < 100 and absf(x) < 290 and absf(z) < 290: var ck := Vector2i(floori(x / 16.0), floori(z / 16.0)); if not baum_ort.has(ck): baum_ort[ck] = []
-		if art < 100 and absf(x) < 290 and absf(z) < 290: baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; _formen.append(s); ps.body_add_shape(koll2.get_rid(), s.get_rid(), Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z)))
-	var st := 5.4 if G.qual > 0 else 6.6; var n := int(GR / st)
+		if art < 100 and absf(x) < 290 and absf(z) < 290:
+			baum_ort[Vector2i(floori(x / 16.0), floori(z / 16.0))].append(Vector3(x, y, z)); var s := CylinderShape3D.new(); s.radius = .24 * k; s.height = 7.0; var bn := "T%d" % baeume.size(); var ob := fest.objekt(bn, Vector3(x, y, z), "holz", 220.0, s, Transform3D(Basis.IDENTITY, Vector3(x, y + 3, z))); ob.tr = tr; ob.netz = arten[art][0]; baeume.append([bn, key, nr, fk, fe[fk].size() - 1, tr])
+	var st := 5.4; var n := int(GR / st)
 	for j in n:
 		for i in n:
 			var x := (i + r.randf()) * st - GR * .5; var z := (j + r.randf()) * st - GR * .5; var u := r.randf(); var v := r.randf(); var k := r.randf_range(.78, 1.2); var d := im_ort(x, z); var s := strasse(x, z); var rd := maxf(absf(x), absf(z)); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(230, 330, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
@@ -218,13 +222,16 @@ func _wald() -> void:
 			elif u > .872 and rd < 300: stell("namaqualand_boulder_05", x, z, r.randf() * TAU, -.1, r.randf_range(.8, 3.4))
 			elif u > .868 and rd < 300: stell("dead_tree_trunk", x, z, r.randf() * TAU, 0, r.randf_range(1.0, 1.8))
 	for a: Array in [[116.0, -74.0, 3], [112.0, -80.0, 0], [118.5, -88.0, 3], [111.0, -90.0, 1], [146.0, -84.0, 5], [147.0, -104.0, 5], [123.0, -94.0, 5]]: lege.call(a[2], a[0], a[1], 1.0)
+	var mk := {}
 	for k: Vector3i in ka:
 		var li: Array = ka[k]; var mitte := Vector3((k.x + .5) * 40, 0, (k.z + .5) * 40)
 		if k.y >= 100: _mm(b1[k.y - 100], li, mitte, 0, [55.0, 85.0, 130.0][G.qual], false, true); continue
-		var nah: float = [34.0, 52.0, 78.0][G.qual]; _mm(arten[k.y][0], li, mitte, 0, nah + 28, true, true)
-	for k: Vector3i in fe: _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 128, 0, (k.z + .5) * 128), 0, 0, false, true)
+		var nah: float = [34.0, 52.0, 78.0][G.qual]; mk[k] = _mm(arten[k.y][0], li, mitte, 0, nah + 28, true, true)
+	var mf := {}
+	for k: Vector3i in fe: mf[k] = _mm(arten[k.y][1], fe[k], Vector3((k.x + .5) * 128, 0, (k.z + .5) * 128), 0, 0, false, true)
+	for b: Array in baeume:
+		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
 	Natur.mat(true, .4, 1.05, .25).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
-var _formen: Array = []
 func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
 	for i in li.size():
@@ -244,15 +251,20 @@ static func requisit(n: String) -> Mesh:
 	for i in m.get_surface_count(): var a := m.surface_get_material(i) as BaseMaterial3D; if a: a.vertex_color_use_as_albedo = true; a.metallic_specular = .3; if n == "cement_bag": a.albedo_color = Color(.8, .72, .55)
 	s.free(); return m
 func _requisiten_netze() -> void:
-	var fest := {concrete_road_barrier_02 = 1, wooden_military_crate = 1, wooden_crate_02 = 1, barrel_03 = 1, Barrel_01 = 1, covered_car = 1, painted_wooden_table = 1, painted_wooden_cabinet = 1, Shelf_01 = 1, old_bed_frame = 1, barrel_stove = 1, utility_box_01 = 1, namaqualand_boulder_05 = 1, WoodenTable_01 = 1, palette = 1, dead_tree_trunk = 1}
+	var fest_ := {concrete_road_barrier_02 = 1, wooden_military_crate = 1, wooden_crate_02 = 1, barrel_03 = 1, Barrel_01 = 1, covered_car = 1, painted_wooden_table = 1, painted_wooden_cabinet = 1, Shelf_01 = 1, old_bed_frame = 1, barrel_stove = 1, utility_box_01 = 1, namaqualand_boulder_05 = 1, WoodenTable_01 = 1, palette = 1, dead_tree_trunk = 1}
 	for n: String in _rq:
 		var m := requisit(n); var bb := m.get_aabb(); var gross := bb.size.length() > 1.4
 		for k: Vector2i in _rq[n]:
 			var li: Array = _rq[n][k]; var tr := []; var l := []
 			for e: Array in li: tr.append(e[0]); l.append(clampf(e[1], .12, 1.0))
-			_mm(m, tr, Vector3((k.x + .5) * 48, 0, (k.y + .5) * 48), 0, ([70.0, 110.0, 160.0] if gross else [38.0, 55.0, 80.0])[G.qual], gross, true, l)
-			if fest.has(n):
-				for t: Transform3D in tr: var s := BoxShape3D.new(); s.size = bb.size * t.basis.get_scale().x * .94; _formen.append(s); PhysicsServer3D.body_add_shape(koll2.get_rid(), s.get_rid(), Transform3D(t.basis.orthonormalized(), t * bb.get_center()))
+			var mn := _mm(m, tr, Vector3((k.x + .5) * 48, 0, (k.y + .5) * 48), 0, ([70.0, 110.0, 160.0] if gross else [38.0, 55.0, 80.0])[G.qual], gross, true, l)
+			for i in li.size():
+				var t: Transform3D = li[i][0]; var stk: String = li[i][2]; var gk := t.basis.get_scale().x
+				if stk == "":
+					stk = "O%s_%d_%d_%d" % [n, k.x, k.y, i]; var s: BoxShape3D = null; var stoff := "metall" if n in ["barrel_03", "Barrel_01", "covered_car", "barrel_stove", "utility_box_01", "metal_jerrycan_green", "old_bed_frame", "Shelf_01"] else ("ziegel" if n in ["concrete_road_barrier_02", "namaqualand_boulder_05", "cement_bag"] else "holz"); var hp: float = {covered_car = 400.0, concrete_road_barrier_02 = 300.0, namaqualand_boulder_05 = 220.0 * gk, dead_tree_trunk = 150.0}.get(n, 90.0)
+					if fest_.has(n): s = BoxShape3D.new(); s.size = bb.size * gk * .94
+					var ob := fest.objekt(stk, t.origin, stoff, hp, s, Transform3D(t.basis.orthonormalized(), t * bb.get_center())); ob.gr = bb.size * gk; ob.stark = n == "namaqualand_boulder_05" and gk > 2.4
+				t.origin -= mn.position; fest.st[stk].obj.append([mn.multimesh, i, t])
 # --- Gras folgt der Kamera in Kacheln
 const GK := 12.0
 func _kraut_vorbereiten() -> void:

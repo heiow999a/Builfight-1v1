@@ -6,6 +6,25 @@ var s := {}
 var kol := PackedVector3Array()
 var licht := Callable()      # func(p, n) -> float: vorberechneter Himmelsanteil
 var ton := Color(.5, .5, .5) # r Schaden, g Zufall, b Helligkeit (Mischmaterial) bzw. Tönung
+var stk := ""; var seg := {}; var _mz := {}; var _kz := 0 # Stücke: Name -> {v: {Material: [[von, bis, Index von, bis]]}, k: [[von, bis]]}
+func marke(k: String) -> void: # alles ab hier gehört zu Stück k ("" = unzerstörbar)
+	for m: String in s:
+		var d: Dictionary = s[m]; var a: Array = _mz.get(m, [0, 0]); var n: int = d.v.size()
+		if n > a[0]:
+			if stk != "":
+				if not seg.has(stk): seg[stk] = {v = {}, k = []}
+				if not seg[stk].v.has(m): seg[stk].v[m] = []
+				seg[stk].v[m].append([a[0], n, a[1], d.i.size()])
+			_mz[m] = [n, d.i.size()]
+	if kol.size() > _kz:
+		if stk != "":
+			if not seg.has(stk): seg[stk] = {v = {}, k = []}
+			seg[stk].k.append([_kz, kol.size()])
+		_kz = kol.size()
+	stk = k
+func liste(teil := 0) -> Array: # Materialien in der Reihenfolge der Netzflächen
+	var a := []; for m: String in s: if not (teil and (m.trim_suffix("#") in FEIN or m.ends_with("#")) != (teil == 2)): a.append(m)
+	return a
 func _s(m: String) -> Dictionary:
 	if not s.has(m): s[m] = {v = PackedVector3Array(), n = PackedVector3Array(), t = PackedFloat32Array(), u = PackedVector2Array(), c = PackedColorArray(), i = PackedInt32Array()}
 	return s[m]
