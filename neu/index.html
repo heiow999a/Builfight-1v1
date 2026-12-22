@@ -4,36 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0f16"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
+<meta name="theme-color" content="#0d0a2c"><link rel="stylesheet" href="fonts.css"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icon-180.png">
 <title>Buildfight 2</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f16; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   body { font: 600 14px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
   #app { position: fixed; inset: 0; } #app canvas { display: block; }
   .ui, .hud { position: fixed; z-index: 5; }
-  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #0b0f16; z-index: 50; text-align: center; font-size: 16px; }
+  #load { position: fixed; inset: 0; display: grid; place-items: center; background: #0d0a2c; z-index: 50; text-align: center; font-size: 16px; }
   #load b { display: block; font-size: 28px; letter-spacing: .04em; margin-bottom: 8px; }
-  /* Menü */
-  #menu { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-columns: minmax(260px, 38%) 1fr; pointer-events: none; }
-  #menu .left { pointer-events: auto; background: linear-gradient(90deg, #0b0f16f0, #0b0f16b0 70%, #0b0f1600); padding: max(22px, env(safe-area-inset-top)) 28px 22px max(28px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 12px; }
-  #menu h1 { margin: 0; font-size: 34px; letter-spacing: .03em; line-height: 1; } #menu h1 span { color: #ffd45a; }
-  #coinsm { color: #ffd45a; font-size: 14px; }
+  /* Menü (Stil wie Buildfight 1v1) */
+  :root { --ink: #1b1640; --deep: #0d0a2c; --cream: #fff1dc; --coral: #e5694e; --glow: #ffd98a; --teal: #2e9fa3; }
+  body { font-family: Outfit, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--cream); }
+  h1, h2, .bow { font-family: "Bowlby One", Outfit, sans-serif; font-weight: 400; line-height: 1.05; margin: 0; }
+  #menu { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden; background: linear-gradient(180deg, #0d0a2ccc 0, transparent 26%, transparent 60%, #0d0a2c99); }
+  :where(#menu) button { font-family: inherit; color: inherit; border: 0; cursor: pointer; } .ltab, .lr, .mode, .play { color: var(--cream); }
+  #lbar { display: flex; align-items: center; gap: 6px; flex: none; }
+  .ltab { background: none; font: 400 clamp(14px, 2.3vw, 24px)/1 "Bowlby One", Outfit, sans-serif !important; padding: 10px 14px; border-radius: 10px; color: #e6e1ffb8 !important; min-height: 42px; white-space: nowrap; } .ltab.on { background: var(--glow); color: var(--ink) !important; }
+  .lr { background: #ffffff1f; border-radius: 10px; min-width: 42px; height: 42px; display: grid; place-items: center; font-weight: 800; font-size: 22px; padding: 0 8px; flex: none; } .lr svg { width: 24px; height: 24px; }
+  .bal { margin-left: auto; display: flex; gap: 8px; align-items: center; background: #0d0a2cb8; border-radius: 22px; padding: 8px 14px; font-weight: 800; white-space: nowrap; flex: none; }
+  .bal i { width: 19px; height: 19px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #ffcf3a 45%, #c98a10 100%); box-shadow: inset 0 0 0 2px #e8a920, 0 0 6px #ffcf3a88; position: relative; } .bal i::after { content: 'C'; position: absolute; inset: 0; display: grid; place-items: center; font: 900 11px/1 Outfit, sans-serif; font-style: normal; color: #8a5a00; }
+  #lview { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  #v_play { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 9px; align-items: flex-start; }
+  #v_play h1 { font-size: clamp(26px, 4.4vw, 56px); margin-bottom: auto; text-shadow: 0 3px 0 #0d0a2c; } #mstats { display: none; }
+  .mlist { display: none; gap: 7px; width: min(380px, 100%); overflow: auto; padding: 3px; } #menu.mopen .mlist { display: grid; } #menu.mopen h1 { display: none; }
+  .mode { display: flex; align-items: center; gap: 13px; text-align: left; background: #120e36e6; color: var(--cream); border-radius: 12px; padding: 8px 15px; min-height: 54px; width: min(380px, 100%); } .mode.on { background: var(--cream); color: var(--ink); } .mode.off { opacity: .5; }
+  .mode svg { width: 32px; height: 32px; flex: none; } .mode b { display: block; font: 400 18px/1.15 "Bowlby One", Outfit, sans-serif; } .mode span { font-size: 14px; font-weight: 400; } .mode input { width: 100%; margin-top: 4px; }
+  .play { background: var(--coral); color: #fff !important; font: 400 clamp(24px, 3.4vw, 38px)/1 "Bowlby One", Outfit, sans-serif !important; border-radius: 14px; padding: 14px 20px; width: min(380px, 100%); box-shadow: 0 5px 0 #9c3526; } .play:active { transform: translateY(4px); box-shadow: 0 1px 0 #9c3526; }
+  #v_items { display: none; } #menu.t1 #v_play, #menu.t2 #v_play { display: none; } #menu.t1 #v_items, #menu.t2 #v_items { display: flex; }
+  .lpan { width: min(540px, 54%); height: 100%; flex-direction: column; gap: 9px; background: #120e36d9; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  .cats { display: flex; gap: 6px; align-items: center; flex: none; } .cats small { margin-left: auto; color: #cfc8ff; font-weight: 400; font-size: 13px; }
+  .btn.cat { background: #ffffff1c; border: 0; border-radius: 10px; padding: 8px 14px; } .btn.cat.on { background: var(--cream); color: var(--ink); }
+  .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; overflow: auto; flex: 1; min-height: 0; align-content: start; padding: 4px; }
+  .it { background: linear-gradient(#4d45a8, #2c2566); border-radius: 12px; padding: 6px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 3px solid #0000; font-size: 13px; line-height: 1.15; text-align: center; cursor: pointer; } .it i { width: 100%; height: 34px; border-radius: 8px; box-shadow: inset 0 -6px 0 #0002; } .it b { font-weight: 800; } .it span { color: var(--glow); font-weight: 800; } .it.on { border-color: var(--glow); } .it.eq span { color: #8be08a; }
+  .lfoot { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; } .lfoot small { display: block; font-size: 13px; font-weight: 400; } .lfoot b { font: 400 18px/1.2 "Bowlby One", Outfit, sans-serif; }
+  .btn.buy { background: var(--coral); color: #fff; border: 0; font: 400 17px/1 "Bowlby One", Outfit, sans-serif; padding: 12px 18px; border-radius: 12px; box-shadow: 0 4px 0 #9c3526; } .btn.buy.ok { background: #3f9f5a; box-shadow: 0 4px 0 #23663a; } .btn.buy:disabled { opacity: .45; }
   .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .lbl { color: #9aa6b6; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
-  .btn { background: #1a2232; color: #fff; border: 1px solid #ffffff22; border-radius: 12px; padding: 9px 14px; font: inherit; cursor: pointer; }
-  .btn.sel { background: #ffd45a; color: #1a1424; border-color: #ffd45a; }
-  #play { margin-top: auto; background: #ffd45a; color: #1a1424; border: 0; border-radius: 16px; font-size: 22px; font-weight: 900; padding: 16px; letter-spacing: .06em; cursor: pointer; }
-  #skinname { min-width: 140px; text-align: center; font-size: 17px; }
-  input[type=range] { width: 160px; accent-color: #ffd45a; }
+  .btn { background: #241d5c; color: var(--cream); border: 1px solid #ffffff22; border-radius: 12px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+  .btn.sel { background: var(--glow); color: var(--ink); border-color: var(--glow); }
+  input[type=range] { width: 160px; accent-color: var(--glow); }
+  @media (max-height: 420px) { #lbar .ltab { padding: 8px 10px; } .play { padding: 11px 18px; } .mode { min-height: 46px; padding: 6px 12px; } #menu { gap: 6px; } }
   /* Ende */
   #end { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: #0b0f16cc; }
-  #end .box { text-align: center; } #endtitle { font-size: 54px; font-weight: 900; letter-spacing: .03em; } #endtitle.win { color: #ffd45a; text-shadow: 0 0 30px #ffb43a88; }
+  #end .box { text-align: center; } #endtitle { font-size: 54px; font-family: 'Bowlby One', Outfit, sans-serif; letter-spacing: .03em; } #endtitle.win { color: #ffd45a; text-shadow: 0 0 30px #ffb43a88; }
   #endstats { display: flex; gap: 14px; justify-content: center; margin: 18px 0 24px; } #endstats div { background: #1a2232; border-radius: 12px; padding: 10px 16px; color: #9aa6b6; font-size: 12px; } #endstats b { display: block; color: #fff; font-size: 22px; }
   /* HUD */
   body:not(.ingame) .hud, body:not(.ingame) .tb { display: none !important; }
   #topl { top: max(8px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; align-items: flex-start; }
   #mini { width: 130px; height: 130px; border-radius: 50%; border: 2px solid #ffffff55; background: #0008; }
-  .chip { background: #0d1320cc; border: 1px solid #ffffff22; border-radius: 9px; padding: 4px 8px; font-size: 12px; }
+  .chip { background: #120e36b8; border: 1px solid #ffffff22; border-radius: 9px; padding: 4px 8px; font-size: 12px; }
   #info { display: flex; flex-direction: column; gap: 4px; }
   #topr { top: max(8px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); display: flex; gap: 6px; }
   #feed { position: fixed; top: max(44px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); z-index: 5; text-align: right; font-size: 12px; text-shadow: 0 1px 2px #000; } #feed div { margin-bottom: 2px; }
@@ -83,9 +102,9 @@
   .mbtns .btn { flex: 1; white-space: nowrap; }
   .cbtn { cursor: pointer; font-size: 15px; padding: 3px 10px; } #mini { cursor: pointer; }
   /* Overlays */
-  .ov { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: #05080dcc; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
+  .ov { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: #0d0a2ccc; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); box-sizing: border-box; }
   .ov.show { display: grid; }
-  .panel { background: #111826f2; border: 1px solid #ffffff1c; border-radius: 18px; padding: 16px 18px; width: min(680px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+  .panel { background: #120e36f2; border: 1px solid #ffffff1c; border-radius: 18px; padding: 16px 18px; width: min(680px, 96vw); max-height: 92vh; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
   .panel.small { width: min(360px, 92vw); align-items: stretch; } .panel.side { width: min(560px, 60vw); justify-self: end; height: 92vh; }
   .panel h2 { margin: 0; font-size: 20px; letter-spacing: .03em; } .panel p, .panel ol { margin: 0; color: #cfd6e0; font-weight: 500; } .panel li { margin: 4px 0; }
   .phead { display: flex; align-items: center; gap: 10px; } .phead h2 { flex: 1; } #l_coins { color: #ffd45a; }
@@ -98,7 +117,6 @@
   .note { color: #8b96a6; font-size: 12px; font-weight: 500; padding: 8px 4px; }
   #l_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; overflow-y: auto; }
   .card { background: #1a2232; border: 2px solid #ffffff14; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; } .card i { height: 34px; border-radius: 8px; } .card span { font-size: 12px; color: #ffd45a; } .card.eq { border-color: #7be07a; } .card.eq span { color: #7be07a; } .card.sel { border-color: #ffd45a; }
-  body.inlocker #menu { visibility: hidden; }
   #locker { place-items: stretch; background: linear-gradient(90deg, #05080d22, #05080dcc 45%); backdrop-filter: none; -webkit-backdrop-filter: none; }
   #bigmap { grid-template-columns: auto auto; justify-content: center; gap: 10px; } #bmc { border-radius: 14px; border: 2px solid #ffffff33; touch-action: none; }
   .bmside { display: flex; flex-direction: column; gap: 8px; align-items: stretch; width: 96px; } .bmside b { text-align: center; } .bmside small { color: #8b96a6; font-weight: 500; font-size: 11px; }
@@ -114,18 +132,19 @@
 <div id="app"></div>
 <div id="load"><div><b>BUILDFIGHT 2</b><span id="loadtxt">Lädt Physik und Grafik …</span></div></div>
 
-<div id="menu">
-  <div class="left">
-    <h1>BUILD<span>FIGHT</span> 2</h1>
-    <div id="coinsm"></div>
-    <div class="lbl">Figur</div>
-    <div class="row"><button class="btn" id="skl">◀</button><div id="skinname"></div><button class="btn" id="skr">▶</button></div>
-    <div class="lbl">Bots im Spiel: <span id="botsv"></span></div>
-    <input type="range" id="botsr" min="1" max="99">
-    <div class="row mbtns"><button class="btn" id="m_lock">🎒 Spind</button><button class="btn" id="m_set">⚙ Einstellungen</button><button class="btn" id="m_full">⛶ Vollbild</button></div>
-    <button id="play">SPIELEN</button>
+<main id="menu" class="t0">
+  <nav id="lbar"><button class="lr" id="tprev" aria-label="Zurück">‹</button><button class="ltab on" data-t="play">Spielen</button><button class="ltab" data-t="lock">Spind</button><button class="ltab" data-t="shop">Shop</button><button class="lr" id="tnext" aria-label="Weiter">›</button>
+    <div class="bal"><i></i><span id="coinsm">0 Coins</span></div>
+    <button class="lr" id="m_set" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></button>
+    <button class="lr" id="m_full" aria-label="Vollbild"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></nav>
+  <div id="lview">
+    <section id="v_play"><h1>Buildfight 2</h1><div id="mstats"></div>
+      <div class="mlist" id="mlist"></div>
+      <button class="mode cur" id="modebtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg><div><span>Modus wählen</span><b id="modename">Battle Royale</b></div></button>
+      <button class="play" id="play">Spielen</button></section>
+    <section id="v_items" class="lpan"><div class="cats"><button class="btn cat on" data-c="skin">Skins</button><button class="btn cat" data-c="glide">Gleiter</button><small id="l_hint"></small></div><div class="lgrid" id="l_grid"></div><div class="lfoot"><div><small id="l_sub"></small><b id="l_name"></b></div><button class="btn buy" id="l_buy"></button></div></section>
   </div>
-</div>
+</main>
 <div id="end"><div class="box"><div id="endtitle"></div><div id="endstats"></div><button class="btn" id="again" style="font-size:18px;padding:12px 28px">Zur Lobby</button></div></div>
 
 <div id="hurt"></div><div id="dmgdir"></div><div id="scope"></div>
@@ -160,8 +179,6 @@
 <div class="ov" id="set"><div class="panel"><div class="phead"><h2>Einstellungen</h2><button class="btn" id="s_close">✕ Fertig</button></div>
   <div class="tabs"><button class="btn tab" data-t="allg">Allgemein</button><button class="btn tab" data-t="steu">Steuerung</button><button class="btn tab" data-t="pad">Controller</button><button class="btn tab" data-t="adm">Admin</button></div>
   <div id="s_body"></div></div></div>
-<div class="ov" id="locker"><div class="panel side"><div class="phead"><h2>Spind</h2><span id="l_coins"></span><button class="btn" id="l_close">✕</button></div>
-  <div class="tabs"><button class="btn tab" data-t="skin">Skins</button><button class="btn tab" data-t="glide">Gleiter</button></div><div id="l_grid"></div></div></div>
 <div class="ov" id="bigmap"><canvas id="bmc"></canvas><div class="bmside"><button class="btn" id="bm_close">✕</button><button class="btn" id="bm_in">＋</button><b id="bmz"></b><button class="btn" id="bm_out">－</button><button class="btn" id="bm_clr">📍✕</button><small>Tippen: Markierung setzen</small></div></div>
 <div class="ov" id="iosfs"><div class="panel small"><h2>Vollbild auf dem iPhone</h2><p>Safari erlaubt auf dem iPhone kein echtes Vollbild. So geht’s trotzdem:</p><ol><li>Unten auf <b>Teilen</b> (Quadrat mit Pfeil) tippen</li><li><b>Zum Home-Bildschirm</b> wählen</li><li>Das Spiel über das neue Symbol starten – dann läuft es ohne Leisten</li></ol><button class="btn big" id="iosok">Verstanden</button></div></div>
 <div id="laybar"><b>Tasten verschieben</b><button class="btn" id="lay_reset">Zurücksetzen</button><button class="btn sel" id="lay_ok">Fertig</button></div>
@@ -169,6 +186,6 @@
   const showErr = m => { const l = document.getElementById('load'); if (l) l.innerHTML = '<div style="max-width:520px;padding:20px"><b>Konnte nicht starten</b>' + String(m).replace(/[<>&]/g, '') + '</div>'; };
   addEventListener('error', e => showErr(e.message || e.error)); addEventListener('unhandledrejection', e => showErr(e.reason && (e.reason.message || e.reason)));
 </script>
-<script type="module" src="lib/game.js?v=5"></script>
+<script type="module" src="lib/game.js?v=7"></script>
 </body>
 </html>
