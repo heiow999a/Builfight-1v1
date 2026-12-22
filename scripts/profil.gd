@@ -23,7 +23,8 @@ static func kaufen(art: String, id: String) -> bool:
 static func anlegen(art: String, id: String) -> void:
 	if not hat(art, id): return
 	if art == "tanz": # bis zu 6 Tänze, nochmal tippen nimmt ihn heraus
-		if id in tz: if tz.size() > 1: tz.erase(id)
+		if id in tz:
+			if tz.size() > 1: tz.erase(id)
 		elif tz.size() < 6: tz.append(id)
 		else: tz[5] = id
 	else: an[art] = id

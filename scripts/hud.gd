@@ -165,7 +165,8 @@ func _hilfe() -> float: # Zielhilfe: bremst den Blick nahe am Gegner, zieht nie 
 	var b := 9.0
 	for q in sp.gegner(): var d := q.global_position.distance_to(sp.ich.global_position); if d < 70: b = minf(b, sp._winkel(q.global_position + Vector3(0, 1.1, 0)) / maxf(1.2, 34.0 / maxf(d, 4)))
 	return .5 if b < 1 else 1.0
-func _drehen(d: Vector2) -> void: var k: float = G.empf * (.45 * G.E.touch_ziel if sp.ich.zielen else (G.E.touch_bau if sp.baut or sp.edit.size() else 1.0)); if G.E.invy: d.y = -d.y
+func _drehen(d: Vector2) -> void:
+	var k: float = G.empf * (.45 * G.E.touch_ziel if sp.ich.zielen else (G.E.touch_bau if sp.baut or sp.edit.size() else 1.0)); if G.E.invy: d.y = -d.y
 	 sp.ich.gier -= d.x * k; sp.ich.neig = clampf(sp.ich.neig - d.y * k, -1.35, 1.3)
 func _tat(n: String, an: bool) -> void:
 	var a := sp.ich

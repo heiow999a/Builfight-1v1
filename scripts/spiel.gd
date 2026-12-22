@@ -128,7 +128,8 @@ func netz_tat(von: int, a: Array) -> void:
 		"weg": if beute.has(a[1]): beute[a[1]].node.queue_free(); beute.erase(a[1])
 		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2]) if Netz.ich() == von or true else null
 		"kiste":
-			if kisten.has(a[1]) and not kisten[a[1]].auf: var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; (k.node as MeshInstance3D).material_overlay = null; for c in (k.node as Node).get_children(): c.queue_free()
+			if kisten.has(a[1]) and not kisten[a[1]].auf:
+				var k: Dictionary = kisten[a[1]]; k.auf = true; (k.node as Node3D).rotate_object_local(Vector3.RIGHT, -.35); ton.da("laden", k.p, 4); rng.seed = a[2]; (k.node as MeshInstance3D).material_overlay = null; for c in (k.node as Node).get_children(): c.queue_free()
 				var w := Waffen.zufall(rng); var mt: String = Waffen.W[w].mun; var li: Array = [[w, Waffen.W[w].mag, Waffen.wuerfel(rng)], ["m:" + mt, Waffen.MUN[mt][1], 0], ["m:" + mt, Waffen.MUN[mt][1], 0], ["verband", 2, 0] if rng.randf() < .55 else ["platte", 1, 0]]; if rng.randf() < .5: li.append([["holz", "ziegel", "metall"][rng.randi() % 3], 40, 0])
 				for i in li.size(): var wi := i * TAU / li.size() + .4; _lege(int(a[1]) * 100000 + i + 50, k.p + Vector3(cos(wi) * 1.05, .06, sin(wi) * 1.05), li[i])
 				ton.da("kiste", k.p, 2)
