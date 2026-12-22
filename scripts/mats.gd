@@ -22,18 +22,18 @@ static func hol(n: String) -> Material:
 		"innen": m = mixm("putz", "ziegel", Vector2(.33, .33), Vector2(.55, .55), Color(.95, .93, .84), Color(.95, .84, .76), .635, .016, 1.0, .9)
 		"ziegelwand": m = mixm("ziegel", "putz", Vector2(.55, .55), Vector2(.30, .30), Color(1.05, .88, .76), Color(.95, .92, .86), .66, .03, .5)
 		"decke": m = mixm("putz", "beton", Vector2(.28, .28), Vector2(.35, .35), Color(.88, .86, .78), Color(.75, .73, .68), .60, .02, .8, .8)
-		"dielen": m = mixm("dielen", "schutt", Vector2(.42, .42), Vector2(.55, .55), Color(1.0, .93, .84), Color(.82, .78, .7), .61, .08, .15)
+		"dielen": m = mixm("dielen", "schutt", Vector2(.42, .42), Vector2(.55, .55), Color(.98, .93, .86), Color(.82, .78, .7), .61, .08, .15, .72)
 		"betonboden": m = mixm("beton", "schutt", Vector2(.3, .3), Vector2(.5, .5), Color(.95, .94, .9), Color(.8, .77, .7), .67, .08, .15)
 		"beton": m = std("beton", Vector2(.32, .32), Color(1.0, .98, .94))
 		"rostblech": m = mixm("wellblech", "rostblech", Vector2(.42, .42), Vector2(.42, .42), Color(.70, .76, .80), Color(1.05, .92, .84), .54, .13, .1, .9, .55)
 		"rostblech_i": m = hol("rostblech").duplicate()
-		"dachblech_i": m = hol("dachblech").duplicate(); (m as ShaderMaterial).set_shader_parameter("raum", 1.1)
+		"dachblech_i": m = hol("dachblech").duplicate(); (m as ShaderMaterial).set_shader_parameter("raum", 1.7)
 		"dachblech": m = mixm("rostblech", "wellblech", Vector2(.42, .42), Vector2(.42, .42), Color(1.2, 1.05, .96), Color(.72, .72, .70), .52, .13, .1, .55)
 		"ziegeldach": m = mixm("dachziegel", "dachgrau", Vector2(.40, .40), Vector2(.40, .40), Color(.80, .66, .58), Color(.66, .62, .58), .60, .10, 0.0, .72)
 		"graudach": m = std("dachgrau", Vector2(.40, .40), Color(1, .98, .95), 0.0, 1.2)
 		"holz": m = std("holz", Vector2(.55, .55), Color(1.05, .96, .86), 0.0, 1.1)
 		"altholz": m = std("altholz", Vector2(.5, .5), Color(1.12, 1.0, .86), 0.0, 1.2)
-		"bauholz": m = std("altholz", Vector2(.6, .6), Color(1.55, 1.30, 1.02), 0.0, 1.2)
+		"bauholz": m = std("altholz", Vector2(.6, .6), Color(1.18, 1.0, .82), 0.0, 1.3, .8)
 		"weissholz": m = std("holz", Vector2(.7, .7), Color(2.3, 2.25, 2.1), 0.0, .8, .25)
 		"metall": m = std("lack", Vector2(.6, .6), Color(.9, .9, .88), .2)
 		"olivlack": m = std("lack", Vector2(.35, .35), Color(.95, 1.0, .70), .05, .6, .55)
@@ -48,5 +48,5 @@ static func hol(n: String) -> Material:
 		"draht":
 			var g := StandardMaterial3D.new(); g.albedo_color = Color(.06, .06, .06); g.roughness = .9; m = g
 		_: push_error("Material fehlt: " + n)
-	if n in ["innen", "decke", "dielen", "betonboden", "holz", "rostblech_i"]: (m as ShaderMaterial).set_shader_parameter("raum", 1.25 if n != "decke" else 1.7)
+	if n in ["innen", "decke", "dielen", "betonboden", "holz", "rostblech_i"]: (m as ShaderMaterial).set_shader_parameter("raum", 2.0 if n != "decke" else 2.5)
 	M[n] = m; return m

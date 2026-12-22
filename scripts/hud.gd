@@ -174,7 +174,7 @@ func _draw() -> void:
 	var L := Vector2(22 * S, u - 66 * S); kasten(Rect2(L - Vector2(6, 6) * S, Vector2(252, 52) * S), Color(.04, .05, .05, .36))
 	for i in 2: var v := clampf((a.sch if i == 0 else a.hp) / 100, 0, 1); var o := L + Vector2(24, 4 + i * 21) * S; draw_rect(Rect2(o, Vector2(176, 9) * S), Color(0, 0, 0, .45)); draw_rect(Rect2(o, Vector2(176 * v, 9) * S), BLAU if i == 0 else (Color(.90, .91, .89) if v > .3 else Color(.82, .25, .18))); txt(o + Vector2(184, 10) * S, str(int(ceilf((a.sch if i == 0 else maxf(0, a.hp))))), 14)
 	var s0 := L + Vector2(10, 8) * S; draw_polyline(PackedVector2Array([s0 + Vector2(-6, -5) * S, s0 + Vector2(0, -7) * S, s0 + Vector2(6, -5) * S, s0 + Vector2(5, 3) * S, s0 + Vector2(0, 7) * S, s0 + Vector2(-5, 3) * S, s0 + Vector2(-6, -5) * S]), BLAU, 1.8 * S, true); s0.y += 21 * S; draw_line(s0 - Vector2(6, 0) * S, s0 + Vector2(6, 0) * S, W, 3.4 * S); draw_line(s0 - Vector2(0, 6) * S, s0 + Vector2(0, 6) * S, W, 3.4 * S)
-	if a.modus == "boden" and a.lebt: _slots(a)
+	if a.modus == "boden" and a.lebt and knoepfe.has("s0") and (not sp.baut or knoepfe.has("b0")): _slots(a)
 	for i in tips.size(): txt(Vector2(r - 20 * S, (92 + yy * 46 + 14 + i * 20) * S), tips[i][0], 13, Color(1, 1, 1, clampf(tips[i][1], 0, .85)), 2)
 	if a.lebt and a.modus == "boden" and not (a.zielen and a.waffe == "praezision" and not sp.baut): _fadenkreuz(M, a)
 	elif a.lebt and a.zielen and a.waffe == "praezision": draw_arc(M, u * .47, 0, TAU, 96, Color(0, 0, 0, .96), u * .06, true); draw_rect(Rect2(0, 0, M.x - u * .47, u), Color.BLACK); draw_rect(Rect2(M.x + u * .47, 0, M.x, u), Color.BLACK); draw_line(Vector2(M.x - u * .47, M.y), Vector2(M.x + u * .47, M.y), Color(0, 0, 0, .8), 1.4 * S); draw_line(Vector2(M.x, 0), Vector2(M.x, u), Color(0, 0, 0, .8), 1.4 * S)
@@ -202,7 +202,7 @@ func _draw() -> void:
 		for n: String in knoepfe: if n in ["ende", "weiter", "raus"]: var c := rund(n); txt(c + Vector2(0, 6) * S, {ende = "Lobby", weiter = "Weiter", raus = "Lobby"}[n], 17, W, 1)
 func _kompass(o: Vector2, gier: float) -> void:
 	var grad := fposmod(-rad_to_deg(gier), 360.0); var B := 270 * S
-	for i in 24: var x := o.x - B + i * B / 12; var al := .34 * (1 - absf(i + .5 - 12) / 12); draw_rect(Rect2(x, 16 * S, B / 12 + 1, 30 * S), Color(.06, .07, .07, al))
+	for i in 24: var x := o.x - B + i * B / 12; var al := .34 * (1 - absf(i + .5 - 12) / 12); draw_rect(Rect2(roundf(x), 16 * S, roundf(x + B / 12) - roundf(x), 30 * S), Color(.06, .07, .07, al))
 	for i in range(-14, 15):
 		var w := (roundf(grad / 7.5) + i) * 7.5; var dx := (w - grad) * 4.6 * S; if absf(dx) > B: continue
 		var al := 1 - pow(absf(dx) / B, 2); var gr := posmod(int(roundf(w * 10)), 3600) / 10.0; var c := Color(.94, .95, .93, .85 * al); var gz := is_equal_approx(fposmod(gr, 15.0), 0) or is_equal_approx(fposmod(gr, 15.0), 15); draw_line(Vector2(o.x + dx, 18 * S), Vector2(o.x + dx, (25 if gz else 22) * S), c, 1.3 * S)
