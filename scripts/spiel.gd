@@ -81,6 +81,7 @@ func _duell_runde() -> void:
 	for id: int in akt: var a: Akteur = akt[id]; var p := m + Vector3(-20 if i == 0 else 20, 0, 0); p.y = welt.hoch(p.x, p.z) + .2; a.global_position = p; a.netz_ziel = p; a.velocity = Vector3.ZERO; _voll(a); a.gier = -PI / 2 if i == 0 else PI / 2; a.neig = 0; a.sch = 100; i += 1
 	zr = 60; zone = Vector2(-150, 60); hud.hinweis("Runde %d" % runde, 2)
 # ---------- Beute
+var geworfen := {} # eigene abgelegte Sachen: erst wieder aufheben, wenn man einmal weg war
 func _lege(nr: int, p: Vector3, d: Array, von := Vector3.INF) -> void: # d: [Art, Anzahl oder Magazin, Stufe]
 	var n := Node3D.new(); var mi := MeshInstance3D.new(); mi.visibility_range_end = 60; var art: String = d[0]; var st: int = d[2] if d.size() > 2 else 0
 	if Waffen.ist_waffe(art): # Waffen schweben, der Ring zeigt die Seltenheit
@@ -118,7 +119,8 @@ func nahe_tasche() -> int:
 	return nr
 func _selbst_sammeln() -> void: # Munition und Material wandern von allein ins Gepäck
 	if not ich.lebt or ich.modus != "boden" or auftakt and auftakt.phase == "insel": return
-	for n: int in beute.keys(): var b: Dictionary = beute[n]; if (b.art.begins_with("m:") or b.art in Bauten.ARTEN) and ich.global_position.distance_to(b.p) < 1.9 and t > b.get("ab", 0.0): _einstecken([b.art, b.n, 0]); tat_alle(["weg", n]); ton.hier("nimm", -10)
+	for n: int in geworfen.keys(): if not beute.has(n) or ich.global_position.distance_to(beute[n].p) > 3.4: geworfen.erase(n)
+	for n: int in beute.keys(): var b: Dictionary = beute[n]; if not geworfen.has(n) and (b.art.begins_with("m:") or b.art in Bauten.ARTEN) and ich.global_position.distance_to(b.p) < 1.9 and t > b.get("ab", 0.0): _einstecken([b.art, b.n, 0]); tat_alle(["weg", n]); ton.hier("nimm", -10)
 	var nr := nahe_tasche()
 	if nr and ich.global_position.distance_to(taschen[nr].p) < 2.0:
 		var li: Array = taschen[nr].li
@@ -129,7 +131,10 @@ func _ausruestung_lose(m: Vector3, li: Array) -> void: # alles, was jemand bei s
 	for i in li.size(): var w := TAU * i / li.size() + .5; tat_alle(["leg", _streuort(m, w, .9 + .35 * (i % 2)), li[i], m + Vector3(0, .9, 0)])
 func naechstes() -> Array: # was in Reichweite liegt: ["b"/"k", Nr]
 	var b := 2.6; var a := []; var p := ich.global_position
-	for k: int in beute: var d: float = p.distance_to(beute[k].p); if d < b: b = d; a = ["b", k]
+	var vor := Basis(Vector3.UP, ich.gier) * Vector3.FORWARD
+	for k: int in beute: # liegt mehreres da, zählt auch, wohin man schaut
+		var d: float = p.distance_to(beute[k].p); if d > 2.6: continue
+		d += .7 * (1.0 - vor.dot((beute[k].p - p).normalized())); if d < b + 1.4: if a.is_empty() or d < b: b = d; a = ["b", k]
 	for k: int in kisten: var d: float = p.distance_to(kisten[k].p); if not kisten[k].auf and d < b: b = d; a = ["k", k]
 	for k: int in taschen: var d: float = p.distance_to(taschen[k].p); if d < b: b = d; a = ["t", k]
 	return a
@@ -160,10 +165,24 @@ func wegwerfen_platz(s: int) -> void:
 	if s < 1 or not ich.lebt or ich.slots[s - 1].is_empty(): return
 	_ablegen(s); if ich.platz == s: waehlen(0)
 	ton.hier("nimm", -8)
+func ablegen_vorrat(art: String, alles := false) -> void: # Munition oder Material teilen: art "m:leicht" oder "holz"
+	if not ich.lebt: return
+	var mun := art.begins_with("m:"); var hab: int = ich.vorrat[art.substr(2)] if mun else ich.mat[art]; var n := hab if alles else mini(hab, int(Waffen.MUN[art.substr(2)][1]) if mun else 50); if n <= 0: return
+	if mun: ich.vorrat[art.substr(2)] -= n
+	else: ich.mat[art] -= n
+	tat_alle(["leg", _streuort(ich.global_position, ich.gier + PI + randf_range(-.5, .5), 1.7), [art, n, 0], ich.kopf() - Vector3(0, .5, 0), true]); ton.hier("nimm", -8)
+func nahes() -> Array: # alles in Reichweite zur Auswahl: ["t", Tasche, Stelle, Ding] oder ["b", Nr, 0, Ding]
+	var l := []; var nr := nahe_tasche(); if nr: for i in taschen[nr].li.size(): l.append(["t", nr, i, taschen[nr].li[i]])
+	for n: int in beute: var b: Dictionary = beute[n]; if ich.global_position.distance_to(b.p) < 2.8: l.append(["b", n, 0, [b.art, b.n, b.st]])
+	return l.slice(0, 8)
+func nimm_nahes(e: Array) -> void:
+	if e[0] == "t":
+		if taschen.has(e[1]) and nahe_tasche() == e[1]: tasche_nehmen(e[2])
+	elif beute.has(e[1]) and ich.lebt: var d: Dictionary = beute[e[1]]; if _einstecken([d.art, d.n, d.st]): ton.hier("nimm"); tat_alle(["weg", e[1]])
 func nehmen() -> void:
 	var n := naechstes(); if n.is_empty() or not ich.lebt or ich.modus != "boden" or auftakt and auftakt.phase == "insel": return
 	if n[0] == "k": tat_alle(["kiste", n[1], randi() % 100000]); return
-	if n[0] == "t": tasche_nehmen(0); return
+	if n[0] == "t": tasche_nehmen(clampi(hud.twahl, 0, taschen[n[1]].li.size() - 1)); return
 	var d: Dictionary = beute[n[1]]; if _einstecken([d.art, d.n, d.st]): ton.hier("nimm"); tat_alle(["weg", n[1]])
 func _ablegen(s: int) -> void:
 	var x: Dictionary = ich.slots[s - 1]; if x.is_empty(): return
@@ -199,7 +218,8 @@ func netz_tat(von: int, a: Array) -> void:
 				var tl: Array = taschen[a[1]].li; var ti: int = a[2] if a[2] < tl.size() and tl[a[2]][0] == a[3] else -1
 				if ti >= 0: tl.remove_at(ti)
 				if tl.is_empty(): taschen[a[1]].node.queue_free(); taschen.erase(a[1])
-		"leg": naechste_beute += 1; _lege(naechste_beute * 10 + von, a[1], a[2], a[3] if a.size() > 3 else Vector3.INF)
+		"leg":
+			naechste_beute += 1; var ln := naechste_beute * 10 + von; _lege(ln, a[1], a[2], a[3] if a.size() > 3 else Vector3.INF); if von == Netz.ich() and a.size() > 4: geworfen[ln] = true
 		"kiste":
 			if kisten.has(a[1]) and not kisten[a[1]].auf and kisten[a[1]].get("klein", false): # Munitionskiste: drei Packungen
 				var kk: Dictionary = kisten[a[1]]; kk.auf = true; rng.seed = a[2]; (kk.node as Node3D).get_child(1).queue_free(); ton.da("laden", kk.p, 2)
@@ -376,7 +396,7 @@ func schiessen() -> void:
 		if k is Akteur: hud.trefferzeichen(summe.has("k"), summe[k]); ton.hier("treffer", -8); Netz.chef(["schaden", (k as Akteur).id, summe[k]])
 		elif k is String and k != "k": teil_getroffen(k); Netz.chef(["teilsch", k, summe[k]])
 func _hieb() -> void:
-	ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); await get_tree().create_timer(.2).timeout; if not is_inside_tree() or not ich.lebt: return
+	ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); await get_tree().create_timer(.27).timeout; if not is_inside_tree() or not ich.lebt: return
 	var s := strahl(ich.kopf(), -kam.global_basis.z, Waffen.W.hacke.weit, ich); if s.is_empty(): return
 	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .9); ruck = 2.2
 	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20); return
@@ -385,7 +405,7 @@ func _hieb() -> void:
 	var art: String = l[2]; var n: int = 9 + int(minf(9, l[1] / 40.0)); n += 12 if l[0] <= 50 else 0; ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
 func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
 	if not akt.has(id): return
-	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35)
+	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
 func _spur(a: Vector3, b: Vector3) -> void:
 	var l := a.distance_to(b); if l < 1.5: return
 	var s := spuren[spur_i]; spur_i = (spur_i + 1) % spuren.size(); s.visible = true; s.global_position = a.lerp(b, .5); s.look_at(b, Vector3.UP if absf((b - a).normalized().y) < .98 else Vector3.RIGHT); s.scale = Vector3(1, 1, l); s.set_meta("t", .05)
@@ -722,10 +742,10 @@ func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munitio
 	li.append(["holz", 40 + id * 7 % 90, 0]); if id % 3 == 0: li.append(["ziegel", 30 + id % 40, 0])
 	return li
 func _absprung(b: Dictionary, id: int) -> void: # dieser Bot verlässt jetzt das Flugzeug
-	b.aus = t; b.von = auftakt.flieger.global_position + Vector3(rng.randf_range(-3, 3), -5, rng.randf_range(-3, 3)); var d: Vector3 = b.p - b.von; var w := Vector2(d.x, d.z); if w.length() > 190: w = w.normalized() * 190; b.p = _frei(Vector3(b.von.x + w.x, 0, b.von.z + w.y))
-	b.z = b.p; b.erde = t + 15.0; b.scharf = b.erde + rng.randf_range(8, 30); var _i := id
+	b.aus = t; b.von = auftakt.flieger.global_position + Vector3(rng.randf_range(-3, 3), -5, rng.randf_range(-3, 3)); var d: Vector3 = b.p - b.von; var w := Vector2(d.x, d.z); if w.length() > 250: w = w.normalized() * 250; b.p = _frei(Vector3(b.von.x + w.x, 0, b.von.z + w.y))
+	b.z = b.p; b.erde = t + 21.0; b.scharf = b.erde + rng.randf_range(8, 30); var _i := id
 func _luftort(b: Dictionary) -> Vector3: # gerechnete Lage beim Fallen und Gleiten
-	var f := clampf((t - b.aus) / (b.erde - b.aus), 0, 1); var q: Vector3 = (b.von as Vector3).lerp(b.p, smoothstep(0.0, 1.0, f)); q.y = lerpf(b.von.y, b.p.y + 58, minf(1, f / .30)) if f < .30 else lerpf(b.p.y + 58, b.p.y, (f - .30) / .70); return q
+	var f := clampf((t - b.aus) / (b.erde - b.aus), 0, 1); var q: Vector3 = (b.von as Vector3).lerp(b.p, smoothstep(0.0, 1.0, f)); q.y = lerpf(b.von.y, b.p.y + 78, minf(1, f / .34)) if f < .34 else lerpf(b.p.y + 78, b.p.y, (f - .34) / .66); return q
 func _bots(dt: float) -> void:
 	if auftakt and auftakt.phase == "flug":
 		for id: int in ferne: var b: Dictionary = ferne[id]; if b.has("ab") and not b.has("aus") and auftakt.fortschritt() >= b.ab: _absprung(b, id)
@@ -740,14 +760,14 @@ func _bots(dt: float) -> void:
 				if a.ki.zt > 6: a.queue_free(); akt.erase(id)
 			elif d > 135:
 				ferne[id] = {p = a.global_position, hp = a.hp, sch = a.sch, name = a.anzeige, z = a.ki.ziel, scharf = 0.0 if a.waffe != "hacke" else t + 6.0}
-				if a.modus != "boden": ferne[id].merge({p = a.ki.land, von = a.global_position, aus = t, erde = t + 9.0, z = a.ki.land}, true)
+				if a.modus != "boden": ferne[id].merge({p = a.ki.land, von = a.global_position, aus = t, erde = t + 11.0, z = a.ki.land}, true)
 				a.queue_free(); akt.erase(id); nah -= 1
 		var grenze: int = [9, 13, 18][G.qual]
 		for id: int in ferne.keys():
 			var b: Dictionary = ferne[id]; var d := 1e9; if b.has("ab") and not b.has("aus"): continue # sitzt noch im Flugzeug
 			if b.has("erde") and t < b.erde - .5: # in der Luft
 				var lp := _luftort(b); for m in mensch: d = minf(d, m.distance_to(lp))
-				if d < 230 and nah < grenze: var a := _bot_neu(id, b.name, 1000 - id, false); a.global_position = lp; a.hp = b.hp; a.modus = "fall" if lp.y > b.p.y + 57 else "gleit"; a.velocity = Vector3(0, -20, 0); a.ki.land = b.p; a.ki.ziel = b.z; a.gier = rng.randf() * TAU; a.neig = -.6; ferne.erase(id); nah += 1
+				if d < 230 and nah < grenze: var a := _bot_neu(id, b.name, 1000 - id, false); a.global_position = lp; a.hp = b.hp; a.modus = "fall" if lp.y > b.p.y + 77 else "gleit"; a.velocity = Vector3(0, -20, 0); a.ki.land = b.p; a.ki.ziel = b.z; a.gier = rng.randf() * TAU; a.neig = -.6; ferne.erase(id); nah += 1
 				continue
 			for m in mensch: d = minf(d, Vector2(m.x - b.p.x, m.z - b.p.z).length())
 			if d < 110 and nah < grenze and mensch.size() and mensch[0].y < 120: var a := _bot_neu(id, b.name, 1000 - id, t >= b.get("scharf", 0.0)); a.global_position = _frei(b.p); a.hp = b.hp; a.sch = b.get("sch", 0.0); a.ki.ziel = b.z; ferne.erase(id); nah += 1
@@ -905,13 +925,23 @@ func _process(dt: float) -> void:
 	for s in spuren: if s.visible: var z: float = s.get_meta("t") - dt; s.set_meta("t", z); if z < 0: s.visible = false
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
-		a.zeigen(dt, a.get_meta("l", 1.0)); if a.modus == "boden" and a.lebt and a.is_on_floor(): a.schritt_t += Vector2(a.velocity.x, a.velocity.z).length() * dt; if a.schritt_t > 1.9: a.schritt_t = 0; ton.da("schritt", a.global_position, -10 if a.ducken else (-4 if a == ich else 0))
+		a.zeigen(dt, a.get_meta("l", 1.0)); _schritte(a)
 	sam_t += dt; if sam_t > .12: sam_t = 0; _selbst_sammeln()
 	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt and (dt > .012 or ld_takt % 2 == 0): _geist()
 	if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
 	welt.gras_um(kam.global_position)
 var wind_p: CPUParticles3D; var sam_t := 0.0
+func _schritte(a: Akteur) -> void: # ein Geräusch je Fußaufsatz, im Takt der Beine
+	var k := floori(a.sol.phase * 2.0 + .12); if k == a.schritt_n: return
+	a.schritt_n = k; var v := Vector2(a.velocity.x, a.velocity.z).length()
+	if a.modus != "boden" or not a.lebt or v < 1.0 or a.luft_z > .08: return
+	var p := a.global_position; var d := p.distance_to(ich.global_position); if a != ich and d > 34: return
+	var grund := "gras"; var auf := bau.rampe_unter(p).size() > 0 or p.y > welt.hoch(p.x, p.z) + .25
+	if auf or welt.haus_an(p + Vector3(0, .5, 0)): grund = "holz"
+	elif p.z < 900 and welt.karte.get_pixel(clampi(int(p.x) + 512, 0, welt.karte.get_width() - 1), clampi(int(p.z) + 512, 0, welt.karte.get_height() - 1)).r > .5: grund = "stein"
+	var laut := .30 if a.ducken else (1.0 if v > 5.2 else .62); ton.schritt(p, grund, a == ich, laut)
+	if not a.ducken: hud.laut_da(a, p, "schritt")
 func _luftwirkung() -> void: # Luftschlieren und Rauschen beim Fallen und Gleiten
 	if auftakt == null: return
 	var fall := ich.modus == "fall" and ich.lebt; var v := ich.velocity.length()

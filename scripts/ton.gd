@@ -1,13 +1,12 @@
 class_name Ton
 extends Node3D
-# Geräusche werden beim Start berechnet, keine Tondateien nötig
+# Geräusche werden beim Start berechnet, nur die Schritte sind echte Aufnahmen (Quellen: toene/QUELLEN.txt)
 var st := {}; var pool: Array[AudioStreamPlayer3D] = []; var i := 0; var flach := AudioStreamPlayer.new()
 func _ready() -> void:
 	st.gewehr = _k(.34, func(t: float, r: float) -> float: return r * exp(-t * 26) * 1.1 + sin(t * 520 * exp(-t * 9)) * exp(-t * 17) * .8 + r * exp(-t * 8) * .16)
 	st.flinte = _k(.6, func(t: float, r: float) -> float: return r * exp(-t * 14) * 1.2 + sin(t * 330 * exp(-t * 7)) * exp(-t * 10) * .9 + r * exp(-t * 5) * .2)
 	st.praezision = _k(.9, func(t: float, r: float) -> float: return r * exp(-t * 18) * 1.3 + sin(t * 380 * exp(-t * 6)) * exp(-t * 9) * .8 + r * exp(-t * 3.4) * .22)
 	st.pistole = _k(.25, func(t: float, r: float) -> float: return r * exp(-t * 36) + sin(t * 700 * exp(-t * 12)) * exp(-t * 24) * .7)
-	st.schritt = _k(.12, func(t: float, r: float) -> float: return r * exp(-t * 60) * .5 + sin(t * 420) * exp(-t * 50) * .3)
 	st.bau = _k(.22, func(t: float, r: float) -> float: return (sin(t * 1100) + sin(t * 1730) * .6) * exp(-t * 32) * .5 + r * exp(-t * 45) * .6 + sin(maxf(0, t - .08) * 900) * exp(-maxf(0, t - .08) * 40) * (.5 if t > .08 else 0.0))
 	st.hacke = _k(.18, func(t: float, r: float) -> float: return sin(t * 2600) * exp(-t * 40) * .4 + r * exp(-t * 50) * .7)
 	st.bruch = _k(.5, func(t: float, r: float) -> float: return r * exp(-t * 9) * (.6 + .4 * sin(t * 90)) * .8)
@@ -26,7 +25,17 @@ func _ready() -> void:
 	st.wind = _k(1.0, func(t: float, r: float) -> float: return r * (.8 + .2 * sin(t * TAU * 2)) * .7); st.wind.loop_mode = AudioStreamWAV.LOOP_FORWARD; st.wind.loop_end = 22050
 	mo.stream = st.motor; wi.stream = st.wind; add_child(mo); add_child(wi); add_child(mu)
 	for k in 14: var p := AudioStreamPlayer3D.new(); p.unit_size = 9; p.max_distance = 260; p.attenuation_filter_cutoff_hz = 6000; add_child(p); pool.append(p)
-	add_child(flach)
+	add_child(flach); add_child(fuss)
+	for k: String in ["gras", "holz", "stein", "kies", "diele"]:
+		schr[k] = []
+		for n in [0, 2, 4, 6, 7]: var w := AudioStreamWAV.new(); w.format = AudioStreamWAV.FORMAT_16_BITS; w.mix_rate = 22050; w.data = FileAccess.get_file_as_bytes("res://toene/%s%d.dat" % [k, n]); schr[k].append(w)
+	for k in 5: var p := AudioStreamPlayer3D.new(); p.unit_size = 5.0; p.max_distance = 34; p.attenuation_filter_cutoff_hz = 9000; add_child(p); fusse.append(p)
+var schr := {}; var fuss := AudioStreamPlayer.new(); var fusse: Array[AudioStreamPlayer3D] = []; var _fi := 0; var _fn := 0
+func schritt(p: Vector3, grund: String, eigen: bool, laut: float) -> void: # grund: gras, stein, holz. Gegner klingen anders: Kies draußen, Dielen drinnen
+	if G.E.schritt <= .01 or laut <= .01: return
+	_fn += 1; var art := grund if eigen else ("diele" if grund == "holz" else "kies"); var li: Array = schr[art]; var w: AudioStreamWAV = li[(_fn * 2 + randi() % 2) % li.size()]; var db := linear_to_db(laut * G.E.schritt) + randf_range(-1.5, 1.0)
+	if eigen: fuss.stream = w; fuss.volume_db = db - 21.0; fuss.pitch_scale = randf_range(.93, 1.04) * (1.03 if _fn % 2 else .97); fuss.play()
+	else: var a := fusse[_fi]; _fi = (_fi + 1) % fusse.size(); a.stream = w; a.global_position = p; a.volume_db = db - 5.0; a.pitch_scale = randf_range(.84, .96); a.play()
 func _k(l: float, f: Callable) -> AudioStreamWAV:
 	var n := int(l * 22050); var b := PackedByteArray(); b.resize(n * 2); var r := RandomNumberGenerator.new(); r.seed = n; var z := 0.0
 	for j in n: z = lerpf(z, r.randf_range(-1, 1), .72); b.encode_s16(j * 2, int(clampf(f.call(j / 22050.0, z), -1, 1) * 30000))

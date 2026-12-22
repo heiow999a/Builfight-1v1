@@ -1,7 +1,7 @@
 class_name Auftakt
 extends Node3D
 # Beginn einer Battle-Royale-Runde: Spawninsel mit Countdown, Einstieg ins Transportflugzeug, Flug quer über die Karte, Absprung
-const ORT := Vector3(0, 0, 1800); const R := 62.0; const WARTE := 10.0; const HOEHE := 175.0; const TEMPO := 36.0
+const ORT := Vector3(0, 0, 1800); const R := 62.0; const WARTE := 10.0; const HOEHE := 265.0; const TEMPO := 36.0
 const KL := 6.9; const OFFEN := .272; const ZU := -.398; const LAUF := 6.4 # Rampe: Länge, Winkel offen und zu; Lauftempo beim Einsteigen
 var sp: Spiel; var phase := "insel"; var t := 0.0; var flieger := Node3D.new(); var props: Array[Node3D] = []; var a := Vector3.ZERO; var b := Vector3.ZERO; var dauer := 1.0; var insel := Node3D.new(); var gaeste: Array[Soldat] = []; var start := {}; var blende := 0.0; var klappe := Node3D.new(); var voll := -1.0; var gesprungen := false; var _alt := 11
 func _init(s: Spiel, saat: int) -> void:
@@ -84,14 +84,14 @@ func takt(dt: float) -> void:
 				if voll >= 0: ziel += flieger.position - (ORT + Vector3(0, 3.55, -14)) # im Flugzeug mitfahren
 				node.global_position = ziel; var v := ri * LAUF
 				if node is Akteur:
-					var x := node as Akteur; x.netz_ziel = ziel; x.velocity = v; x.neig = 0; x.modus = "boden"
+					var x := node as Akteur; x.gefuehrt = .1; x.netz_ziel = ziel; x.velocity = v; x.neig = 0; x.modus = "boden"
 					if v.length() > .5: x.gier = lerp_angle(x.gier, atan2(-v.x, -v.z), .18)
 				else:
 					var g := node as Soldat; g.tempo = v
 					if v.length() > .5: g.rotation.y = lerp_angle(g.rotation.y, atan2(-v.x, -v.z), .18)
 				if voll >= 0 and t - voll > 1.7: node.visible = false
 			if fertig and voll < 0: voll = t + .25 # erst wenn der Letzte sitzt
-			if voll < 0: sp.ton.motor(clampf(.3 + t * .03, 0, .6)); return
+			if voll < 0: sp.ton.motor(clampf(.3 + t * .03, 0, .6)); _regen(dt); return
 			var u := maxf(0, t - voll); klappe.rotation.x = lerpf(OFFEN, ZU, smoothstep(0.0, 1.6, u)); sp.ton.motor(clampf(.5 + u * .15, 0, 1)); u = maxf(0, u - 1.5)
 			flieger.position = ORT + Vector3(0, 3.55 + maxf(0, u - 1.5) * maxf(0, u - 1.5) * 3.0, -14 - u * u * 6.5); flieger.rotation.x = clampf((u - 1.2) * .16, 0, .2)
 			if u > 3.2: blende = clampf((u - 3.2) / .3, 0, 1)
@@ -102,6 +102,8 @@ func takt(dt: float) -> void:
 			if not gesprungen and (ich.spr and t > 1.0 or fortschritt() > .90): springen()
 			if gesprungen: sp.ton.motor(clampf(1.0 - ich.global_position.distance_to(flieger.global_position) / 160.0, 0, .9))
 			if fortschritt() >= 1.0: _fertig()
+	_regen(dt)
+func _regen(dt: float) -> void: # Beine der Mitreisenden und Propeller, in jeder Phase
 	for g in gaeste: g.schritt(dt)
 	for p in props: p.rotate_z(dt * (30.0 if phase != "insel" else 3.0))
 func _ort(k: Variant) -> Vector3: return (sp.akt[k] as Node3D).global_position if k is int else (k as Node3D).global_position

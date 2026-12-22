@@ -20,6 +20,7 @@ func _lauf(was: String) -> void:
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
 	elif was == "steuer": await steuern(); return
+	elif was == "eingabe": await PruefEingabe.new(self).lauf()
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")
 	if not OS.has_feature("web"): m.get_tree().quit()
@@ -378,12 +379,18 @@ func luft() -> void: # Filmstreifen der Flughaltungen: Seite, vorn, hinten
 		for k in 3: c.position = [Vector3(6.2, 1.6, 0), Vector3(1.5, 1.2, -6.0), Vector3(0, 2.8, 6.6)][k] * (1.5 if g else .82); c.look_at(Vector3(0, 1.9 if g else 1.0, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, z * 300))
 		a.queue_free(); await warte(1)
 	im.save_webp("%s/luft.webp" % aus); await pistolenbild(sv, c)
-	im = Image.create(1800, 600, false, Image.FORMAT_RGBA8); c.fov = 30; var hf := Soldat.new(Color.WHITE, "s20", "h06"); sv.add_child(hf); hf.nimm("hacke"); hf.waffe.visible = true
+	im = Image.create(2100, 1200, false, Image.FORMAT_RGBA8); var gi := 0
+	for gid: Array in Katalog.GLEITER: # alle Gleiter: hält die Hand wirklich die Stange?
+		var a := Akteur.new(Color.WHITE, ["s02", gid[0], ""]); a.modus = "gleit"; sv.add_child(a); a.set_physics_process(false); a.neig = -.4; var gr := 0.0
+		for k in 70: a.velocity = Vector3(sin(k * .1) * 9, -6, -12); a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.04, 1.0); if k > 20: a.sol.fk(); for sn: String in ["LeftHand", "RightHand"]: var hd: Vector3 = a.sol.gp[Soldat.BI[sn]]; var dy := Vector2(hd.y - (Soldat.STANGE + a.sol.schirm.position.y), hd.z - .02).length(); gr = maxf(gr, dy)
+		await m.get_tree().create_timer(.75).timeout; a.sol._hist = 0; a.sol._takt = 0; a.zeigen(.001, 1.0); var nh := 0.0; for sn: String in ["LeftHand", "RightHand"]: nh = maxf(nh, Vector2(a.sol.gp[Soldat.BI[sn]].y - (Soldat.STANGE * a.sol.schirm.scale.y + a.sol.schirm.position.y), a.sol.gp[Soldat.BI[sn]].z - .02).length())
+		print("GRIFF ", gid[0] if gid[0] != "" else "Standard", " Handgelenk zur Stange %.3f m, größter Abstand im Schwung %.3f m" % [nh, gr]); c.fov = 34; c.position = Vector3(2.0, 1.6, -4.2); c.look_at(Vector3(0, 1.65, 0)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(gi % 7 * 300, gi / 7 * 300)); gi += 1; a.queue_free(); await warte(1)
+	im.save_webp("%s/gleiter.webp" % aus); im = Image.create(2400, 600, false, Image.FORMAT_RGBA8); c.fov = 30; var hf := Soldat.new(Color.WHITE, "s20", "h06"); sv.add_child(hf); hf.nimm("hacke"); hf.waffe.visible = true
 	for k in 40: hf._hist = 0; hf._takt = 0; hf.schritt(.05)
 	for reihe in 2:
 		hf.hieb()
-		for k in 6:
-			var zp: float = [.02, .22, .36, .43, .56, .8][k]; hf.schlag = 1 - zp; hf._hist = 0; hf._takt = 0; hf.schritt(.0001); c.position = Vector3(3.4, 1.7, -3.6) if reihe == 0 else Vector3(-1.4, 2.2, 4.6); c.look_at(Vector3(0, 1.05, -.2)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, reihe * 300))
+		for k in 8:
+			var zp: float = [.05, .12, .18, .225, .255, .29, .42, .62][k] / Soldat.HDAUER; hf.schlag = 1 - zp; hf._hist = 0; hf._takt = 0; hf.schritt(.0001); c.position = Vector3(3.4, 1.7, -3.6) if reihe == 0 else Vector3(-1.4, 2.2, 4.6); c.look_at(Vector3(0, 1.05, -.2)); await warte(3); await RenderingServer.frame_post_draw; var b := sv.get_texture().get_image(); b.convert(Image.FORMAT_RGBA8); im.blit_rect(b, Rect2i(0, 0, 300, 300), Vector2i(k * 300, reihe * 300))
 		hf.schlag = 0
 	hf.queue_free(); im.save_webp("%s/hieb.webp" % aus)
 	var tr := Truhe.new(); sv.add_child(tr); im = Image.create(1200, 300, false, Image.FORMAT_RGBA8); c.fov = 30

@@ -19,7 +19,7 @@ var neu_preset := true
 # Admin-Menü (Code 0001), wirkt nur ohne Mitspieler
 const ADEF := {unl = false, aim = false, aimStr = 85.0, aimFov = 40.0, aimBone = 0.0, aimKey = 0.0, aimFovShow = true, aimVis = false, wallHit = true, wallAll = 1.0, trig = false, trigMs = 60.0, noRec = false, noSpr = false, rapid = 100.0, infAmmo = false, instRel = false, esp = false, chams = true, box = true, name = true, dist = true, hp = true, wpn = true, line = false, loot = false, espD = 1000.0, radar = false, god = false, speed = 100.0, jump = 100.0, fly = false, noclip = false, freeze = false, stufe = 1.0, storm = false, time = 100.0, unbreak = false, infMats = false}
 var adm := ADEF.duplicate()
-const EDEF := {touch_ziel = 1.0, touch_bau = 1.0, pad_ziel = 1.0, pad_bau = 1.0, tot = .14, invy = false, hilfe = true, hud_g = 1.0, hud_a = 1.0, pos = {}, aufl = 1.0, fps = 120.0, sicht = 65.0, schatten = true, laut = 1.0, musik = 1.0, fps_an = 0.0}
+const EDEF := {touch_ziel = 1.0, touch_bau = 1.0, pad_ziel = 1.0, pad_bau = 1.0, tot = .14, invy = false, hilfe = true, hud_g = 1.0, hud_a = 1.0, pos = {}, aufl = 1.0, fps = 120.0, sicht = 65.0, schatten = true, laut = 1.0, musik = 1.0, fps_an = 0.0, schritt = 1.0, laute = true}
 const PRESET := ["120fps-Performance", "Balanced", "Quality"]
 var sparen := 0 # 0 bis 3: zusätzliche Sparstufen, wenn das Gerät warm wird
 var E := EDEF.duplicate(true) # alles aus dem Menü Optionen

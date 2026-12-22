@@ -6,7 +6,7 @@ var hp := 100.0; var sch := 0.0; var lebt := true; var abschuesse := 0
 var gier := 0.0; var neig := 0.0; var ducken := false; var zielen := false; var sprint := false; var modus := "boden" # fall, gleit, boden
 var waffe := "hacke"; var platz := 0; var stufe := 0; var magazin := {}; var vorrat := {leicht = 0, mittel = 0, schwer = 0, schrot = 0}; var slots: Array = [{}, {}, {}, {}, {}]; var mat := {holz = 0, ziegel = 0, metall = 0}
 var takt := 0.0; var ladezeit := 0.0; var heilzeit := 0.0; var heilart := ""; var streu := 0.0; var wunsch := Vector2.ZERO; var spr := false
-var sol: Soldat; var form := CollisionShape3D.new(); var kap := CapsuleShape3D.new(); var netz_ziel := Vector3.ZERO; var netz_v := Vector3.ZERO; var stumm := 0.0; var hoch_ := false; var schritt_t := 0.0
+var sol: Soldat; var form := CollisionShape3D.new(); var kap := CapsuleShape3D.new(); var netz_ziel := Vector3.ZERO; var netz_v := Vector3.ZERO; var stumm := 0.0; var hoch_ := false; var schritt_n := 0
 var ki := {}; var luft_t := 0.0; var tempo_f := 1.0; var sprung_f := 1.0; var flug := false; var geist := false
 func sl() -> Dictionary: return slots[platz - 1] if platz > 0 else {} # aktiver Platz
 func _init(f := Color.WHITE, kit: Array = ["", "", ""]) -> void:
@@ -17,14 +17,16 @@ func merk() -> void: # Lage je Rechenschritt merken, dazwischen wird für jedes 
 func glatt() -> Vector3: return g0.lerp(g1, Engine.get_physics_interpolation_fraction()) if g0 != Vector3.INF and g1.distance_to(global_position) < 2.5 else global_position
 func kopf() -> Vector3: return global_position + Vector3(0, 1.62 if not ducken else 1.22, 0)
 func blick() -> Vector3: return Basis(Vector3.UP, gier) * (Basis(Vector3.RIGHT, neig) * Vector3.FORWARD)
+const GLEITAB := 78.0 # spätestens in dieser Höhe öffnet der Gleiter: mindestens zehn Sekunden bis zum Boden
+var gefuehrt := 0.0 # läuft gerade auf vorgegebenem Weg (Einstieg)
 func laufen(dt: float, boden: float) -> void:
 	var b := Basis(Vector3.UP, gier); var w := b * Vector3(wunsch.x, 0, wunsch.y); var v := 4.3
 	if modus == "flug": return
 	if modus == "fall" or modus == "gleit":
-		luft_t += dt; var auf := modus == "gleit"; var st := smoothstep(-.45, -1.15, neig); var sink := lerpf(6.0, 13.0, st) if auf else lerpf(27.0, 46.0, st); var vor := lerpf(16.0, 9.0, st) if auf else lerpf(17.0, 9.0, st); var zv := w * vor
+		luft_t += dt; var auf := modus == "gleit"; var st := smoothstep(-.45, -1.15, neig); var sink := lerpf(4.8, 7.4, st) if auf else lerpf(24.0, 38.0, st); var vor := lerpf(16.0, 9.0, st) if auf else lerpf(17.0, 9.0, st); var zv := w * vor
 		if auf and wunsch.length() < .1: zv = b * Vector3(0, 0, -6.5)
 		velocity = velocity.lerp(Vector3(zv.x, -sink, zv.z), minf(1, dt * (2.4 if auf else 1.5))); move_and_slide(); var hoehe := global_position.y - boden
-		if not auf and (hoehe < 58 or spr and hoehe < 400 and luft_t > .8): modus = "gleit"; velocity.y *= .35; sol.schirm_auf(true)
+		if not auf and (hoehe < GLEITAB or spr and hoehe < 400 and luft_t > .8): modus = "gleit"; velocity.y *= .35; sol.schirm_auf(true)
 		if is_on_floor() or hoehe < .15: modus = "boden"; sol.landung = 1.0; sol.schirm_auf(false); velocity.y = 0; luft_t = 0
 		return
 	if flug: # Admin: Fliegen, Springen hoch, Ducken runter
@@ -75,7 +77,7 @@ func zeigen(dt: float, l: float) -> void:
 	elif modus != "gleit" and sol.schirm and sol.schirm.visible: sol.schirm_auf(false)
 	if not lebt: sol.tot = minf(1, sol.tot + dt * 2.4); sol.rotation.x = -sol.tot * 1.5; sol.position = Vector3(0, sol.tot * .22, 0)
 	else:
-		sol.tot = 0; var gl := modus == "gleit"; var hg := Vector2(velocity.x, velocity.z).length(); luft_z = 0.0 if modus != "boden" or bot and is_on_floor() or not bot and lokal and is_on_floor() or not bot and not lokal and absf(velocity.y) < 1.5 or bot and absf(velocity.y) < 2 else luft_z + dt; sol.sprung = lerpf(sol.sprung, 1.0 if luft_z > .05 else 0.0, minf(1, dt * (12 if luft_z > 0 else 16))); sol.vy = velocity.y; roll = lerpf(roll, sol.kurve * .50 if gl else (clampf(gier_v * hg * .012, -.12, .12) if modus == "boden" else 0.0), minf(1, dt * 5)); nick = lerpf(nick, -.32 * sol.sturz - .05 if gl else 0.0, minf(1, dt * 3)); var P := Vector3(0, 2.3 if gl or modus != "boden" else 0.0, 0); var B := Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, nick); sol.basis = B; sol.position = P - B * P if gl or absf(roll) + absf(nick) > .01 else Vector3.ZERO # Gleiter legt sich mit in die Kurve
+		sol.tot = 0; var gl := modus == "gleit"; var hg := Vector2(velocity.x, velocity.z).length(); gefuehrt -= dt; luft_z = 0.0 if gefuehrt > 0 or modus != "boden" or bot and is_on_floor() or not bot and lokal and is_on_floor() or not bot and not lokal and absf(velocity.y) < 1.5 or bot and absf(velocity.y) < 2 else luft_z + dt; sol.sprung = lerpf(sol.sprung, 1.0 if luft_z > .05 else 0.0, minf(1, dt * (12 if luft_z > 0 else 16))); sol.vy = velocity.y; roll = lerpf(roll, sol.kurve * .50 if gl else (clampf(gier_v * hg * .012, -.12, .12) if modus == "boden" else 0.0), minf(1, dt * 5)); nick = lerpf(nick, -.32 * sol.sturz - .05 if gl else 0.0, minf(1, dt * 3)); var P := Vector3(0, 2.3 if gl or modus != "boden" else 0.0, 0); var B := Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, nick); sol.basis = B; sol.position = P - B * P if gl or absf(roll) + absf(nick) > .01 else Vector3.ZERO # Gleiter legt sich mit in die Kurve
 	sol.position += global_basis.inverse() * (glatt() - global_position)
 	sol.schritt(dt)
 func _andere() -> String:

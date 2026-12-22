@@ -136,7 +136,7 @@ func schritt(dt: float) -> void:
 	if dt < .011 and e > 60: alle *= 2 # bei hoher Bildrate rechnen entfernte Figuren jedes zweite Bild
 	if _takt % alle: return
 	dt = _hist; _hist = 0; if e > 62500: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt * 2.05)
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER)
 	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; landung = maxf(0, landung - dt * 2.4)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
 	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
@@ -145,7 +145,7 @@ func schritt(dt: float) -> void:
 	_ueb = maxf(0, _ueb - dt / (.28 if tanz != "" or am_boden else .45))
 	if hal.size():
 		_haltung(hal); waffe.visible = false; ruecken.visible = false; _setzen(); return
-	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0)
+	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0); var hl: Array = _hieb_lage() if w_art == "hacke" else RUHE; ducken = maxf(ducken, float(hl[4]))
 	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
 	for i in PAR.size():
 		var q := probe(I, ti, i)
@@ -161,7 +161,7 @@ func schritt(dt: float) -> void:
 	var dy := -.52 * anlegen * (1 - schlag * .5) - ax + stand if w_art != "hacke" else -ax + stand; var s1: int = BI.Spine; var s2: int = BI.Spine1; var s3: int = BI.Spine2
 	if gleit > .5: dy = 0
 	var beuge := 0.0
-	if w_art == "hacke" and schlag > 0: var hl := _hieb_lage(); dy += hl[2]; beuge = hl[3]
+	if w_art == "hacke" and schlag > 0: dy += hl[2]; beuge = hl[3]
 	for i: int in [s1, s2, s3]: dreh(i, Quaternion(Vector3.UP, dy / 3.0)); fk()
 	var nq := Quaternion(Vector3.RIGHT, (neig * .85 - .10 * anlegen - .22 * renn * geh - .24 * ducken * (1 - zielen * .6) - .12 * sprung + beuge) / 3.0 * (1 - gleit)); for i: int in [s1, s2, s3]: dreh(i, nq); fk()
 	dreh(BI.Neck, Quaternion(Vector3.UP, -dy * .45)); fk(); dreh(BI.Head, Quaternion(Vector3.UP, -dy * .5) * Quaternion(Vector3.RIGHT, .16 * anlegen * zielen)); fk()
@@ -235,22 +235,27 @@ func _korr() -> Transform3D: return _korr_fuer(w_art)
 func _korr_fuer(w: String) -> Transform3D: # Fremdmodelle auf unsere Achsen (Lauf nach -Z, Ursprung am Griff)
 	if w == "pistole": return Transform3D(Basis(Vector3.UP, PI * 1.5), Vector3(0, -.12, -.06))
 	return Transform3D.IDENTITY
-# Hieb mit beiden Händen, abwechselnd von rechts und links: [Zeit, Griffort (relativ zum Hals), Stielrichtung, Drehung im Rumpf, Vorbeuge]
-const HIEB := [[0.0, Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0], [.20, Vector3(.25, .02, -.12), Vector3(.42, .72, .56), -.62, .12], [.27, Vector3(.24, .06, -.16), Vector3(.40, .70, .60), -.60, .10], [.36, Vector3(.10, .02, -.46), Vector3(.12, .62, -.78), -.05, -.12], [.42, Vector3(-.02, -.30, -.55), Vector3(-.16, -.10, -1.0), .42, -.36], [.52, Vector3(-.10, -.46, -.46), Vector3(-.42, -.40, -.82), .56, -.40], [.72, Vector3(.02, -.50, -.36), Vector3(-.10, .30, -.80), .28, -.16], [1.0, Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0]]
-var hieb_n := 0
-func hieb() -> void: schlag = 1.0; hieb_n += 1
-func _hieb_lage() -> Array: # [Ort, Richtung, Drehung, Beuge]
-	var t := 1.0 - schlag if schlag > 0 else 0.0; var k := 0
-	while k < HIEB.size() - 2 and t > HIEB[k + 1][0]: k += 1
-	var a: Array = HIEB[k]; var b: Array = HIEB[k + 1]; var f := clampf((t - a[0]) / (b[0] - a[0]), 0, 1); f = f * f if k == 2 else (f if k == 3 else f * f * (3 - 2 * f)); var vo: Array = HIEB[maxi(k - 1, 0)]; var na: Array = HIEB[mini(k + 2, HIEB.size() - 1)]
-	var o: Vector3 = (a[1] as Vector3).cubic_interpolate(b[1], vo[1], na[1], f) if k in [2, 3] else (a[1] as Vector3).lerp(b[1], f); var u := (a[2] as Vector3).normalized().slerp((b[2] as Vector3).normalized(), f); var dr := lerpf(a[3], b[3], f); var be := lerpf(a[4], b[4], f)
-	if hieb_n % 2 == 0 and schlag > 0: # von links: gespiegelt, Anfang und Ende bleiben gleich
-		var w := smoothstep(0.0, .16, t) * smoothstep(1.0, .74, t); o = o.lerp(Vector3(.10 - o.x, o.y, o.z), w); u = u.lerp(Vector3(-u.x, u.y, u.z), w).normalized(); dr *= 1 - 2 * w
-	return [o, u, dr, be]
+# Hieb: Ausholen über die rechte Schulter, der Kopf der Hacke eilt den Händen nach und schnappt erst kurz vor dem Einschlag durch.
+# Lage: [Griffort zum Hals, Stielrichtung, Drehung im Rumpf, Vorbeuge, Knie, Schneidenrichtung, obere Hand am Stiel]
+const HDAUER := .86; const RUHE := [Vector3(.17, -.44, -.30), Vector3(.30, .86, -.42), 0.0, 0.0, 0.0, Vector3(-.22, -.75, -.62), 0.0]
+var hieb_n := 0; var _h0: Array = RUHE
+func hieb() -> void: _h0 = _hieb_lage(); schlag = 1.0; hieb_n += 1
+static func _misch(a: Array, b: Array, f: float) -> Array: return [(a[0] as Vector3).lerp(b[0], f), (a[1] as Vector3).normalized().slerp((b[1] as Vector3).normalized(), f), lerpf(a[2], b[2], f), lerpf(a[3], b[3], f), lerpf(a[4], b[4], f), (a[5] as Vector3).normalized().slerp((b[5] as Vector3).normalized(), f), lerpf(a[6], b[6], f)]
+func _schwung(arm: float, stiel: float, dr: float, be: float, kn: float, hand: float) -> Array: # Lage auf der Schwungebene; Winkel 0 oben, 1.57 vorn
+	var o := Vector3(.36 if hieb_n % 2 else .20, .93, 0).normalized(); var v := Vector3(-.24 if hieb_n % 2 else -.10, -.08, -1).normalized(); v = (v - o * v.dot(o)).normalized()
+	return [Vector3(.06, -.21, -.05) + (o * cos(arm) + v * sin(arm)) * .46, o * cos(stiel) + v * sin(stiel), dr, be, kn, v * cos(stiel) - o * sin(stiel), hand]
+func _hieb_lage() -> Array:
+	if schlag <= 0: return RUHE
+	var s := (1.0 - schlag) * HDAUER
+	if s < .18: var f := s / .18; return _misch(_h0, _schwung(-.10, -1.30, -.60, .10, .10, 1.0), f * f * (3 - 2 * f)) # ausholen, Gewicht nach hinten
+	if s < .28: var f := (s - .18) / .10; return _schwung(lerpf(-.10, 1.42, pow(f, 1.5)), lerpf(-1.30 - .32 * sin(f * PI) * (1 - f), 1.76, pow(f, 2.5)), lerpf(-.60, .40, pow(f, 1.2)), lerpf(.10, -.40, f), lerpf(.10, .46, f * f), 1 - f) # Schlag
+	if s < .34: var f := (s - .28) / .06; return _schwung(1.42 + .08 * f, 1.76 + .10 * f + .035 * sin(f * 19.0) * (1 - f), .42, -.42, .46, 0.0) # sitzt fest, zittert nach
+	if s < .47: var f := (s - .34) / .13; f = f * f * (3 - 2 * f); return _schwung(lerpf(1.50, 1.16, f), lerpf(1.86, 1.22, f), lerpf(.42, .24, f), lerpf(-.42, -.20, f), lerpf(.46, .16, f), 0.0) # herausziehen
+	var f := (s - .47) / (HDAUER - .47); return _misch(_schwung(1.16, 1.22, .24, -.20, .16, 0.0), RUHE, f * f * (3 - 2 * f))
 func _hacke() -> void:
-	waffe.visible = true; var hal := gp[BI.Neck]; var q := _hieb_lage(); var ruhe := smoothstep(0.0, .15, 1.0 - schlag) * smoothstep(1.0, .8, 1.0 - schlag) if schlag > 0 else 0.0; var wipp := sin(phase * TAU * 2) * .018 * geh * (1 - ruhe); var quer := sin(phase * TAU) * .03 * geh * (1 - ruhe)
-	var u: Vector3 = (q[1] as Vector3 + Vector3(quer * 1.5, 0, -.35 * renn * geh * (1 - ruhe))).normalized(); var o := hal + (q[0] as Vector3) + Vector3(quer, wipp - .05 * renn * geh * (1 - ruhe), 0); var sch := Vector3(-.22 * (1 if hieb_n % 2 or schlag <= 0 else -1), -.75, -.62); var z := -(sch - u * sch.dot(u)).normalized(); var x := u.cross(z).normalized()
-	var tr := _ziehen(Transform3D(Basis(x, u, z), o)); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02, 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.9, -.9, .25)); _greif("Left", tr, Vector3(0, -.21, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.9, -.9, .25))
+	waffe.visible = true; var hal := gp[BI.Neck]; var q := _hieb_lage(); var s := (1.0 - schlag) * HDAUER; var frei_ := 1.0 if schlag <= 0 else smoothstep(.55, HDAUER, s); var wipp := sin(phase * TAU * 2) * .018 * geh * frei_; var quer := sin(phase * TAU) * .03 * geh * frei_
+	var u: Vector3 = (q[1] as Vector3 + Vector3(quer * 1.5, 0, -.35 * renn * geh * frei_)).normalized(); var o := hal + (q[0] as Vector3) + Vector3(quer, wipp - .05 * renn * geh * frei_, 0); var sch: Vector3 = q[5]; var z := -(sch - u * sch.dot(u)).normalized(); var x := u.cross(z).normalized()
+	var tr := _ziehen(Transform3D(Basis(x, u, z), o)); waffe.transform = tr; _greif("Right", tr, Vector3(0, .02 + .15 * float(q[6]), 0), Vector3(-.25, 0, -1), Vector3(1, 0, -.2), Vector3(.9, -.9, .25)); _greif("Left", tr, Vector3(0, -.21, 0), Vector3(.4, 0, -1), Vector3(-1, 0, -.3), Vector3(-.9, -.9, .25))
 func _haengen() -> void:
 	waffe.visible = w_art != ""; waffe.transform = Transform3D(Basis(Vector3.BACK, 1.15) * Basis(Vector3.UP, PI * .5), gp[BI.Spine2] + Vector3(.02, -.12, .44)); _ruhe()
 	for s: float in [-1.0, 1.0]: var S := "Left" if s < 0 else "Right"; var z := Vector3(s * .33, gp[BI.Neck].y + .24, -.12); ik(BI[S + "Arm"], BI[S + "ForeArm"], BI[S + "Hand"], z, Vector3(s, -.7, .2)); _hand(S, Vector3(0, .25, -1).normalized(), Vector3(s, 0, 0))
@@ -270,10 +275,15 @@ static func schirmnetz() -> ArrayMesh:
 	for k in range(0, K + 1): # Rippen vorn offen, Leinen
 		var u := -1.0 + 2.0 * k / K; var s := -1.0 if u < 0 else 1.0; var o: Vector3 = P.call(u, .0, false); var un: Vector3 = P.call(u, .0, true); b2.balken("draht", o, un, .02)
 		if k % 2 == 0 or k == K:
-			for w: float in [.06, .42, .85]: b2.balken("draht", P.call(u, w, true), Vector3(s * .30, 2.35, .02 + (w - .4) * .12), .009)
-	for s: float in [-1.0, 1.0]: b2.balken("draht", Vector3(s * .30, 2.38, 0), Vector3(s * .19, 1.52, .06), .045, .012); b2.balken("draht", Vector3(s * .30, 2.38, .08), Vector3(s * .19, 1.52, .16), .045, .012)
+			for w: float in [.06, .42, .85]: b2.balken("draht", P.call(u, w, true), Vector3(s * .34, 2.385, .02), .009)
+	b2.rohr("metall", Vector3(-.385, 2.383, .02), Vector3(.385, 2.383, .02), .019, .019, 10, true) # Griffstange, am selben Ort wie bei allen anderen Gleitern
+	for s: float in [-1.0, 1.0]: b2.rohr("dunkel", Vector3(s * .19, 2.383, .02), Vector3(s * .35, 2.383, .02), .025, .025, 10, true)
 	var bn := b2.netz(); for i in bn.get_surface_count(): am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bn.surface_get_arrays(i)); am.surface_set_material(am.get_surface_count() - 1, bn.surface_get_material(i))
 	return am
+const STANGE := 2.383 # Höhe der Griffstange in jedem Gleitermodell
+func _entfalten(f: float) -> void: # Flügel klappt auf, die Stange bleibt dabei in den Händen
+	if schirm == null or not is_instance_valid(schirm): return
+	var k := Vector3(lerpf(.74, 1.0, f), lerpf(.32, 1.0, f), lerpf(.35, 1.0, f)); schirm.scale = k; schirm.position = Vector3(0, STANGE - .39 - STANGE * k.y, 0)
 func schirm_auf(an: bool) -> void:
 	if an and schirm == null:
 		if gleiter_id == "" and not NM.has("schirm"): NM["schirm"] = schirmnetz()
@@ -281,5 +291,5 @@ func schirm_auf(an: bool) -> void:
 	if schirm and schirm.visible != an or an and gleit < .5:
 		schirm.visible = an
 		if an: # aufklappen, kurz überschwingen
-			var tw := schirm.create_tween().set_parallel(); schirm.scale = Vector3(.12, .25, .3); schirm.position.y = -.5; tw.tween_property(schirm, "scale", Vector3.ONE, .55).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); tw.tween_property(schirm, "position:y", 0.0 if gleiter_id == "" else -.39, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			schirm.create_tween().tween_method(_entfalten, 0.0, 1.0, .6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _entfalten(0.0)
 	gleit = 1.0 if an else 0.0

@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=560; ARGS="--test=bau --qual=0 --touch=1"; BILDER="--nur=strasse,dorf2 --qual=0 --touch=1 --fein=.85"; BILDTEST=bilder
+KOPFLOS=1; ZEIT=560; ARGS="--test=eingabe --qual=0"; BILDER="--nur=auftakt --qual=1 --fein=.8"; BILDTEST=schau

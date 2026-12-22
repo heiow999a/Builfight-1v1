@@ -1,0 +1,5 @@
+Schrittgeraeusche (bearbeitet: gekuerzt, gefiltert, Pegel angeglichen)
+- gras, holz, stein, diele: swuing, freesound.org/people/swuing, Sounds 38873, 38874, 38876, CC BY 3.0 (creativecommons.org/licenses/by/3.0)
+- diele zusaetzlich: ceberation, freesound.org Sound 235524, CC BY 3.0
+- kies: Ali_6868, freesound.org Pack 21608, CC0
+Zusammenstellung aus C-Dogs SDL (github.com/cxong/cdogs-sdl)

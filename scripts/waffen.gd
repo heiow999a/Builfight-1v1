@@ -1,7 +1,7 @@
 class_name Waffen
 # Waffen und Dinge für die 5 Plätze. rueck: Hochschlag, seit: Seitenzug, muster: wie gleichmäßig er zieht, holt: wie viel davon zurückfedert
 const W := {
-	hacke = {name = "Spitzhacke", sch = 20.0, takt = .55, weit = 2.9, mag = 0, streu = 0.0, kopf = 1.0, n = 1, bau = 50.0, mun = ""},
+	hacke = {name = "Spitzhacke", sch = 20.0, takt = .58, weit = 2.9, mag = 0, streu = 0.0, kopf = 1.0, n = 1, bau = 50.0, mun = ""},
 	gewehr = {name = "Sturmgewehr", sch = 29.0, takt = .15, weit = 240.0, mag = 30, streu = .013, kopf = 1.6, n = 1, bau = 29.0, laden = 2.2, auto = true, rueck = .0125, seit = .0035, muster = .7, holt = .45, mun = "mittel"},
 	flinte = {name = "Pump", sch = 10.5, takt = .95, weit = 45.0, mag = 5, streu = .055, kopf = 1.5, n = 9, bau = 9.0, laden = 3.0, auto = false, rueck = .062, seit = .006, muster = 0.0, holt = .85, mun = "schrot"},
 	smg = {name = "SMG", sch = 17.0, takt = .075, weit = 110.0, mag = 32, streu = .026, kopf = 1.5, n = 1, bau = 18.0, laden = 1.8, auto = true, rueck = .0062, seit = .0072, muster = -.2, holt = .30, mun = "leicht"},

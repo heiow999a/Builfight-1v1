@@ -10,7 +10,7 @@ const HELL := Color(.94, .95, .93); const MATT := Color(.94, .95, .93, .62); con
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_IGNORE; f = load("res://bilder/text.ttf"); tf = load("res://bilder/titel.ttf"); karte = TextureRect.new(); karte.mouse_filter = MOUSE_FILTER_IGNORE; karte.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(karte); karte.show_behind_parent = true; visible = false; gk = Grosskarte.new(self); add_child(gk)
 func start(s: Spiel) -> void:
-	sp = s; gk.visible = false; ende_ = {}; tanzwahl = false; zuschau_ = false; tips = []; visible = true; pausiert = false; gedr = {}; stick_an = false; edit_an = false; schau = {}; pb = []; rand_t = 0
+	sp = s; gk.visible = false; ende_ = {}; tanzwahl = false; sack = false; laute = {}; zuschau_ = false; tips = []; visible = true; pausiert = false; gedr = {}; stick_an = false; edit_an = false; schau = {}; pb = []; rand_t = 0
 	if ks == null:
 		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nuniform vec2 mitte; uniform float dreh; uniform float weite; uniform vec3 zone; uniform vec3 ziel;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float s=sin(dreh),c=cos(dreh); vec2 w=mitte+vec2(c*p.x+s*p.y,-s*p.x+c*p.y)*weite; vec3 k=texture(TEXTURE,w/1024.+.5).rgb; if(max(abs(w.x),abs(w.y))>510.) k=vec3(.07,.08,.07); float a=length(p); float kegel=smoothstep(.55,.0,abs(p.x)/max(.02,-p.y))*step(p.y,0.)*smoothstep(.9,.0,r)*.22; k+=kegel; float dz=distance(w,zone.xy)-zone.z; k=mix(k,vec3(.30,.42,.58),step(0.,dz)*.45); float l=weite*.022; k=mix(k,vec3(.55,.75,.95),1.-smoothstep(l*.6,l,abs(dz))); float dw=abs(distance(w,ziel.xy)-ziel.z); k=mix(k,vec3(1.),1.-smoothstep(l*.4,l*.8,dw)); float rand=smoothstep(.965,.98,r); k=mix(k,vec3(.80,.82,.80),rand*.8); COLOR=vec4(k,(1.-smoothstep(.985,1.,r))*mix(.82,.9,rand)); }"
 		ks = ShaderMaterial.new(); ks.shader = sh; karte.material = ks; karte.texture = kartenbild(sp.welt)
@@ -49,6 +49,7 @@ func _layout() -> void:
 		knoepfe = {}; if ende_.t > (2.2 if ende_.sieg else .7): knoepfe["ende"] = P.call(r * .5 + (170 * S if ende_.tot else (minf(330 * S, r * .5 - 296 * S) if ende_.sieg else 0.0)), u * .86, 34 * S); if ende_.tot: knoepfe["zusehen"] = P.call(r * .5 - 170 * S, u * .86, 34 * S)
 		return
 	if zuschau_ and not pausiert: knoepfe = {"ende": P.call(r * .5, u - 46 * S, 30 * S), "karte": k["karte"]}; return
+	if sack and not pausiert: knoepfe = _sackplaetze(); return
 	if tanzwahl:
 		knoepfe = {}; for i in Profil.tz.size(): var w := -PI / 2 + TAU * i / Profil.tz.size(); knoepfe["t%d" % i] = P.call(r * .5 + cos(w) * 150 * S, u * .5 + sin(w) * 150 * S, 56 * S)
 		knoepfe["tzu"] = P.call(r * .5, u * .5, 40 * S); return
@@ -68,6 +69,7 @@ func _layout() -> void:
 			if sp.baut: k["mat"] = pl.laden
 			else: k["laden"] = pl.laden
 	if not luft:
+		if G.touch: k["sack"] = P.call(r - (164 if G.a_ok() else 104) * S, 42 * S, 24 * S)
 		bx = minf(r * .5, r - 690 * S)
 		if sp.baut: for i in 4: k["b%d" % i] = P.call(bx + (i - 1.5) * 84 * S, u - 58 * S, 38 * S)
 		if naechst.size() and naechst[0] == "t" and not ed and sp.taschen.has(naechst[1]):
@@ -80,6 +82,7 @@ func _knopf(p: Vector2) -> String:
 	for n: String in knoepfe:
 		var k: Array = knoepfe[n]; var d := p.distance_to(k[0]); var ok := d < float(k[1]) * 1.18
 		if n.length() == 2 and n[0] == "l": ok = absf(p.x - k[0].x) < 132 * S and absf(p.y - k[0].y) < 30 * S
+		elif sack and n[0] in ["c", "n", "s"]: ok = absf(p.x - k[0].x) < (118 * S if n[0] == "n" else (90 * S if n[0] == "s" else (56 * S if int(n.substr(1)) < 5 else 41 * S))) and absf(p.y - k[0].y) < (28 * S if n[0] == "n" else (32 * S if n[0] == "s" else 46 * S))
 		elif n.length() == 2 and n[0] == "s": ok = absf(p.x - k[0].x) < 42 * S and absf(p.y - k[0].y) < 42 * S
 		elif n in ["ende", "zusehen", "weiter", "raus", "admin_"]: ok = absf(p.x - k[0].x) < 160 * S and absf(p.y - k[0].y) < 36 * S if not pausiert else d < float(k[1]) * 1.18
 		if ok and d < bd: bd = d; b = n
@@ -97,10 +100,11 @@ func _finger(e: InputEventScreenTouch) -> void:
 	if e.pressed:
 		var n := _knopf(p)
 		if n != "":
-			gedr[i] = n; if n.length() == 2 and n[0] == "s" and n != "s0" and sp.ich.slots[int(n[1]) - 1].size(): zieh = int(n[1]); zieh_i = i; zieh_0 = p; zieh_p = p; zieh_an = false
+			gedr[i] = n; if not sack and n.length() == 2 and n[0] == "s" and n != "s0" and sp.ich.slots[int(n[1]) - 1].size(): zieh = int(n[1]); zieh_i = i; zieh_0 = p; zieh_p = p; zieh_an = false
 			_tat(n, true)
 			if n in ["feuer", "sprung"]: schau[i] = p
 			return
+		if sack: return
 		if sp.edit.size() and p.distance_to(pl.stick[0]) > 92 * S: # Finger direkt auf die Felder legen und ziehen
 			sp.edit_zeiger = e.position
 			if sp.edit_feld(false) >= 0: edit_an = true; edit_finger = i; sp.edit_finger(e.position); return
@@ -130,7 +134,7 @@ func _maus(e: InputEventMouseButton) -> void:
 		if e.pressed:
 			var n := _knopf(get_local_mouse_position())
 			if n != "": _tat(n, true)
-			elif ende_.is_empty() and not pausiert: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			elif ende_.is_empty() and not pausiert and not sack: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		return
 	match e.button_index:
 		MOUSE_BUTTON_LEFT: _tat("feuer", e.pressed)
@@ -141,8 +145,9 @@ func _maus(e: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_WHEEL_DOWN: if e.pressed: _naechste(-1)
 func _taste(e: InputEventKey) -> void:
 	sp.tasten[e.physical_keycode] = e.pressed; if not e.pressed: return
-	G.pad = false
+	G.pad = false; if sack and not e.physical_keycode in [KEY_I, KEY_TAB, KEY_ESCAPE]: return
 	match e.physical_keycode:
+		KEY_I, KEY_TAB: _tat("sack", true)
 		KEY_SPACE: _tat("sprung", true)
 		KEY_CTRL: _tat("ducken", true)
 		KEY_R: _tat("drehen" if sp.edit.size() or sp.baut else "laden", true)
@@ -162,7 +167,7 @@ func _taste(e: InputEventKey) -> void:
 		KEY_X: _bauart("b")
 		KEY_C: _bauart("r")
 		KEY_V: _bauart("d")
-		KEY_ESCAPE: _tat("pause", true)
+		KEY_ESCAPE: _tat("szu" if sack else "pause", true)
 func _bauart(t: String) -> void: sp.edit_zu(); sp.bau_an(t); sp.ich.zielen = false
 func _naechste(r: int) -> void: # durch Hacke und Waffen blättern
 	var l := [0]
@@ -193,7 +198,12 @@ func _tat(n: String, an: bool) -> void:
 		else: sp.bau_halt.erase(bt)
 		return
 	if not an: return
+	if sack and knoepfe.has(n) and n != "szu": sack_tat(n); return
 	match n:
+		"sack":
+			if sack: sack_zu()
+			else: sack_auf()
+		"szu": sack_zu()
 		"sprung": a.spr = true
 		"ducken": a.ducken = not a.ducken
 		"ziel": a.zielen = not a.zielen
@@ -227,7 +237,9 @@ func _tat(n: String, an: bool) -> void:
 # 0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View, 9 Menü, 10 L3, 11 R3, 12 hoch, 13 runter, 14 links, 15 rechts
 const JOY := [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, -1, -2, JOY_BUTTON_BACK, JOY_BUTTON_START, JOY_BUTTON_LEFT_STICK, JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]
 var pv: Array[bool] = []; var pb: Array[bool] = []; var pw := Vector2.ZERO; var b_seit := -1.0; var b_vor := false
+static var pad_test := {} # Prüfläufe geben hier Eingaben vor
 static func pad_lesen() -> Dictionary: # {k: 16 Knöpfe, l, r}
+	if pad_test.size(): return pad_test
 	for j in Input.get_connected_joypads():
 		var k: Array[bool] = []; var kn := Input.is_joy_known(j); var l := Vector2(Input.get_joy_axis(j, JOY_AXIS_LEFT_X), Input.get_joy_axis(j, JOY_AXIS_LEFT_Y)); var r := Vector2(Input.get_joy_axis(j, JOY_AXIS_RIGHT_X), Input.get_joy_axis(j, JOY_AXIS_RIGHT_Y))
 		for i in 16:
@@ -258,7 +270,7 @@ func _pad(dt: float) -> void:
 		if tf: gk.zu()
 		else: gk.pad(pb, g.l, dt)
 		return
-	if tf or pb[8] and not pv[8]: _tat("karte", true); return
+	if (tf or pb[8] and not pv[8]) and not sack: _tat("karte", true); return
 	var ed := func(i: int) -> bool: return pb[i] and not pv[i]
 	var los := func(i: int) -> bool: return pv[i] and not pb[i]
 	if pb[10] and pb[11] and not (pv[10] and pv[11]): _tat("admin", true); return
@@ -268,6 +280,7 @@ func _pad(dt: float) -> void:
 	if zuschau_ and not pausiert:
 		if ed.call(1): _tat("ende", true)
 		return
+	if sack and not pausiert: _sackpad(ed, g.l); return
 	if tanzwahl: # Kreuz hoch halten, mit dem rechten Stick wählen, loslassen tanzt
 		var rs: Vector2 = g.r if g.r.length() > g.l.length() else g.l
 		if rs.length() > .5: var n := Profil.tz.size(); tanz_i = posmod(roundi((rs.angle() + PI / 2) / TAU * n), n)
@@ -279,6 +292,7 @@ func _pad(dt: float) -> void:
 		elif ed.call(3): _tat("raus", true)
 		elif ed.call(2): _tat("admin", true)
 		elif ed.call(5): _tat("opt", true)
+		elif ed.call(4): _tat("kart", true)
 		return
 	if ed.call(9): _tat("pause", true); return
 	var a := sp.ich; var dz: float = G.E.tot; var l: Vector2 = g.l; var r: Vector2 = g.r
@@ -323,13 +337,18 @@ func _pad(dt: float) -> void:
 		if ed.call(3):
 			if a.platz: sp.waehlen(0)
 			else: _naechste(1)
-		if ed.call(2):
-			if naechst.size(): sp.nehmen()
+		if ed.call(2): # antippen nimmt, was da liegt; halten lädt nach
+			if naechst.size(): sp.nehmen(); xhalt = 0.0
 			else: sp.laden()
-	if ed.call(13): _tat("mat", true)
-	if ed.call(12): _tat("tanz", true)
+		elif xhalt >= 0: xhalt = xhalt + dt if pb[2] else -1.0; if xhalt > .4: xhalt = -1.0; sp.laden()
+	if naechst.size() and naechst[0] == "t" and sp.taschen.has(naechst[1]) and not sp.baut and sp.edit.is_empty() and (pb[12] or pb[13] or pv[12] or pv[13]): # an einer Beutetasche wählt das Steuerkreuz
+		var tn_ := mini(6, sp.taschen[naechst[1]].li.size()); if ed.call(12): twahl = posmod(twahl - 1, tn_)
+		elif ed.call(13): twahl = posmod(twahl + 1, tn_)
+	else:
+		if ed.call(13): _tat("mat", true)
+		if ed.call(12): _tat("tanz", true)
 	if ed.call(14): _dinge()
-	if ed.call(15): sp.wegwerfen()
+	if ed.call(15): _tat("sack", true)
 func _rand() -> void: # Platz neben Kamera-Aussparung und Rundungen
 	var l := 0.0
 	if OS.has_feature("web"):
@@ -344,6 +363,8 @@ func _process(dt: float) -> void:
 	if not visible or sp == null or not is_instance_valid(sp) or sp.ich == null: return
 	rand_t -= dt
 	if rand_t < 0: rand_t = 1.5; _rand()
+	if sack: snah = sp.nahes(); if not sp.ich.lebt or sp.ich.modus != "boden": sack_zu()
+	for lk: String in laute.keys(): laute[lk].t -= dt * (1.1 if laute[lk].art == "schuss" else 1.5); if laute[lk].t <= 0: laute.erase(lk)
 	hin_t -= dt; tz -= dt; rot = maxf(0, rot - dt * 1.4); ln += dt
 	if plus_.size():
 		plus_[1] -= dt
@@ -367,7 +388,7 @@ func _process(dt: float) -> void:
 		else:
 			w = Vector2(float(t.get(KEY_D, false) or t.get(KEY_RIGHT, false)) - float(t.get(KEY_A, false) or t.get(KEY_LEFT, false)), float(t.get(KEY_S, false) or t.get(KEY_DOWN, false)) - float(t.get(KEY_W, false) or t.get(KEY_UP, false))).limit_length(1); a.sprint = t.get(KEY_SHIFT, false)
 			if not G.touch and not G.pad: a.hoch_ = t.get(KEY_SPACE, false)
-		a.wunsch = w if not pausiert and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
+		a.wunsch = w if not pausiert and not sack and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
 	self_modulate.a = G.E.hud_a if ende_.is_empty() and not pausiert else 1.0; karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", 260.0 if a.modus != "boden" else 105.0); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); if sp.auftakt and sp.auftakt.phase == "insel": ks.set_shader_parameter("mitte", Vector2.ZERO); ks.set_shader_parameter("dreh", 0.0); ks.set_shader_parameter("weite", 350.0)
 	mal_t += dt; if mal_t > .0155: mal_t = 0; queue_redraw() # Anzeige höchstens 60-mal je Sekunde
 var mal_t := 0.0; var such_t := 0.0; var bild_t := 0.0
@@ -419,6 +440,7 @@ func _draw() -> void:
 		if not sp.kam.is_position_behind(mp): var ms := sp.kam.unproject_position(mp) - position; draw_line(ms, ms + Vector2(0, 26) * S, Color(mc, .7), 2.4 * S); gk_nadel(ms, mc); txt(ms + Vector2(0, -34) * S, "%d m" % int(d2.length()), 13, mc, 1)
 	if G.a_ok() and adm and adm.aktiv_zahl() > 0: _admin(M)
 	if knoepfe.has("admin") and not pausiert and ende_.is_empty(): var ca := rund("admin"); draw_polyline(PackedVector2Array([ca + Vector2(-9, -9) * S, ca + Vector2(0, -12) * S, ca + Vector2(9, -9) * S, ca + Vector2(8, 4) * S, ca + Vector2(0, 12) * S, ca + Vector2(-8, 4) * S, ca + Vector2(-9, -9) * S]), HELL, 2 * S, true)
+	if knoepfe.has("sack") and not pausiert: var cs := rund("sack"); draw_rect(Rect2(cs + Vector2(-9, -5) * S, Vector2(18, 15) * S), HELL, false, 2 * S); draw_arc(cs + Vector2(0, -5) * S, 6 * S, PI, TAU, 14, HELL, 2 * S, true); draw_rect(Rect2(cs + Vector2(-4, 1) * S, Vector2(8, 4) * S), HELL)
 	# Leben und Schild
 	var L := Vector2(22 * S, u - 66 * S); kasten(Rect2(L - Vector2(6, 6) * S, Vector2(252, 52) * S), Color(.04, .05, .05, .36))
 	for i in 2: var v := clampf((a.sch if i == 0 else a.hp) / 100, 0, 1); var o := L + Vector2(24, 4 + i * 21) * S; draw_rect(Rect2(o, Vector2(176, 9) * S), Color(0, 0, 0, .45)); draw_rect(Rect2(o, Vector2(176 * v, 9) * S), BLAU if i == 0 else (Color(.90, .91, .89) if v > .3 else Color(.82, .25, .18))); txt(o + Vector2(184, 10) * S, str(int(ceilf((a.sch if i == 0 else maxf(0, a.hp))))), 14)
@@ -432,6 +454,7 @@ func _draw() -> void:
 	for i in tips.size(): txt(Vector2(r - 20 * S, (92 + yy * 46 + 14 + i * 20) * S), tips[i][0], 13, Color(1, 1, 1, clampf(tips[i][1], 0, .85)), 2)
 	if a.lebt and a.modus == "boden" and not (a.zielen and a.waffe == "praezision" and not sp.baut): _fadenkreuz(M, a)
 	elif a.lebt and a.zielen and a.waffe == "praezision": draw_arc(M, u * .47, 0, TAU, 96, Color(0, 0, 0, .96), u * .06, true); draw_rect(Rect2(-position.x, 0, M.x - u * .47 + position.x, u), Color.BLACK); draw_rect(Rect2(M.x + u * .47, 0, M.x, u), Color.BLACK); draw_line(Vector2(M.x - u * .47, M.y), Vector2(M.x + u * .47, M.y), Color(0, 0, 0, .8), 1.4 * S); draw_line(Vector2(M.x, 0), Vector2(M.x, u), Color(0, 0, 0, .8), 1.4 * S)
+	if laute.size() and a.lebt: _lautbild(M)
 	if tz > 0: var c := Color(1, .35, .25) if tz_kopf else W; for q: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]: draw_line(M + q * 9 * S, M + q * 17 * S, c, 2.4 * S, true)
 	if tz > 0: txt(M + Vector2(26, -14) * S, str(int(schadenszahl)), 17, Color(1, .82, .35) if tz_kopf else W)
 	if sp.blick_t > 0: # Haltbarkeit des getroffenen Teils
@@ -455,11 +478,12 @@ func _draw() -> void:
 		var w := f.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * S)).x; var c := rund("nimm"); _hand(c); kasten(Rect2(c + Vector2(-w * .5 - 8 * S, -70 * S), Vector2(w + 16 * S, 28 * S))); txt(c + Vector2(0, -50) * S, n, 14, HELL, 1)
 		if naechst[0] == "b" and Waffen.ist_waffe(sp.beute[naechst[1]].art): draw_rect(Rect2(c + Vector2(-w * .5 - 8 * S, -44 * S), Vector2(w + 16 * S, 4 * S)), Waffen.STUFE[sp.beute[naechst[1]].st][1])
 		if not G.touch: txt(c + Vector2(0, 52) * S, "E" if not G.pad else tn("X"), 13, MATT, 1)
-	if naechst.size() and naechst[0] == "t": _taschenliste()
+	if naechst.size() and naechst[0] == "t" and not sack: _taschenliste()
 	if zieh >= 0 and zieh_an: # Gegenstand hängt am Finger
 		var x: Dictionary = a.slots[zieh - 1] if zieh > 0 else {}
 		if x.size(): _gegenstand(x.art, x.get("st", 0), zieh_p, 1.25); var ueber := _platz_an(zieh_p); txt(zieh_p + Vector2(0, 54) * S, "Tauschen" if ueber > 0 and ueber != zieh else ("" if ueber == zieh else "Ablegen"), 14, HELL, 1)
-	if G.touch and ende_.is_empty() and not pausiert: _touch(a)
+	if G.touch and ende_.is_empty() and not pausiert and not sack: _touch(a)
+	if sack and not pausiert: _sackbild(M); return
 	var p := rund("pause") if knoepfe.has("pause") else Vector2.ZERO
 	if p != Vector2.ZERO: draw_rect(Rect2(p + Vector2(-7, -8) * S, Vector2(5, 16) * S), W); draw_rect(Rect2(p + Vector2(2, -8) * S, Vector2(5, 16) * S), W)
 	if tanzwahl: _tanzrad(M)
@@ -470,7 +494,7 @@ func _draw() -> void:
 		for n: String in knoepfe:
 			if n in ["weiter", "raus", "admin", "opt", "kart"]:
 				var c := rund(n); txt(c + Vector2(0, 6) * S, {weiter = "Weiter", raus = "Lobby", admin = "Admin", opt = "Optionen", kart = "Karte"}[n], 17, W, 1)
-				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X"), opt = tn("RB"), kart = "Touchpad"}[n], 15, MATT, 1)
+				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X"), opt = tn("RB"), kart = tn("LB")}[n], 15, MATT, 1)
 			elif n == "auto": var c := rund(n, G.edit_auto); txt(c + Vector2(0, 6) * S, "An" if G.edit_auto else "Aus", 16, W, 1); txt(c + Vector2(56, 6) * S, "Editieren beim Loslassen bestätigen", 16, W)
 static func beute_name(a: String) -> String: return Waffen.MUN[a.substr(2)][0] if a.begins_with("m:") else (Waffen.W[a].name if Waffen.W.has(a) else {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}.get(a, a))
 func _balken(n: String, t: String, c: Color, sc: Color) -> void: # breite Knöpfe
@@ -501,9 +525,10 @@ func _gegenstand(art: String, st: int, c: Vector2, g := 1.0) -> void:
 	else: for q in 3: draw_rect(Rect2(c + Vector2(-13 + q * 2, -10 + q * 8) * S, Vector2(24, 6) * S), {holz = Color(.80, .60, .36), ziegel = Color(.74, .36, .25), metall = Color(.68, .72, .76)}[art])
 func _taschenliste() -> void: # Inhalt der Beutetasche, jede Zeile lässt sich antippen
 	if not sp.taschen.has(naechst[1]): return
-	var li: Array = sp.taschen[naechst[1]].li; var zl := mini(3, li.size()); var sp_ := 2 if li.size() > 3 else 1; var e := _tlage(0) - Vector2(122, 34) * S; kasten(Rect2(e - Vector2(6, 26) * S, Vector2(250 * sp_ + 6, 34 + zl * 62) * S), Color(.04, .05, .06, .62)); txt(e + Vector2(4, -7) * S, "Beutetasche", 15)
+	var li: Array = sp.taschen[naechst[1]].li; var zl := mini(3, li.size()); var sp_ := 2 if li.size() > 3 else 1; var e := _tlage(0) - Vector2(122, 34) * S; kasten(Rect2(e - Vector2(6, 26) * S, Vector2(250 * sp_ + 6, 34 + zl * 62) * S), Color(.04, .05, .06, .62)); txt(e + Vector2(4, -7) * S, "Beutetasche" + ("" if G.touch else ("   Kreuz hoch/runter wählen, %s nehmen" % tn("X") if G.pad else "   E nehmen")), 15 if G.touch else 13)
+	twahl = clampi(twahl, 0, maxi(0, mini(6, li.size()) - 1))
 	for i in mini(6, li.size()):
-		var x: Array = li[i]; var r := Rect2(_tlage(i) - Vector2(120, 28) * S, Vector2(240, 56) * S); draw_rect(r, Color(.10, .12, .13, .78)); draw_rect(r, Color(1, 1, 1, .8 if i == 0 and not G.touch else .16), false, 1.4 * S); _gegenstand(x[0], x[2], r.position + Vector2(48, 28) * S); txt(r.position + Vector2(98, 26) * S, beute_name(x[0]), 16); txt(r.position + Vector2(98, 45) * S, Waffen.STUFE[x[2]][0] if Waffen.ist_waffe(x[0]) else "%d Stück" % x[1], 13, (Waffen.STUFE[x[2]][1] as Color).lightened(.3) if Waffen.ist_waffe(x[0]) else MATT)
+		var x: Array = li[i]; var r := Rect2(_tlage(i) - Vector2(120, 28) * S, Vector2(240, 56) * S); draw_rect(r, Color(.10, .12, .13, .78)); draw_rect(r, Color(1, 1, 1, .95 if i == twahl and not G.touch else .16), false, (2.6 if i == twahl and not G.touch else 1.4) * S); _gegenstand(x[0], x[2], r.position + Vector2(48, 28) * S); txt(r.position + Vector2(98, 26) * S, beute_name(x[0]), 16); txt(r.position + Vector2(98, 45) * S, Waffen.STUFE[x[2]][0] if Waffen.ist_waffe(x[0]) else "%d Stück" % x[1], 13, (Waffen.STUFE[x[2]][1] as Color).lightened(.3) if Waffen.ist_waffe(x[0]) else MATT)
 func _tlage(i: int) -> Vector2: return Vector2(size.x - (408 - (i / 3) * 250) * S, (124 + (i % 3) * 62) * S) # oben rechts, frei von den Touch-Knöpfen
 func _tanzrad(M: Vector2) -> void:
 	draw_circle(M, 236 * S, Color(.03, .05, .06, .66)); draw_arc(M, 236 * S, 0, TAU, 96, Color(1, .80, .28, .7), 2 * S, true)
@@ -607,10 +632,10 @@ func _slots(a: Akteur) -> void:
 		if sp.baut or sp.edit.size(): bau_zeit += .016
 		var hz := ""
 		if G.pad:
-			var w9 := [["RB", "Felder"], ["B", "Fertig"], ["RT", "Zurücksetzen"], ["X", "Drehen"]] if sp.edit.size() else ([["B", "Baumodus aus"], ["L3", "Editieren"], ["", "Kreuz runter Material"]] if sp.baut else [["B", "Bauen"], ["L3", "Editieren"], ["X", "Laden"], ["Y", "Hacke"], ["LB", "/"], ["RB", "Waffe"], ["", "Kreuz hoch Tanz"], ["", "Kreuz links Heilen"], ["", "Touchpad Karte"]]); for w8: Array in w9: hz += (tn(w8[0]) + " " + w8[1] + "   ") if w8[0] != "" else str(w8[1]) + "   "
+			var w9 := [["RB", "Felder"], ["B", "Fertig"], ["RT", "Zurücksetzen"], ["X", "Drehen"]] if sp.edit.size() else ([["B", "Baumodus aus"], ["L3", "Editieren"], ["", "Kreuz runter Material"]] if sp.baut else [["B", "Bauen"], ["L3", "Editieren"], ["X", "Laden"], ["Y", "Hacke"], ["LB", "/"], ["RB", "Waffe"], ["", "Kreuz hoch Tanz"], ["", "Kreuz links Heilen"], ["", "Kreuz rechts Inventar"], ["", "Touchpad Karte"]]); for w8: Array in w9: hz += (tn(w8[0]) + " " + w8[1] + "   ") if w8[0] != "" else str(w8[1]) + "   "
 		elif sp.edit.size(): hz = "RB Felder wählen   B Fertig   RT Zurücksetzen   X Drehen" if G.pad else "Linksklick Felder   F Fertig   Rechtsklick Zurücksetzen   R Drehen"
 		elif sp.baut: hz = "B Baumodus aus   L3 Editieren   Kreuz runter Material" if G.pad else "Klick setzen   F Editieren   T Material   B Baumodus aus"
-		else: hz = "B Bauen   L3 Editieren   X Laden   Y Hacke   LB/RB Waffe" if G.pad else "Q Wand   C Rampe   X Boden   V Dach   F Editieren   R Laden   E Nehmen   G Tanz   Z Weglegen"
+		else: hz = "B Bauen   L3 Editieren   X Laden   Y Hacke   LB/RB Waffe" if G.pad else "Q Wand   C Rampe   X Boden   V Dach   F Editieren   R Laden   E Nehmen   G Tanz   I Inventar"
 		txt(Vector2(size.x * .5, 66 * S), hz, 12, MATT, 1)
 func _bauteil(i: int, c: Vector2, f_: Color) -> void:
 	var q := func(p: Array) -> void: 
@@ -646,7 +671,7 @@ func _touch(a: Akteur) -> void:
 	var o := stick_0 if stick_an else pl.stick[0] as Vector2; draw_circle(o, 74 * S, Color(.10, .11, .11, .22)); draw_arc(o, 74 * S, 0, TAU, 60, Color(1, 1, 1, .38), 1.5 * S, true); var d := (stick_p - stick_0).limit_length(62 * S) if stick_an else Vector2.ZERO; draw_circle(o + d, 30 * S, Color(.86, .88, .86, .38)); draw_arc(o + d, 30 * S, 0, TAU, 40, Color(1, 1, 1, .5), 1.3 * S, true)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: var n := q.orthogonal(); draw_polyline(PackedVector2Array([o + q * 56 * S + n * 6 * S, o + q * 62 * S, o + q * 56 * S - n * 6 * S]), Color(1, 1, 1, .5), 1.8 * S, true)
 	for n: String in knoepfe:
-		if n in ["pause", "karte", "admin", "nimm", "s0", "s1", "s2", "s3", "s4", "s5", "l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "t0", "t1", "t2", "t3", "t4", "t5", "tzu", "ende", "zusehen", "b0", "b1", "b2", "b3"]: continue
+		if n in ["pause", "karte", "admin", "sack", "nimm", "s0", "s1", "s2", "s3", "s4", "s5", "l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "t0", "t1", "t2", "t3", "t4", "t5", "tzu", "ende", "zusehen", "b0", "b1", "b2", "b3"]: continue
 		var c := rund(n, n == "ziel" and a.zielen or n == "ducken" and a.ducken or n == "bau" and sp.baut)
 		match n:
 			"feuer", "feuer2": 
@@ -669,3 +694,96 @@ func _touch(a: Akteur) -> void:
 			"reset": draw_arc(c, 13 * S, -PI * .8, PI * .75, 28, HELL, 2.8 * S, true); draw_colored_polygon(PackedVector2Array([c + Vector2(-19, -9) * S, c + Vector2(-5, -9) * S, c + Vector2(-12, 3) * S]), HELL)
 			"drehen": draw_arc(c, 15 * S, PI * .1, PI * .95, 24, HELL, 2.8 * S, true); draw_arc(c, 15 * S, PI * 1.1, PI * 1.95, 24, HELL, 2.8 * S, true); _bauteil(2, c, HELL)
 			"mat": for q in 3: draw_rect(Rect2(c + Vector2(-13 + q * 3, -11 + q * 8) * S, Vector2(20, 6) * S), [Color(.72, .56, .36), Color(.66, .32, .22), Color(.60, .63, .66)][q] if q == Bauten.ARTEN.find(sp.bau_art) else MATT)
+# ---------- Inventar: ansehen, umsortieren, ablegen und Beute auswählen. Touch, Controller und Tastatur.
+var sack := false; var swahl := "c0"; var sgriff := -1; var twahl := 0; var snah: Array = []; var xhalt := -1.0
+func sack_auf() -> void:
+	if not sp.ich.lebt or sp.ich.modus != "boden" or not ende_.is_empty(): return
+	sp.edit_zu(); sp.baut = false; sp.bau_halt.clear(); sp.feuer = false; sp.ich.zielen = false; sack = true; sgriff = -1; stick_an = false; schau = {}; tanzwahl = false; snah = sp.nahes(); swahl = "n0" if snah.size() else "c%d" % maxi(0, sp.ich.platz - 1); _layout()
+	if not G.touch: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+func sack_zu() -> void:
+	sack = false; sgriff = -1; _layout(); if not G.touch and not G.pad: Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+func _sackplaetze() -> Dictionary:
+	var k := {}; var n := snah.size(); var x0 := size.x * .5 - (150 * S if n else 0.0); var y0 := size.y * .5 - 96 * S
+	for i in 5: k["c%d" % i] = [Vector2(x0 + (i - 2) * 116 * S, y0), 46 * S]
+	for i in 7: k["c%d" % (5 + i)] = [Vector2(x0 + (i - 3) * 84 * S, y0 + 122 * S), 38 * S]
+	for i in n: k["n%d" % i] = [Vector2(x0 + 462 * S, y0 + (i * 58 - 34) * S), 27 * S]
+	k["sab"] = [Vector2(x0 - 190 * S, y0 + 226 * S), 30 * S]; k["sall"] = [Vector2(x0, y0 + 226 * S), 30 * S]; k["szu"] = [Vector2(x0 + 190 * S, y0 + 226 * S), 30 * S]; return k
+func _sackding(n: String) -> Array: # [Art, Zahl, Stufe] an dieser Stelle, leer wenn nichts da ist
+	if n[0] == "n": var i := int(n.substr(1)); return snah[i][3] if i < snah.size() else []
+	var i := int(n.substr(1)); if i < 5: var x: Dictionary = sp.ich.slots[i]; return [x.art, x.get("mag", x.get("n", 1)), x.get("st", 0)] if x.size() else []
+	if i < 9: var m: String = Waffen.MUN.keys()[i - 5]; return ["m:" + m, sp.ich.vorrat[m], 0]
+	return [Bauten.ARTEN[i - 9], sp.ich.mat[Bauten.ARTEN[i - 9]], 0]
+func sack_tat(n: String) -> void: # nehmen, zum Tauschen greifen, ablegen
+	if n in ["sab", "sall"]:
+		if swahl[0] != "c": return
+		var i := int(swahl.substr(1))
+		if i < 5: sp.wegwerfen_platz(i + 1); sgriff = -1
+		else: sp.ablegen_vorrat(_sackding(swahl)[0], n == "sall")
+		return
+	if n[0] == "n":
+		swahl = n; var i := int(n.substr(1)); if i < snah.size(): sp.nimm_nahes(snah[i]); snah = sp.nahes()
+		if snah.is_empty(): swahl = "c0"
+		else: swahl = "n%d" % mini(i, snah.size() - 1)
+		return
+	swahl = n; var i := int(n.substr(1))
+	if i > 4: sgriff = -1
+	elif sgriff < 0: sgriff = i if sp.ich.slots[i].size() else -1
+	elif sgriff == i: sgriff = -1
+	else: sp.tauschen(sgriff + 1, i + 1); sgriff = -1
+func _sackschritt(r: Vector2) -> void: # Auswahl zum nächsten Feld in dieser Richtung
+	if not knoepfe.has(swahl): swahl = "c0"
+	var o: Vector2 = knoepfe[swahl][0]; var b := 1e9; var z := swahl
+	for n: String in knoepfe:
+		if not n[0] in ["c", "n"] or n == swahl: continue
+		var d: Vector2 = knoepfe[n][0] - o; var l := d.dot(r); if l < 8 * S: continue
+		var w := l + absf(d.dot(r.orthogonal())) * 2.2; if w < b: b = w; z = n
+	swahl = z
+var _sp_alt := Vector2.ZERO
+func _sackpad(ed: Callable, l: Vector2) -> void:
+	var r := Vector2.ZERO
+	if ed.call(12): r = Vector2.UP
+	elif ed.call(13): r = Vector2.DOWN
+	elif ed.call(14): r = Vector2.LEFT
+	elif ed.call(15): r = Vector2.RIGHT
+	var s := Vector2.ZERO; if l.length() > .6: s = Vector2(signf(l.x), 0) if absf(l.x) > absf(l.y) else Vector2(0, signf(l.y))
+	if s != _sp_alt and s != Vector2.ZERO: r = s
+	_sp_alt = s; if r != Vector2.ZERO: _sackschritt(r)
+	if ed.call(1) or ed.call(9): sack_zu()
+	elif ed.call(0): sack_tat(swahl)
+	elif ed.call(2): sack_tat("sab" if swahl[0] == "c" else swahl)
+	elif ed.call(3): sack_tat("sall")
+func _sackbild(M: Vector2) -> void:
+	draw_rect(Rect2(Vector2(-position.x, 0), Vector2(size.x + position.x * 2, size.y)), Color(.02, .03, .035, .66)); var x0 := size.x * .5 - (150 * S if snah.size() else 0.0); var y0 := size.y * .5 - 96 * S; gross(Vector2(x0, y0 - 84 * S), "INVENTAR", 30, HELL); var _m := M
+	for n: String in knoepfe:
+		var c: Vector2 = knoepfe[n][0]
+		if n[0] == "s":
+			var t: String = {sab = "Ablegen", sall = "Alles ablegen", szu = "Schließen"}[n]; var h := Vector2(88, 28) * S; draw_rect(Rect2(c - h, h * 2), Color(.13, .17, .20, .95) if n != "szu" else Color(.42, .15, .13, .95)); draw_rect(Rect2(c - h, h * 2), Color(1, 1, 1, .22), false, 1.3 * S); txt(c + Vector2(0, 6) * S, t + ("" if not G.pad else "  (" + tn({sab = "X", sall = "Y", szu = "B"}[n]) + ")"), 15, HELL, 1); continue
+		var x := _sackding(n); var an := n == swahl
+		if n[0] == "n":
+			var r := Rect2(c - Vector2(118, 26) * S, Vector2(236, 52) * S); draw_rect(r, Color(.10, .13, .15, .92)); draw_rect(r, HELL if an else Color(1, 1, 1, .18), false, (2.6 if an else 1.2) * S); if x.is_empty(): continue
+			_gegenstand(x[0], x[2], r.position + Vector2(46, 26) * S, .95); txt(r.position + Vector2(94, 24) * S, beute_name(x[0]), 15); txt(r.position + Vector2(94, 42) * S, Waffen.STUFE[x[2]][0] if Waffen.ist_waffe(x[0]) else "%d Stück" % x[1], 12, (Waffen.STUFE[x[2]][1] as Color).lightened(.3) if Waffen.ist_waffe(x[0]) else MATT); continue
+		var i := int(n.substr(1)); var gr := (Vector2(54, 44) if i < 5 else Vector2(38, 40)) * S; if i == sgriff: c.y -= 9 * S
+		var rc := Rect2(c - gr, gr * 2); draw_rect(rc, Color(.09, .12, .14, .92)); draw_rect(rc, Color(1, .80, .28) if i == sgriff else (HELL if an else Color(1, 1, 1, .18)), false, (3.0 if an or i == sgriff else 1.2) * S)
+		if x.size(): _gegenstand(x[0], x[2], c - Vector2(0, (8 if i < 5 else 10) * S), 1.1 if i < 5 else 1.0); txt(c + Vector2(gr.x - 6 * S, gr.y - 6 * S), str(x[1]), 15, HELL if i < 5 or x[1] > 0 else MATT, 2)
+		if i < 5: txt(c + Vector2(-gr.x + 6 * S, -gr.y + 15 * S), str(i + 1), 11, MATT)
+	if snah.size(): txt(Vector2(x0 + 344 * S, y0 - 74 * S), "In Reichweite", 16, HELL)
+	var g := _sackding(swahl); var hz := ""
+	if sgriff >= 0: hz = "Jetzt den Platz wählen, mit dem getauscht wird"
+	elif g.size(): hz = beute_name(g[0]) + ("  •  antippen zum Nehmen" if swahl[0] == "n" and G.touch else ("  •  " + tn("A") + " nimmt es" if swahl[0] == "n" and G.pad else ("  •  zum Tauschen zwei Plätze nacheinander wählen" if int(swahl.substr(1)) < 5 else "  •  Ablegen teilt eine Portion ab")))
+	if hz != "": txt(Vector2(x0, y0 + 184 * S), hz, 14, MATT, 1)
+# ---------- Geräusche sichtbar machen: Bögen rund um die Bildmitte zeigen, woher etwas kommt
+var laute := {}
+func laut_da(a: Akteur, p: Vector3, art: String) -> void:
+	if not G.E.laute or a == sp.ich or a.team == sp.ich.team: return
+	var d := p.distance_to(sp.ich.global_position); if d > (50.0 if art == "schuss" else 25.0): return
+	laute["%d%s" % [a.id, art]] = {p = p, art = art, t = 1.0, d = d}
+func _lautbild(M: Vector2) -> void:
+	for k: String in laute:
+		var l: Dictionary = laute[k]; var d: Vector3 = l.p - sp.ich.global_position; var w := atan2(d.x, -d.z) + sp.ich.gier - PI / 2; var schuss: bool = l.art == "schuss"; var e := Vector2(d.x, d.z).length(); var al: float = clampf(l.t * 1.8, 0, 1); var c := Color(1, .97, .92) if schuss else (Color(1, .16, .12) if e <= 15 else Color(1, .84, .16)); c.a = al
+		var nah := 1.0 - clampf(e / (50.0 if schuss else 25.0), 0, 1); var R := (168 if schuss else 140) * S; var b := lerpf(.10, .24, nah); draw_arc(M, R, w - b, w + b, 18, Color(0, 0, 0, .55 * al), (9 + 5 * nah) * S, true); draw_arc(M, R, w - b, w + b, 18, c, (5 + 5 * nah) * S, true); var o := M + Vector2.from_angle(w) * (R + 24 * S); draw_circle(o, 14 * S, Color(.04, .05, .06, .62 * al))
+		if schuss: _patrone2(o, c)
+		else: _sohle(o, c)
+func _sohle(o: Vector2, c: Color) -> void: # zwei Schuhabdrücke
+	for s: float in [-1.0, 1.0]: var q := o + Vector2(s * 4.2, s * 2.4) * S; draw_circle(q + Vector2(0, -3.4) * S, 2.9 * S, c); draw_circle(q + Vector2(0, -.6) * S, 2.3 * S, c); draw_circle(q + Vector2(0, 4.2) * S, 2.1 * S, c)
+func _patrone2(o: Vector2, c: Color) -> void:
+	draw_rect(Rect2(o + Vector2(-2.6, -2) * S, Vector2(5.2, 9) * S), c); draw_colored_polygon(PackedVector2Array([o + Vector2(-2.6, -3) * S, o + Vector2(0, -9) * S, o + Vector2(2.6, -3) * S]), c)
