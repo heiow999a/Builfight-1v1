@@ -9,7 +9,7 @@ concurrency: { group: bilder, cancel-in-progress: true }
 jobs:
   bilder:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       V: 4.6.3-stable
