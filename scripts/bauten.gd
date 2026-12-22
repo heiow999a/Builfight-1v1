@@ -267,7 +267,8 @@ func netz(t: String, art: String, form: int, auf := false, stufe := 0) -> Array:
 func _platte(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float) -> void:
 	if art == "holz":
 		var x := -l * .5 + .01
-		while x < l * .5 - .04: var w := minf(r.randf_range(.18, .28), l * .5 - x); var z := r.randfn(0, .012); var hell := Color.WHITE * r.randf_range(.72, 1.0)
+		while x < l * .5 - .04:
+			var w := minf(r.randf_range(.18, .28), l * .5 - x); var z := r.randfn(0, .012); var hell := Color.WHITE * r.randf_range(.72, 1.0)
 			if fehlt(): var kurz := l * _rs.randf_range(.15, .4); b.box("bauholz", c + Vector3(x + w * .5, .01, -l * .5 + kurz * .5), Vector3(w - .02, .045, kurz), Basis(Vector3.RIGHT, .05), 2, 0, false, hell)
 			else: b.box("bauholz", c + Vector3(x + w * .5, .02, z), Vector3(w - .02, .045, l - .02), Basis.IDENTITY, 2, 0, false, hell)
 			x += w
