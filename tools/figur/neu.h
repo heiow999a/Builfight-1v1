@@ -1,5 +1,5 @@
 // Eigene Skins (Form 100+) als Abstandsfelder: Körper weiblich/männlich, Kleidung, Haare, Masken. Form 200+ Spitzhacken, 300+ Gleiter, 400+ Waffen (teile.h)
-enum { OBEN = 20, OBEN2, HOSE, SCHUH, SOHLE, KHAUT, HAAR, STAHL, SCHEIBE, LEUCHT, EXTRA, HANDS, AUGE, UNTER, LEDER };
+enum { OBEN = 20, OBEN2, HOSE, SCHUH, SOHLE, KHAUT, HAAR, STAHL, SCHEIBE, LEUCHT, EXTRA, HANDS, AUGE, UNTER, LEDER, KETTE_ };
 typedef struct { int w; unsigned haut; int haar; unsigned hf; int top; unsigned c1, c2; int hose; unsigned c3; int schuh; unsigned c4, c5; int kopf; unsigned gl, cx; int ruck; } SKIN;
 static const SKIN SK[21] = {{0},
  {1, 0xe0b08c, 2, 0xe8641c, 0, 0x17181d, 0xff7a1a, 0, 0x17181d, 0, 0x202127, 0xff7a1a, 1, 0xff8a2a, 0xf2ede2, 0},   // 1 Neonfuchs
@@ -9,8 +9,8 @@ static const SKIN SK[21] = {{0},
  {1, 0xf0c4a4, 5, 0x5a3320, 4, 0xe9e4d6, 0x2f6db3, 4, 0x3d5a80, 1, 0x1b1b1d, 0xf4f4f0, 0, 0, 0xd8432f, 0},          // 5 Kickflip
  {0, 0xb98a63, 10, 0x141214, 5, 0x5d1218, 0xc9a24a, 5, 0x1c1a1e, 3, 0x2a2422, 0xc7b48c, 3, 0xff3b1e, 0x9c1a18, 1},  // 6 Ronin Null
  {1, 0xf3cdb0, 4, 0x1a1420, 5, 0x1d1a26, 0xf07fae, 2, 0x1d1a26, 3, 0x2a2733, 0xf07fae, 4, 0, 0xf07fae, 1},          // 7 Kirsche
- {0, 0xa9c8dc, 9, 0xeaf6ff, 6, 0x2c5f8f, 0xbfe6fb, 6, 0x24486e, 4, 0x3d79ab, 0xcfefff, 5, 0x6fe3ff, 0xd9f5ff, 2},   // 8 Frostkönig
- {0, 0x1f1a18, 0, 0, 0, 0x231d1b, 0xff5a12, 0, 0x231d1b, 0, 0x181412, 0xff5a12, 6, 0xff6a14, 0x3a302b, 0},          // 9 Magma
+ {0, 0xa9c8dc, 0, 0xeaf6ff, 6, 0x5f9fcb, 0xbfe6fb, 6, 0x51606f, 4, 0x3d79ab, 0xcfefff, 5, 0x6fe3ff, 0xd9f5ff, 0},   // 8 Frostkönig
+ {0, 0x1f1a18, 0, 0, 0, 0x2b2624, 0xff5a12, 0, 0x2d2a29, 4, 0x2a2523, 0x231f1d, 6, 0xff6a14, 0x3a302b, 0},   // 9 Magma
  {1, 0xe6b592, 0, 0, 7, 0xeceef0, 0xe2632a, 7, 0xe4e6e9, 0, 0xd5d8dc, 0x3a3d42, 7, 0xffc85a, 0x9fa6ad, 3},          // 10 Astro
  {0, 0xc9ced6, 0, 0, 0, 0xc4cad4, 0x7b3ff2, 0, 0xc4cad4, 0, 0xaeb5c1, 0x7b3ff2, 8, 0x9a5cff, 0x8d95a3, 0},          // 11 Chrom
  {1, 0xe3c2a6, 7, 0x7ee03a, 8, 0x1e2320, 0x7ee03a, 2, 0x161a18, 0, 0x101211, 0x7ee03a, 9, 0x8dff3c, 0x2b312d, 0},   // 12 Toxin
@@ -20,9 +20,10 @@ static const SKIN SK[21] = {{0},
  {0, 0xe2b594, 6, 0x23e0e8, 10, 0x1a1724, 0xff2fb0, 1, 0x232030, 2, 0x15131d, 0xff2fb0, 13, 0xff2fb0, 0x23e0e8, 0}, // 16 Glitch
  {1, 0xf5cfb6, 7, 0xff8fc4, 11, 0x8fd9f2, 0xfff4fa, 8, 0xff8fc4, 2, 0xfff4fa, 0xff8fc4, 0, 0, 0xfde36a, 0},         // 17 Bubblegum
  {0, 0xe9e2cf, 0, 0, 1, 0x141416, 0xe9e2cf, 1, 0x141416, 2, 0x141416, 0xe9e2cf, 14, 0x9dff6a, 0xe9e2cf, 0},         // 18 Knochenjäger
- {1, 0xf0c7a6, 8, 0xd9b56a, 6, 0xb9c0c9, 0xd6a93f, 6, 0x7d8590, 4, 0x9aa2ad, 0xd6a93f, 15, 0, 0x2f62c4, 4},         // 19 Valkyra
+ {1, 0xf0c7a6, 8, 0xd9b56a, 6, 0xb4bac2, 0xd6a93f, 6, 0x7d8590, 4, 0x9aa2ad, 0xd6a93f, 15, 0, 0x2f62c4, 0},   // 19 Valkyra
  {1, 0x5a3f9e, 4, 0xb06cff, 0, 0x1b1246, 0x7fd4ff, 0, 0x1b1246, 0, 0x120c33, 0x7fd4ff, 0, 0xa7e8ff, 0xff7de0, 0},   // 20 Galaxia
 };
+#include "ruestung.h"
 F huelle(float d, float dicke) { return fabsf(d)-dicke; }
 static float koerper(V p, V q, int w, float *arm, float *bein) { // nackter Körper in T-Haltung
   float t;
@@ -34,7 +35,7 @@ static float koerper(V p, V q, int w, float *arm, float *bein) { // nackter Kör
 static H haende(H h, V q, int m, int mr) { if (q.x < .6f) return h; V g = sub(q, v(.735f, 1.488f, .068f)); float hd = box(g, v(0, 0, 0), v(.047f, .016f, .038f), .015f); hd = smin(hd, cap(g, v(-.1f, .002f, 0), v(-.04f, 0, 0), .031f, .028f), .025f);
   for (int i = 0; i < 4; i++) { float z = -.030f+i*.0198f, l = i == 0 || i == 3 ? .9f : 1; V a = v(.045f, .006f, z), b = v(.045f+.034f*l, -.004f, z), c = v(.045f+.036f*l, -.034f, z), e = v(.057f, -.047f, z); float f = mn(cap(g, a, b, .0112f, .0104f), mn(cap(g, b, c, .0104f, .0097f), cap(g, c, e, .0097f, .0086f))); hd = smin(hd, f, .008f); }
   hd = smin(hd, smin(cap(g, v(-.02f, -.006f, -.032f), v(.018f, -.02f, -.057f), .014f, .012f), cap(g, v(.018f, -.02f, -.057f), v(.048f, -.036f, -.048f), .012f, .010f), .008f), .012f); h = U(h, hd, m); if (mr) h = U(h, mx(cap(g, v(-.12f, .002f, 0), v(-.05f, 0, 0), .040f, .036f), fabsf(g.x+.07f)-.016f), mr); return h; }
-static H schuhe(H h, V p, V q, const SKIN *s, float bein) { int t = s->schuh; float hoch = t == 1 ? .115f : t == 2 ? .17f : t == 3 ? .30f : t == 5 ? .12f : .32f; float r = t == 5 ? .02f : t == 1 || t == 2 ? .006f : 0;
+static H schuhe(H h, V p, V q, const SKIN *s, float bein) { { float kz = 1+.17f*ss(.20f, .11f, p.y); p.z = .03f+(p.z-.03f)*kz; q.z = p.z; } /* Füße kürzer */ int t = s->schuh; float hoch = t == 1 ? .115f : t == 2 ? .17f : t == 3 ? .30f : t == 5 ? .12f : .32f; float r = t == 5 ? .02f : t == 1 || t == 2 ? .006f : 0;
   float st = cap(q, v(.098f, .30f, .04f), v(.098f, .11f, .042f), s->w && t != 5 ? .050f : .058f, .050f+r); st = smin(st, cap(q, v(.1f, .066f, .055f), v(.122f, .054f, -.120f), .046f+r, .042f+r), .05f); st = smin(st, ell(q, v(.125f, .050f, -.160f), v(.046f+r, .038f+r, .058f+r)), .03f); st = smin(st, box(ry(sub(q, v(.111f, .045f, -.05f)), .13f), v(0, 0, 0), v(.044f+r, .022f, .150f+r), .020f), .02f); st = mx(mx(st, .012f-p.y), p.y-hoch);
   if (t == 1 || t == 2) { float zg = box(rx(sub(q, v(.105f, .115f, -.045f)), -.55f), v(0, 0, 0), v(.022f, .012f, .055f), .010f); st = smin(st, zg, .012f); st -= .0022f*(fabsf(q.x-.105f+.13f*mn(p.z, 0)) < .022f && p.z < .0f && p.z > -.13f ? .5f+.5f*sinf(p.z*230) : 0); }
   if (t == 3) st -= .002f*(fabsf(sinf(p.y*60)) < .25f); h = U(h, st, SCHUH);
@@ -83,7 +84,9 @@ static H kopf(H h, V p, V q, const SKIN *s) { int t = s->kopf; V e = sub(p, v(0,
     for (int i = 0; i < 5; i++) { V a = v(.100f, 1.745f-.006f*i, .040f+.014f*i), b = v(.128f+.006f*i, 1.900f-.030f*i, .105f+.020f*i); h = U(h, mx(cap(q, a, b, .016f, .006f), -1), SOHLE); } break; }
   }
   (void)e; return h; }
-static H skin(int n, V p) { const SKIN *s = &SK[n]; H h = {1e9, 0}; V q = SW(p); float arm, bein; float K = koerper(p, q, s->w, &arm, &bein); int T = s->top, O = s->hose; float dy = p.y;
+static H skin(int n, V p) { const SKIN *s = &SK[n]; H h = {1e9, 0}; V q = SW(p); float arm, bein; float K = koerper(p, q, s->w, &arm, &bein);
+  if (n == 8 || n == 9 || n == 19 || n == 20) { h = n == 8 ? frost(h, p, q, K, arm, bein) : n == 9 ? magma(h, p, q, K, arm, bein) : n == 19 ? valkyra(h, p, q, K, arm, bein) : galaxia(h, p, q, K, arm, bein); h = haende(h, q, HANDS, 0); h = schuhe(h, p, q, s, bein); if (p.y < .80f && fabsf(p.z) < .118f) h.d = mx(h.d, .011f-q.x); if (n >= 19) { SKIN o = *s; if (n == 19) o.kopf = 0; h = kopf(h, p, q, &o); h = haare(h, p, q, s); } return h; }
+  int T = s->top, O = s->hose; float dy = p.y;
   float OK_ = .062f*ss(.095f, .165f, q.x); float fT = .72f*fold(q.x > .24f ? q.x : p.y, q.x > .24f ? atan2f(p.y-1.49f, p.z-.069f) : p.x*6, 40, n), fB = fold(p.y, atan2f(q.x-.098f, p.z), 34, n+4);
   // Haut nur dort, wo sie sichtbar bleibt
   h = U(h, mx(K, dy-1.56f-OK_), T == 0 || T == 7 || T == 9 ? OBEN : KHAUT); h = haende(h, q, T == 0 || T == 6 || T == 7 || T == 8 || T == 9 || T == 10 ? HANDS : KHAUT, T == 6 || T == 7 || T == 10 ? OBEN2 : 0);
@@ -129,7 +132,7 @@ F sternf(V p, float g) { V q = mul(p, g); int x = floorf(q.x), y = floorf(q.y), 
 static float ziffer(float x, float y, int n) { // einfache Rückennummer aus Balken, x/y -1..1
   static const unsigned char S[10] = {0x77, 0x24, 0x5d, 0x6d, 0x2e, 0x6b, 0x7b, 0x25, 0x7f, 0x6f}; int b = S[n]; float t = .20f, r = 0; if (fabsf(x) > .62f || fabsf(y) > 1) return 0;
   if ((b & 1) && y > 1-t*1.3f) r = 1; if ((b & 8) && fabsf(y) < t*.6f) r = 1; if ((b & 64) && y < -1+t*1.3f) r = 1; if ((b & 2) && y > 0 && x < -.62f+t*1.4f) r = 1; if ((b & 4) && y > 0 && x > .62f-t*1.4f) r = 1; if ((b & 16) && y < 0 && x < -.62f+t*1.4f) r = 1; if ((b & 32) && y < 0 && x > .62f-t*1.4f) r = 1; return r; }
-static V skinfarbe(int n, V p, int m, V nn, float ao_, float *ro, float *me, float *em) { const SKIN *s = &SK[n]; V c = v(.5f, .5f, .5f); float g = fbm(mul(p, 60)); V q = SW(p); *ro = .85f; *me = 0; *em = 0; float gew = .5f+.25f*sinf((p.x+p.z)*1500)+.25f*sinf(p.y*1500);
+static V skinfarbe(int n, V p, int m, V nn, float ao_, float *ro, float *me, float *em) { const SKIN *s = &SK[n]; EK = 0; if ((n == 8 || n == 9) || ((n == 19 || n == 20) && m != HAAR && m != KHAUT && m != EXTRA)) return ruestfarbe(n, p, m, nn, ro, me, em); V c = v(.5f, .5f, .5f); float g = fbm(mul(p, 60)); V q = SW(p); *ro = .85f; *me = 0; *em = 0; float gew = .5f+.25f*sinf((p.x+p.z)*1500)+.25f*sinf(p.y*1500);
   switch (m) {
   case OBEN: c = hx(s->c1); break; case OBEN2: c = hx(s->c2); break; case HOSE: c = hx(s->c3); break; case SCHUH: c = hx(s->c4); *ro = .55f; break; case SOHLE: c = hx(s->c5); *ro = .7f; break; case HAAR: c = hx(s->hf); { float st = noi(v(p.x*160, p.y*14, p.z*160)); c = mul(c, .72f+.55f*st); *ro = .5f; } break; case STAHL: c = hx(0xaab0b8); *ro = .28f; *me = .9f; break; case SCHEIBE: c = hx(0x0e1116); *ro = .06f; *me = .5f; break; case LEUCHT: c = hx(s->gl); *em = 1; *ro = .4f; break; case EXTRA: c = hx(s->cx); *ro = .6f; break; case HANDS: c = hx(0x26262a); *ro = .7f; break; case UNTER: c = hx(0x222228); break; case LEDER: c = hx(0x2e2420); *ro = .5f; break;
   case KHAUT: { c = hx(s->haut); *ro = .52f; c = mul(c, .94f+.1f*g); if (p.y > 1.58f && p.z < .02f) { float d = len(v((q.x-.046f)*1.0f, (p.y-1.662f), 0)); c = mix(c, mul(c, .5f), 0); c = mix(c, hx(0xd0604a), .16f*ss(.030f, .008f, d));
@@ -159,5 +162,5 @@ static V skinfarbe(int n, V p, int m, V nn, float ao_, float *ro, float *me, flo
   case 18: { if (m == KHAUT) { *ro = .7f; float a = 0; if (p.y > 1.57f && p.z < .03f) { float e = len(v((q.x-.030f)/.021f, (p.y-1.697f)/.021f, 0)); if (e < 1) a = 1; if (p.y > 1.655f && p.y < 1.677f && q.x < .009f-.35f*(p.y-1.655f)+.003f) a = 1; if (p.y < 1.642f && p.y > 1.620f && q.x < .034f && (fabsf(p.y-1.631f) < .0016f || fmodf(q.x+.0035f, .0075f) < .0014f)) a = 1; if (q.x > .046f && p.y < 1.668f && p.y > 1.61f) a = .65f; if (e < .26f) { *em = 1; c = hx(s->gl); a = 0; } } c = mix(c, hx(0x0b0b0c), a); if (p.y < 1.57f) c = hx(0x141416); }
       if ((m == OBEN || m == HOSE) && !(p.z > .02f && p.y > 1.0f)) { float b = 0; if (p.y > 1.14f && p.y < 1.46f && q.x < .16f) { float r = fmodf(p.y+.22f*q.x, .047f); if (r < .022f && q.x > .014f && q.x < .150f-.10f*ss(1.24f, 1.14f, p.y)) b = 1; if (q.x < .010f) b = 1; } if (q.x > .22f && fabsf(p.y-1.49f) < (fabsf(q.x-.43f) < .025f || q.x < .25f || q.x > .60f ? .019f : .011f) && nn.z < .2f && fabsf(q.x-.43f) > .006f) b = 1; if (p.y < .95f && p.y > .15f && nn.z < .2f && fabsf(q.x-.099f) < (fabsf(p.y-.59f) < .035f || p.y > .9f || p.y < .2f ? .026f : .014f) && fabsf(p.y-.59f) > .006f) b = 1; if (p.y > .96f && p.y < 1.08f && len(v((q.x-.062f)/.055f, (p.y-1.02f)/.045f, 0)) < 1 && len(v((q.x-.062f)/.026f, (p.y-1.00f)/.020f, 0)) > 1) b = 1; if (b > 0) { c = mul(hx(0xe9e2cf), .9f+.15f*g); } } break; }
   case 19: if (m == OBEN || m == SCHUH || m == HOSE) { *me = .9f; *ro = .26f; c = mul(c, .9f+.2f*noi(mul(p, 40))); } if (m == OBEN2) { *me = .95f; *ro = .24f; } if (m == SOHLE && p.y > 1) { *me = 0; c = hx(0xf4f1e8); *ro = .7f; } else if (m == SOHLE) *me = .9f; if (m == LEUCHT) c = hx(0x4f8cff); if (m == LEDER) c = hx(0x5a3a22); break;
-  case 20: { if (m == HAAR || m == KHAUT || m == LEUCHT) { if (m == HAAR) { c = mix(hx(0xff7de0), hx(0x7fd4ff), ss(1.75f, 1.35f, p.y)); c = mul(c, .7f+.5f*noi(v(p.x*160, p.y*14, p.z*160))); *em = .45f; } if (m == KHAUT) { float st = sternf(p, 60); c = mix(hx(0x6a4bb8), hx(0x3d2a80), fbm(mul(p, 12))); if (st > .3f && p.y < 1.62f) { c = hx(0xffffff); *em = 1; } if (p.z < -.03f && p.y > 1.6f) { float ex = (q.x-.0295f)/.0145f, ey = (p.y-1.6945f)/.0085f; if (ex*ex+ey*ey < 1) { c = hx(0xc9f4ff); *em = 1; } } } } else { float ne = fbm(mul(p, 6.5f)), n2 = fbm(add(mul(p, 9), v(9, 4, 2))); c = mix(hx(0x0d0830), hx(0x5a1f9e), ss(.42f, .62f, ne)); c = mix(c, hx(0xff4fc0), ss(.54f, .70f, n2)*.8f); c = mix(c, hx(0x36c6ff), ss(.58f, .72f, fbm(add(mul(p, 7), v(2, 7, 5))))*.8f); float a = sternf(p, 34)+sternf(add(p, v(1, 2, 3)), 70)*.8f; *em = .28f*ss(.45f, .7f, ne)+a; c = add(c, v(a, a, a)); *ro = .3f; } break; } }
+  case 20: { if (m == HAAR || m == KHAUT || m == LEUCHT) { if (m == HAAR) { c = mix(hx(0xff7de0), hx(0x7fd4ff), ss(1.75f, 1.35f, p.y)); c = mul(c, .7f+.5f*noi(v(p.x*160, p.y*14, p.z*160))); *em = .45f; } if (m == KHAUT) { float st = 0; EK = .8f; c = mix(hx(0x6a4bb8), hx(0x3d2a80), fbm(mul(p, 12))); if (st > .3f && p.y < 1.62f) { c = hx(0xffffff); *em = 1; } if (p.z < -.03f && p.y > 1.6f) { float ex = (q.x-.0295f)/.0145f, ey = (p.y-1.6945f)/.0085f; if (ex*ex+ey*ey < 1) { c = hx(0xc9f4ff); *em = 1; } } } } else { float ne = fbm(mul(p, 6.5f)), n2 = fbm(add(mul(p, 9), v(9, 4, 2))); c = mix(hx(0x0d0830), hx(0x5a1f9e), ss(.42f, .62f, ne)); c = mix(c, hx(0xff4fc0), ss(.54f, .70f, n2)*.8f); c = mix(c, hx(0x36c6ff), ss(.58f, .72f, fbm(add(mul(p, 7), v(2, 7, 5))))*.8f); float a = sternf(p, 34)+sternf(add(p, v(1, 2, 3)), 70)*.8f; *em = .28f*ss(.45f, .7f, ne)+a; c = add(c, v(a, a, a)); *ro = .3f; } break; } }
   if (m != LEUCHT && *em < .3f) c = mul(c, .84f+.28f*g); if (m == SOHLE || m == SCHUH) if (p.y < .3f) c = mix(c, hx(0x6e5b40), .18f*ss(.08f, .0f, p.y)); (void)ao_; return c; }

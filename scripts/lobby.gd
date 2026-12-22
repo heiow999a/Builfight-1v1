@@ -85,6 +85,7 @@ func _katalogseite() -> void:
 func _kachel(e: Array) -> Button:
 	var b := knopf("", _tippe.bind(e[0]), FELD); b.custom_minimum_size = Vector2(140, 172); b.clip_contents = true; var h := bild(verlauf(e[3]), Vector2.ZERO); h.stretch_mode = TextureRect.STRETCH_SCALE; h.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 3); b.add_child(h); var t := bild(Katalog.bild(art, e[0]), Vector2.ZERO); t.set_anchors_and_offsets_preset(PRESET_FULL_RECT); t.offset_top = 6; t.offset_bottom = -46; t.offset_left = 6; t.offset_right = -6; b.add_child(t)
 	var f := ColorRect.new(); f.color = Color(.04, .05, .07, .84); f.mouse_filter = MOUSE_FILTER_IGNORE; f.anchor_top = 1; f.anchor_bottom = 1; f.anchor_right = 1; f.offset_top = -46; f.offset_left = 3; f.offset_right = -3; f.offset_bottom = -3; b.add_child(f); var st := ColorRect.new(); st.color = Waffen.STUFE[e[3]][1]; st.mouse_filter = MOUSE_FILTER_IGNORE; lege(st, Vector2(0, 0), Vector2(400, 3), f); var n := text(e[1], 14); n.clip_text = true; n.anchor_right = 1; n.offset_left = 7; n.offset_top = 3; n.offset_right = -4; n.offset_bottom = 23; f.add_child(n); var z := text("", 14, GOLD); z.name = "z"; z.position = Vector2(7, 21); f.add_child(z); kacheln[e[0]] = [b, z, e]; return b
+func nachgeladen(id: String) -> void: if reiter != "spiel" and wahl == id: _frisch() # Hinweis "wird geladen" verschwindet
 func _tippe(id: String) -> void:
 	if id == wahl and reiter == "spind": _tat(); return
 	_waehle(id)
@@ -97,7 +98,7 @@ func _frisch() -> void:
 	l_stufe.text = Waffen.STUFE[e[3]][0]; l_stufe.add_theme_color_override("font_color", (Waffen.STUFE[e[3]][1] as Color).lightened(.25)); l_name.text = e[1]; var hat := Profil.hat(art, wahl)
 	if not hat: var geht: bool = Profil.royals >= int(e[2]); kn_tat.text = "KAUFEN  %d" % e[2] if geht else "%d ROYALS FEHLEN" % (int(e[2]) - Profil.royals); kn_tat.disabled = not geht; l_info.text = "Royals gibt es für Abschüsse und Siege." if not geht else ""
 	else: kn_tat.disabled = _angelegt(wahl) and (art != "tanz" or Profil.tz.size() < 2); kn_tat.text = ("ABLEGEN" if art == "tanz" and not kn_tat.disabled else "ANGELEGT") if _angelegt(wahl) else "ANLEGEN"; l_info.text = "%d von 6 Tänzen angelegt" % Profil.tz.size() if art == "tanz" else ""
-	if art in ["skin", "gleiter"] and not Nachlader.da(wahl): l_info.text = "Modell wird noch geladen …" # Vorschau zeigt so lange einen Ersatz
+	if art in ["skin", "gleiter"] and not Nachlader.da(wahl): Nachlader.anfordern(wahl); l_info.text = "Modell wird noch geladen …" # Vorschau zeigt so lange einen Ersatz
 	for z: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: kn_tat.add_theme_color_override(z, Color(.14, .09, .02))
 	kn_tat.add_theme_color_override("font_disabled_color", Color(1, 1, 1, .55)); kn_tat.add_theme_font_size_override("font_size", 21 if kn_tat.text.length() < 14 else 16)
 func _tat() -> void:

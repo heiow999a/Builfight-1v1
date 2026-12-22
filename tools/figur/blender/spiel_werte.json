@@ -1,0 +1,410 @@
+{
+ "s20": {
+  "textur": 2048,
+  "relief": 1024,
+  "haar_unten": 1.42,
+  "budget": {
+   "haar": 3500,
+   "zacke|armzacke": 260,
+   "*": 14500
+  },
+  "starr": {
+   "Schulter2": {
+    "Arm": 1
+   },
+   "Schulter": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Zacke": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Stulpe": {
+    "ForeArm": 1
+   },
+   "Armzacke": {
+    "ForeArm": 1
+   },
+   "Schiene": {
+    "Leg": 1
+   },
+   "Wade": {
+    "Leg": 1
+   },
+   "Naht4": {
+    "Leg": 1
+   },
+   "Auge": {
+    "Head": 1
+   }
+  },
+  "effekt": {
+   "anzug": 0.8,
+   "platte": 0.45,
+   "haut": 0.5
+  },
+  "glut": {
+   "glut": 1,
+   "auge": 1,
+   "kern": 0.7,
+   "haar": 0.18,
+   "kristall": 0.35
+  },
+  "roh": [
+   "zacke|armzacke"
+  ],
+  "nur_backen": [
+   "naht",
+   "armnaht"
+  ],
+  "zelle": {
+   "*": 0.0038,
+   "haar": 0.0045
+  },
+  "weich": 1
+ },
+ "s08": {
+  "textur": 2048,
+  "relief": 1024,
+  "haare": [
+   "nichts"
+  ],
+  "rock": [
+   "rock",
+   "schurz_vorn",
+   "kettenschurz"
+  ],
+  "rock_oben": 1.02,
+  "fein": 0.8,
+  "budget": {
+   "fell": 1500,
+   "kron|helm": 2600,
+   "rock|schurz_vorn|kettenschurz": 1500,
+   "*": 10500
+  },
+  "roh": [],
+  "nur_backen": [
+   "fell_straehnen"
+  ],
+  "zelle": {
+   "*": 0.0042,
+   "kron|helm": 0.0034,
+   "fell": 0.006,
+   "rock|schurz_vorn|kettenschurz": 0.0046
+  },
+  "starr": {
+   "Schulterlamelle": {
+    "Arm": 1
+   },
+   "Schulterplatte": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Armschiene": {
+    "ForeArm": 1
+   },
+   "Armzacke": {
+    "ForeArm": 1
+   },
+   "Ellbogenkappe": {
+    "ForeArm": 0.5,
+    "Arm": 0.5
+   },
+   "Handgelenkring": {
+    "Hand": 1
+   },
+   "Handruecken": {
+    "Hand": 1
+   },
+   "Beinschiene": {
+    "Leg": 1
+   },
+   "Wadenplatte": {
+    "Leg": 1
+   },
+   "Knieplatte": {
+    "Leg": 0.5,
+    "UpLeg": 0.5
+   },
+   "Beinriemen": {
+    "UpLeg": 1
+   },
+   "Fersenplatte": {
+    "Foot": 1
+   },
+   "Helm": {
+    "Head": 1
+   },
+   "Kron": {
+    "Head": 1
+   },
+   "Augen": {
+    "Head": 1
+   },
+   "Halstuch": {
+    "Neck": 0.4,
+    "Spine2": 0.6
+   },
+   "Fell": {
+    "Spine2": 1
+   },
+   "Brosche": {
+    "Spine2": 1
+   },
+   "Brust": {
+    "Spine2": 1
+   },
+   "Bauch": {
+    "Spine1": 0.6,
+    "Spine": 0.4
+   },
+   "Guertel": {
+    "Hips": 1
+   },
+   "Gesaess": {
+    "Hips": 1
+   },
+   "Schurzplatte": {
+    "Hips": 1
+   },
+   "Hueftplatte": {
+    "Hips": 0.75,
+    "UpLeg": 0.25
+   }
+  },
+  "effekt": {
+   "Eis": 0.55,
+   "Kristall": 1
+  },
+  "glut": {
+   "Auge": 1,
+   "Kristall": 0.22
+  },
+  "weich": 1
+ },
+ "s19": {
+  "textur": 2048,
+  "relief": 1024,
+  "haare": [
+   "zoepfe",
+   "zopfringe",
+   "nackenhaar"
+  ],
+  "haar_unten": 1.4,
+  "rock": [
+   "kettenrock",
+   "schurz",
+   "lederstreifen",
+   "streifen"
+  ],
+  "rock_oben": 1.02,
+  "weich": 1,
+  "gesicht_groesser": 1.5,
+  "budget": {
+   "fluegel": 1300,
+   "helm|stirn": 1700,
+   "zoepfe|zopfringe|nackenhaar": 1100,
+   "kettenrock|schurz|lederstreifen|streifen": 2000,
+   "*": 11500
+  },
+  "roh": [],
+  "nur_backen": [
+   "wimpern",
+   "augenbrauen",
+   "helmnieten",
+   "schurznieten",
+   "streifennieten",
+   "wadennieten",
+   "guerteloesen"
+  ],
+  "zelle": {
+   "*": 0.0042,
+   "fluegel": 0.0036,
+   "helm|stirn": 0.0036,
+   "zoepfe|zopfringe|nackenhaar": 0.0044,
+   "kettenrock|schurz|lederstreifen|streifen": 0.0046
+  },
+  "starr": {
+   "Schulterlage": {
+    "Arm": 1
+   },
+   "Schulterplatte": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Schulterranke": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Schulterzier": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Armschiene": {
+    "ForeArm": 1
+   },
+   "Armranke": {
+    "ForeArm": 1
+   },
+   "Armoval": {
+    "ForeArm": 1
+   },
+   "Armraute": {
+    "ForeArm": 1
+   },
+   "Armschutz": {
+    "ForeArm": 1
+   },
+   "Beinschiene": {
+    "Leg": 1
+   },
+   "Schienen": {
+    "Leg": 1
+   },
+   "Wadenniet": {
+    "Leg": 1
+   },
+   "Kniekachel": {
+    "Leg": 0.5,
+    "UpLeg": 0.5
+   },
+   "Diechling": {
+    "UpLeg": 1
+   },
+   "Handplatte": {
+    "Hand": 1
+   },
+   "Helm": {
+    "Head": 1
+   },
+   "Stirn": {
+    "Head": 1
+   },
+   "Fluegel": {
+    "Head": 1
+   },
+   "Auge": {
+    "Head": 1
+   },
+   "Wimpern": {
+    "Head": 1
+   },
+   "Brust": {
+    "Spine2": 1
+   },
+   "Ruecken": {
+    "Spine2": 1
+   },
+   "Schulterriemen": {
+    "Spine2": 1
+   },
+   "Schulterscheiben": {
+    "Spine2": 1
+   },
+   "Bauchspitze": {
+    "Spine1": 0.7,
+    "Spine2": 0.3
+   },
+   "Guertel": {
+    "Hips": 1
+   },
+   "Gesaess": {
+    "Hips": 1
+   },
+   "Lederlatz": {
+    "Hips": 1
+   },
+   "Hueftplatte": {
+    "Hips": 0.75,
+    "UpLeg": 0.25
+   }
+  },
+  "effekt": {
+   "Stahl": 1,
+   "Stahl_dunkel": 1,
+   "Stahl_hell": 1,
+   "Gold": 0.8,
+   "Altgold": 0.8
+  },
+  "glut": {}
+ },
+ "s09": {
+  "textur": 2048,
+  "relief": 1024,
+  "haare": [
+   "nichts"
+  ],
+  "weich": 1,
+  "budget": {
+   "kopf|braue|wange": 2600,
+   "schulterplatte|schulterzacke|unterarmzacke": 2200,
+   "*": 12500
+  },
+  "roh": [],
+  "zelle": {
+   "*": 0.0044,
+   "kopf|braue|wange": 0.0036,
+   "schulterplatte|schulterzacke|unterarmzacke": 0.004
+  },
+  "starr": {
+   "Schulter": {
+    "Spine2": 0.3,
+    "Shoulder": 0.4,
+    "Arm": 0.3
+   },
+   "Unterarm": {
+    "ForeArm": 1
+   },
+   "Beinschienen": {
+    "Leg": 1
+   },
+   "Knieplatte": {
+    "Leg": 0.5,
+    "UpLeg": 0.5
+   },
+   "Oberschenkelfels": {
+    "UpLeg": 1
+   },
+   "Kopf": {
+    "Head": 1
+   },
+   "Braue": {
+    "Head": 1
+   },
+   "Wange": {
+    "Head": 1
+   },
+   "Nackenfels": {
+    "Spine2": 1
+   },
+   "Guertel": {
+    "Hips": 1
+   },
+   "Stiefelmanschette": {
+    "Leg": 1
+   },
+   "Stiefelsohle": {
+    "Foot": 1
+   }
+  },
+  "effekt": {
+   "Obsidian": 0.55
+  },
+  "glut": {
+   "Glut": 1,
+   "Auge": 1,
+   "Fuge": 0.3
+  },
+  "strahl": 3.0,
+  "weglassen": [
+   "nackenfels"
+  ]
+ }
+}

@@ -20,6 +20,7 @@ func _lauf(was: String) -> void:
 	elif was == "edit": await editieren()
 	elif was == "bau": await bau_pruefen()
 	elif was == "steuer": await steuern(); return
+	elif was == "skins": await skins()
 	elif was == "karten": await karten()
 	elif was == "haeuser": await haeuser()
 	elif was == "last": await PruefLast.new(self).lauf()
@@ -71,6 +72,22 @@ func bilder() -> void:
 	if w.call("figur"): var f := Soldat.new(); m.add_child(f); f.position = Vector3(12, m.welt.hoch(12, 0) + .05, 0); f.nimm("flinte"); f.rotation.y = 2.3; hin(Vector3(14.6, 0, 1.2), 1.1); for i in 14: f.schritt(.05); await warte(1)
 	if w.call("figur"): await bild("figur"); s.ich.ducken = true; s.ich.zielen = true; await warte(14); await bild("zielen"); s.ich.ducken = false; s.ich.zielen = false
 	if w.call("flug"): s.ich.modus = "gleit"; s.ich.global_position = Vector3(24, 48, 52); s.ich.gier = .35; s.ich.neig = -.24; await warte(3); s.ich.global_position = Vector3(24, 44, 52); await warte(8); await bild("flug")
+func skins() -> void: # Drehansicht je Skin mit Spiel-Shader, dazu: trägt die Spielfigur exakt dasselbe wie die Lobbyfigur?
+	m.set_process(false); m.lobby.visible = false; m.puppe.visible = true; var fehl := 0
+	for i in 21:
+		var id := "s%02d" % i if i else ""; m.puppe.kleide(id); var a := Akteur.new(Color.WHITE, [id, "", ""]); var g := Skins.gleich(m.puppe, a.sol); if g != "": fehl += 1; print("SKIN ", id, " weicht ab: ", g)
+		a.free()
+	print("SKINS 21 geprüft, Lobby und Spiel verschieden: ", fehl); if DisplayServer.get_name() == "headless": return
+	m.get_viewport().disable_3d = true; var nur: PackedStringArray = str(G.args.get("nur", "s20,s08,s19,s09")).split(","); var nah := G.args.has("nah"); var sv := SubViewport.new(); sv.own_world_3d = true; sv.size = Vector2i(960, 640); sv.msaa_3d = Viewport.MSAA_8X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e: Environment = m.env.duplicate(); e.background_mode = Environment.BG_COLOR; e.background_color = Color(.055, .065, .085); e.fog_enabled = false; e.ambient_light_energy = 1.2; we.environment = e; sv.add_child(we)
+	for q: Array in [[Vector3(-35, 30, 0), 1.3, Color(1, .96, .9)], [Vector3(-12, 205, 0), 1.0, Color(.6, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
+	var c := Camera3D.new(); c.fov = 24; sv.add_child(c); c.position = Vector3(0, 1.12, 5.4); c.look_at(Vector3(0, .98, 0)); if nah: c.fov = 11; c.position = Vector3(0, 1.62, 5.4); c.look_at(Vector3(0, 1.42, 0))
+	c.make_current()
+	for id: String in nur:
+		var fs := []
+		for k in 3: var f := Soldat.new(Color.WHITE, id if id != "s00" else ""); sv.add_child(f); f.nimm(""); f.position.x = (k - 1) * (1.08 if not nah else .56); f.rotation.y = PI + [0.0, .75, PI][k]; fs.append(f)
+		for z in 10: for f: Soldat in fs: f._hist = 0; f._takt = 0; f.schritt(.05); f.waffe.visible = false
+		await warte(4); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_png("%s/skin_%s.png" % [aus, id]); for f: Soldat in fs: f.queue_free()
+		await warte(1)
 func karten() -> void: # Bilder für die Modus-Auswahl
 	m.get_viewport().scaling_3d_scale = 1.0; m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true); m.hud.visible = false; var a := s.ich
 	hin(Vector3(28, 0, 2.6), 1.45); await warte(3); s.modus = "bau"; for k: String in m.welt.fest.in_der_naehe(Vector3(25, 0, 5)): if m.welt.fest.st[k].netz and Vector2(m.welt.fest.st[k].p.x - 25, m.welt.fest.st[k].p.z - 5).length() < 12: m.welt.fest.brich(k, false)
@@ -340,14 +357,14 @@ func netz(was: String) -> void:
 	await m.get_tree().create_timer(3 if was == "gast" else (6 if float(G.args.get("geduld", "60")) > 100 else 1)).timeout
 
 func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
-	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(320, 300); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
+	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(384, 384); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
 	for q: Array in [[Vector3(-32, 28, 0), 1.7, Color(1, .95, .86)], [Vector3(-10, 200, 0), 1.3, Color(.55, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
 	var c := Camera3D.new(); c.fov = 28; sv.add_child(c); c.make_current()
 	for i in 21:
 		var f := Soldat.new(Color.WHITE, "s%02d" % i if i else ""); sv.add_child(f); f.nimm(""); f.waffe.visible = false; f.rotation.y = PI - .42; f.tanze("t04")
 		for z in 8: f._hist = 0; f._takt = 0; f.schritt(.05)
 		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
-	var zeit := [0.9, 1.4, 2.0, 1.1, .5, .8, 1.0, 1.3, .7, 1.6, 1.1, 1.0, 1.5, .9, 1.2, .8, 1.4, 1.0, 1.2, .6, 1.3]
+	sv.size = Vector2i(320, 300); var zeit := [0.9, 1.4, 2.0, 1.1, .5, .8, 1.0, 1.3, .7, 1.6, 1.1, 1.0, 1.5, .9, 1.2, .8, 1.4, 1.0, 1.2, .6, 1.3]
 	for i in 21:
 		var fi := Image.create(320 * 4, 300, false, Image.FORMAT_RGBA8); var f := Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); var tl := 0.0; c.position = Vector3(0, 1.25, 5.3); c.look_at(Vector3(0, 1.02, 0)); var T: Array = Tanz.D["t%02d" % i]; var lang: float = 60.0 / T[1] * T[2]
 		for k in 5:

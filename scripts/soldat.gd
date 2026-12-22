@@ -6,7 +6,7 @@ static var BI := {}; static var PAR := PackedInt32Array(); static var RP: Array[
 var sk := Skeleton3D.new(); var waffe := MeshInstance3D.new(); var m1 := MeshInstance3D.new(); var m2 := MeshInstance3D.new(); var schirm: MeshInstance3D
 var tempo := Vector3.ZERO      # Geschwindigkeit in Weltachsen
 var neig := 0.0; var ducken := 0.0; var zielen := 0.0; var gleit := 0.0; var am_boden := true; var phase := 0.0; var geh := 0.0; var renn := 0.0; var rueck := 0.0; var schlag := 0.0; var laden := 0.0; var anlegen := 1.0; var tot := 0.0; var ax := 0.0; var az := 0.0
-var w_art := ""; var lr: Array[Quaternion] = []; var gp: Array[Vector3] = []; var gq: Array[Quaternion] = []; var _takt := 0; var _hist := 0.0; var licht := 1.0; var _mat: StandardMaterial3D; var _mat2: StandardMaterial3D
+var w_art := ""; var lr: Array[Quaternion] = []; var gp: Array[Vector3] = []; var gq: Array[Quaternion] = []; var _takt := 0; var _hist := 0.0; var licht := 1.0; var haut1: ShaderMaterial; var haut2: ShaderMaterial
 static func bin(n: String) -> ArrayMesh:
 	var f := FileAccess.open("res://modelle/%s.bin" % n, FileAccess.READ); var nv := f.get_32(); var ni := f.get_32(); var hs := f.get_32(); var a := []; a.resize(Mesh.ARRAY_MAX)
 	var v3 := func(c: int) -> PackedVector3Array:
@@ -17,7 +17,9 @@ static func bin(n: String) -> ArrayMesh:
 	for i in nv: uu[i] = Vector2(u[i * 2], u[i * 2 + 1])
 	a[Mesh.ARRAY_TEX_UV] = uu; a[Mesh.ARRAY_INDEX] = f.get_buffer(ni * 4).to_int32_array()
 	if hs: a[Mesh.ARRAY_BONES] = f.get_buffer(nv * 16).to_int32_array(); a[Mesh.ARRAY_WEIGHTS] = f.get_buffer(nv * 16).to_float32_array()
-	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); return am
+	return _mit_ruhe(a)
+static func _mit_ruhe(a: Array) -> ArrayMesh: # Ort in der Ruhehaltung mitgeben, daran haften die Skin-Effekte
+	a[Mesh.ARRAY_CUSTOM0] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array().to_float32_array(); var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT); return am
 static func stoff(n: String) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_texture = load("res://modelle/%s_c.png" % n); m.normal_enabled = true; m.normal_texture = load("res://modelle/%s_n.png" % n); m.roughness_texture = m.normal_texture; m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE; m.roughness = 1.0; m.metallic_specular = .35
 	if ResourceLoader.exists("res://modelle/%s_m.png" % n): m.metallic = .8; m.metallic_texture = load("res://modelle/%s_m.png" % n); m.metallic_specular = .5
@@ -45,7 +47,7 @@ static func skelett() -> void:
 			for k in q.size() / 4: o.append(Quaternion(q[k * 4], q[k * 4 + 1], q[k * 4 + 2], q[k * 4 + 3]).normalized())
 			t[BI[b]] = o
 		KL[c] = {d = float(SK.clips[c].d), t = t}
-var ersatz := ""; var farbe := Color.WHITE; var skin_id := ""; var hacke_id := ""; var gleiter_id := ""; var _haut: ShaderMaterial
+var ersatz := ""; var farbe := Color.WHITE; var skin_id := ""; var hacke_id := ""; var gleiter_id := ""
 func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void:
 	farbe = f_; hacke_id = hacke_; gleiter_id = gleiter_; skelett(); add_child(sk); var n := PAR.size()
 	for i in n: sk.add_bone(SK.bones[i][0])
@@ -53,18 +55,12 @@ func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void
 		if PAR[i] >= 0: sk.set_bone_parent(i, PAR[i])
 		sk.set_bone_rest(i, Transform3D(Basis(RQ[i]), RP[i])); sk.set_bone_pose_position(i, RP[i]); sk.set_bone_pose_rotation(i, RQ[i])
 	var skin := sk.create_skin_from_rest_transforms(); lr.resize(n); gp.resize(n); gq.resize(n)
-	_mat = stoff("soldat"); _mat2 = stoff("soldat_fern"); _mat.albedo_color = farbe * Color(.84, .82, .78); _mat2.albedo_color = _mat.albedo_color
-	for e: Array in [[m1, "soldat", _mat, 0.0, 22.0], [m2, "soldat_fern", _mat2, 22.0, 260.0]]:
+	for e: Array in [[m1, "soldat", 0.0, 22.0], [m2, "soldat_fern", 22.0, 260.0]]:
 		var mi: MeshInstance3D = e[0]; if not NM.has(e[1]): NM[e[1]] = bin(e[1])
-		mi.mesh = NM[e[1]]; mi.material_override = e[2]; mi.skin = skin; mi.visibility_range_begin = e[3]; mi.visibility_range_end = e[4]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
-	if skin_ != "": kleide(skin_)
+		mi.mesh = NM[e[1]]; mi.skin = skin; mi.visibility_range_begin = e[2]; mi.visibility_range_end = e[3]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
+	kleide(skin_)
 	add_child(waffe); waffe.visibility_range_end = 120; add_child(ruecken); ruecken.visibility_range_end = 45
-func kleide(id: String) -> void: # Skin wechseln; "" ist der Rekrut
-	skin_id = id; ersatz = ""
-	if not Nachlader.da(id): Nachlader.warten(self); id = Nachlader.skin(id); ersatz = id
-	if id == "":
-		m1.mesh = NM["soldat"]; m2.mesh = NM["soldat_fern"]; m1.material_override = _mat; m2.material_override = _mat2; _haut = null; return
-	m1.mesh = teil(id); m2.mesh = teil(id + "f"); _haut = haut(id).duplicate(); m1.material_override = _haut; m2.material_override = _haut; _haut.set_shader_parameter("licht", licht)
+func kleide(id: String) -> void: Skins.anwenden(self, id) # "" ist der Rekrut
 func geraet(h: String, g: String) -> void: # Hacke und Gleiter wechseln
 	if h != hacke_id:
 		hacke_id = h
@@ -72,18 +68,13 @@ func geraet(h: String, g: String) -> void: # Hacke und Gleiter wechseln
 	if g != gleiter_id:
 		gleiter_id = g
 		if schirm: schirm.queue_free(); schirm = null
-static func haut(id: String) -> ShaderMaterial: # Farbe, Relief, Metall und Leuchten eines eigenen Modells
-	if ART.has(id): return ART[id]
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/figur.gdshader")
-	for k: Array in [["c", "_c.jpg"], ["n", "_n.jpg"], ["m", "_m.png"]]: m.set_shader_parameter(k[0], load("res://teile/%s%s" % [id, k[1]]))
-	ART[id] = m; return m
 static func teil(id: String) -> Mesh: # eigenes Modell (Skin, Hacke, Gleiter, Waffe)
 	if NM.has(id): return NM[id]
 	var roh := FileAccess.get_file_as_bytes("res://teile/%s.dat" % id); var d := roh.slice(4).decompress(roh.decode_s32(0), FileAccess.COMPRESSION_DEFLATE); var nv := d.decode_s32(0); var ni := d.decode_s32(4); var hs := d.decode_s32(8); var o := 12; var a := []; a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = d.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_NORMAL] = d.slice(o, o + nv * 12).to_vector3_array(); o += nv * 12; a[Mesh.ARRAY_TANGENT] = d.slice(o, o + nv * 16).to_float32_array(); o += nv * 16; a[Mesh.ARRAY_TEX_UV] = d.slice(o, o + nv * 8).to_vector2_array(); o += nv * 8; a[Mesh.ARRAY_INDEX] = d.slice(o, o + ni * 4).to_int32_array(); o += ni * 4
 	if hs: a[Mesh.ARRAY_BONES] = d.slice(o, o + nv * 16).to_int32_array(); o += nv * 16; a[Mesh.ARRAY_WEIGHTS] = d.slice(o, o + nv * 16).to_float32_array()
-	var am := ArrayMesh.new(); am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); NM[id] = am
-	if not hs: am.surface_set_material(0, haut(id))
+	var am := _mit_ruhe(a); NM[id] = am
+	if not hs: am.surface_set_material(0, Skins.material(id))
 	return am
 func nimm(n: String) -> void:
 	if n == ziel_art: return
@@ -109,8 +100,7 @@ func _ziehen(tr: Transform3D) -> Transform3D:
 	return m
 func _tragen(_sichtbar: bool) -> void: ruecken.visible = false # nur die Waffe in der Hand ist zu sehen
 func hell(l: float) -> void: # Raumlicht auf die Figur
-	licht = lerpf(licht, l, .12); var k := lerpf(.62, 1.0, licht); _mat.albedo_color = Color(farbe.r * k * .84, farbe.g * k * .82, farbe.b * k * .78); _mat2.albedo_color = _mat.albedo_color
-	if _haut: _haut.set_shader_parameter("licht", k)
+	licht = lerpf(licht, l, .12); Skins.beleuchten(self, licht)
 func fk() -> void:
 	for i in PAR.size():
 		var p := PAR[i]
@@ -334,6 +324,7 @@ static func schirmnetz() -> ArrayMesh:
 	return am
 func _schirmnetz() -> Mesh:
 	if gleiter_id != "" and Nachlader.da(gleiter_id): return teil(gleiter_id)
+	if gleiter_id != "": Nachlader.anfordern(gleiter_id)
 	if not NM.has("schirm"): NM["schirm"] = schirmnetz()
 	return NM["schirm"]
 const STANGE := 2.383 # Höhe der Griffstange in jedem Gleitermodell

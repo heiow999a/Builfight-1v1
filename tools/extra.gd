@@ -1,10 +1,10 @@
 extends SceneTree
-# Zweites Paket fürs Web: Skins 5 bis 20 und alle Gleiter. Aufruf: godot --headless --path . --script tools/extra.gd -- ziel.pck
+# Pakete fürs Web: je Skin (5 bis 20) und Gleiter eine Datei. Aufruf: godot --headless --path . --script tools/extra.gd -- zielordner
 func _init() -> void:
-	var ziel: String = OS.get_cmdline_user_args()[0]; var p := PCKPacker.new(); p.pck_start(ziel); var n := 0
-	for id in range(5, 21): n += _dazu(p, "s%02d" % id); n += _dat(p, "s%02df" % id)
-	for id in range(1, 21): n += _dazu(p, "g%02d" % id)
-	p.flush(); print("EXTRA ", n, " Dateien"); quit()
+	var ziel: String = OS.get_cmdline_user_args()[0]; DirAccess.make_dir_recursive_absolute(ziel); var n := 0
+	for id in range(5, 21): var p := PCKPacker.new(); p.pck_start("%s/s%02d.pck" % [ziel, id]); n += _dazu(p, "s%02d" % id) + _dat(p, "s%02df" % id); p.flush()
+	for id in range(1, 21): var p := PCKPacker.new(); p.pck_start("%s/g%02d.pck" % [ziel, id]); n += _dazu(p, "g%02d" % id); p.flush()
+	print("EXTRA ", n, " Dateien in 36 Paketen"); quit()
 func _dat(p: PCKPacker, id: String) -> int: p.add_file("res://teile/%s.dat" % id, "res://teile/%s.dat" % id); return 1
 func _dazu(p: PCKPacker, id: String) -> int:
 	_dat(p, id)

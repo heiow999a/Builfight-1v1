@@ -427,6 +427,7 @@ func _wald() -> void:
 			var d := im_ort(x, z); var s := strasse(x, z); var w := wn.get_noise_2d(x, z) + .10 + smoothstep(RAND - 16, RAND + 74, rd) * .5 + smoothstep(40, 0, absf(d - 18.0)) * .10
 			if rd > RAND + 40 and u > .42 + .22 * v: continue
 			if fluss(x, z) < 8.5: continue
+			if Vector2(x - 20, z - 6).length() < 13: continue # Platz vor der Lobby-Kamera bleibt hell und frei
 			if Vector2(x + 150, z - 56).length() < 21 and u < .885: continue # Lichtung für das Intro
 			if s < 2.2 or (d < 3 and bei_haus(x, z, 3.2)): continue
 			if d < 0 and _platzfrei(x, z): continue

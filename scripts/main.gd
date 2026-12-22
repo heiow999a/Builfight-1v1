@@ -9,18 +9,21 @@ func _ready() -> void:
 	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
 	for fi in 20: # alle vorhandenen Skins vorab laden, sonst ruckelt es, wenn der erste Bot damit auftaucht
 		var fk := "s%02d" % (fi + 1); if not Nachlader.da(fk): continue
-		Soldat.teil(fk); Soldat.teil(fk + "f"); Soldat.haut(fk)
+		Skins.vorladen(fk)
 		if fi % 3 == 2: la.stand(.93 + .003 * fi, "Figuren"); await get_tree().process_frame
 	cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; la.stand(1.0, "Aufwärmen"); await _vorwaermen(); bereit = true; la.weg()
-	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.fertig.connect(_nachgeladen); nach.start()
+	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.da_ist.connect(_nachgeladen); nach.ruhig = func() -> bool: return spiel == null; nach.start(Profil.kit())
 	if G.args.has("test"): Pruef.new(self, str(G.args["test"]))
 	else: intro_an()
-var leistung: Leistung; var nach := Nachlader.new(); var _spaeter: Array = []
-func _nachgeladen() -> void: # neue Skins nach und nach vorbereiten, nur in der Lobby, damit im Spiel nichts ruckelt
-	puppe_zeigen(); for i in range(5, 21): _spaeter.append("s%02d" % i)
-	while _spaeter.size():
-		await get_tree().create_timer(.12).timeout; if spiel: continue
-		var id: String = _spaeter.pop_front(); Soldat.teil(id); await get_tree().process_frame; Soldat.teil(id + "f"); Soldat.haut(id)
+var leistung: Leistung; var nach := Nachlader.new(); var _spaeter: Array[String] = []; var _sp := 0.0
+func _nachgeladen(id: String) -> void: # sofort zeigen, wenn es gerade gewählt ist; sonst später in Ruhe vorbereiten
+	if lobby and lobby.wahl == id or id in Profil.kit():
+		puppe_zeigen(); if lobby: lobby.nachgeladen(id)
+	_spaeter.append(id)
+func _vorbereiten(dt: float) -> void: # höchstens ein Skin alle 0,2 s und nur in der Lobby, damit im Spiel nichts ruckelt
+	_sp -= dt; if _sp > 0 or _spaeter.is_empty() or spiel or intro: return
+	_sp = .2; var id: String = _spaeter.pop_front(); if id[0] == "s": Skins.vorladen(id)
+	else: Soldat.teil(id)
 func _vorwaermen() -> void: # alles einmal hinter dem Ladebild zeichnen: Shader und Texturen sind dann fertig, im Spiel ruckelt nichts
 	var o := Node3D.new(); add_child(o); kam.position = Vector3(19, welt.hoch(19, 8) + 1.6, 9); kam.look_at(Vector3(19, welt.hoch(19, 8) + 1.2, 0)); o.position = kam.position + Vector3(0, -1.2, -5); var t := Truhe.new(); o.add_child(t); var bt := Bauten.new(); bt.welt = welt; bt.fest = welt.fest; var x := -3.0
 	for art: String in Bauten.ARTEN: for typ: String in ["w", "b", "r", "d"]: for st in 3: var mi := MeshInstance3D.new(); var nz: Array = bt.netz(typ, art, 0, false, st); mi.mesh = nz[0]; o.add_child(mi); mi.scale = Vector3.ONE * .12; mi.position = Vector3(x, 1.5, 0); x += .18
@@ -116,6 +119,7 @@ func _raus() -> void:
 func _process(dt: float) -> void:
 	if not bereit: return
 	if spiel: return
+	_vorbereiten(dt)
 	if intro: intro.takt(dt); return
 	_lobby_pad(dt); if spiel: return
 	lauf += dt; var g := gross_f; var seit := .0 if lobby.reiter == "spiel" else 1.0; versatz = lerpf(versatz, seit, minf(1, dt * 5)); weite = lerpf(weite, g, minf(1, dt * 5)); var m := puppe.position + Vector3(0, 1.12 + weite * 1.7, 0); var w := .35 + sin(lauf * .12) * .10 + weite * .5; var d := lerpf(3.4, 11.5, weite); kam.position = m + Vector3(sin(w) * d, .25 + weite * .3, cos(w) * d); kam.look_at(m + Vector3(0, .02, 0)); kam.fov = 48; kam.h_offset = versatz * lobby.frei_mitte() * d * tan(deg_to_rad(24.0)); puppe.neig = 0; puppe.anlegen = .25; puppe.position.y = welt.hoch(19.5, 4) + weite * 1.2; puppe.schritt(dt); welt.gras_um(kam.position)

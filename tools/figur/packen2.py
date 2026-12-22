@@ -19,7 +19,7 @@ def netz(n,ziel):
     d=np.load(f'{G}/{n}.npz')['d'].reshape(-1,3,8).astype(float); a=d.reshape(-1,8).copy(); a[:,:3]=np.round(a[:,:3]*4096)/4096; a[:,3:6]=np.round(a[:,3:6]*64)/64; a[:,6:]=np.round(a[:,6:]*4096)/4096; u,inv=np.unique(a,axis=0,return_inverse=True); t=inv.reshape(-1,3); v,nn,uv=u[:,:3],u[:,3:6],u[:,6:8].copy(); nn=nn/(np.linalg.norm(nn,axis=1,keepdims=True)+1e-9)
     e=d[:,1:,6:8]-d[:,:1,6:8]; hd=e[:,0,0]*e[:,1,1]-e[:,1,0]*e[:,0,1]<0; key=t*2+hd[:,None]; uk,ti=np.unique(key,return_inverse=True); t=ti.reshape(-1,3); v,nn,uv=v[uk//2],nn[uk//2],uv[uk//2]; tg=tang(v,uv,t,nn); uv[:,1]=1-uv[:,1]
     fig=n[0]=='s' and n[1].isdigit(); r=lambda q,k:(np.round(q*k)/k).astype('<f4').tobytes(); b=struct.pack('<iii',len(v),len(t)*3,1 if fig else 0)+r(v,4096)+r(nn,64)+r(tg,64)+r(uv,4096)+t[:,[0,2,1]].astype('<i4').tobytes()
-    if fig: o,w=gewicht(v,int(n[1:3])); b+=o.astype('<i4').tobytes()+r(w,64)
+    if fig: o,w=gewicht(v,int(n[1:3])); wq=np.round(w*256); wq[:,0]+=256-wq.sum(1); b+=o.astype('<i4').tobytes()+(wq/256).astype('<f4').tobytes()
     open(f'{M}/{ziel}.dat','wb').write(struct.pack('<i',len(b))+zlib.compress(b,9)); return len(v),len(t)
 def eins(n):
     f={'quad':413,'qrad':414,'kopter':415}[n] if n in ('quad','qrad','kopter') else 412 if n=='flieger' else 401 if n=='smg' else 402 if n=='sniper' else {'s':100,'h':200,'g':300}[n[0]]+int(n[1:]); gr=1024 if n in ('flieger','quad','kopter') else 256 if n=='qrad' else {'s':1024,'h':256,'g':512}[n[0]] if n not in('smg','sniper') else 512

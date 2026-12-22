@@ -86,7 +86,7 @@ Was im Browser nicht geht, und was stattdessen läuft:
 ## 6. Bildrate halten (`scripts/leistung.gd`)
 
 Zeit je Bild: 16,7 ms bei 60, 8,3 ms bei 120.
-1. Zu langsam über 0,8 s: 3D-Auflösung runter bis 56 %. Das HUD bleibt scharf.
+1. Zu langsam über 0,8 s: 3D-Auflösung runter bis 64 %. Das HUD bleibt scharf.
 2. Reicht nicht: Gras, Schattenweite, Netzstufen und MSAA in drei Sparstufen.
 3. Reicht für 90/120 immer noch nicht: sauber auf 60 begrenzen, nach 90 s neuer Versuch.
 4. Vier Sekunden stabil: in kleinen Schritten zurück nach oben.
