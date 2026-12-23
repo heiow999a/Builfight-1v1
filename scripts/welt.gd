@@ -515,9 +515,10 @@ func _wald() -> void:
 		mf[k] = _mm(fn, li, Vector3((k.x + .5) * 240, 0, (k.y + .5) * 240), 0, 0, false, true, [], cu)
 	for k in mk: mk[k].set_meta("gr", "baum_nah")
 	for k in mf: mf[k].set_meta("gr", "baum_fern")
+	_fernb = mf.values(); _fern_weit(false)
 	for b: Array in baeume:
 		for q: Array in [[mk[b[1]], b[2]], [mf[b[3]], b[4]]]: var t: Transform3D = b[5] if q[0] == mk[b[1]] else fe[b[3]][b[4]][0]; t.origin -= (q[0] as Node3D).position; fest.st[b[0]].obj.append([(q[0] as MultiMeshInstance3D).multimesh, q[1], t])
-	Natur.mat(true, .4, .70, .3).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
+	Natur.mat(true, .4, .92, .3).set_shader_parameter("von", [34.0, 52.0, 78.0][G.qual])
 func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: bool, farbe := false, lichtw: Array = [], bild: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = farbe; mm.use_custom_data = bild.size() > 0; mm.mesh = m; mm.instance_count = li.size(); mitte.y = (li[0] as Transform3D).origin.y
 	for i in li.size():
@@ -573,7 +574,11 @@ func _kraut_vorbereiten() -> void: _gras_n = [Natur.grasnetz()]; _gmat = (_gras_
 func _gdichte(k: Vector2i, c: Vector2i) -> float: var r := maxi(absi(k.x - c.x), absi(k.y - c.y)); return [1.0, 1.0, .62, .42, .30, .24, .2][mini(r, 6)] # weiter weg genügen weniger Büschel
 var _job := {} # Kachel, die gerade über mehrere Bilder entsteht
 func gras_weite() -> int: return maxi(1, [2, 3, 4][G.qual] - (G.sparen + 1) / 2)
+var _fernb: Array = []; var _oben := false
+func _fern_weit(oben: bool) -> void: # am Boden enden die Fernbäume hinter Dunst und Hügeln, aus der Luft sieht man alle
+	_oben = oben; for n: MultiMeshInstance3D in _fernb: n.visibility_range_end = 0.0 if oben else [420.0, 500.0, 900.0][G.qual]
 func gras_um(p: Vector3, alles := false) -> void:
+	var hoch_ := p.y - hoch(p.x, p.z); if (hoch_ > 28.0) != _oben and absf(hoch_ - 28.0) > 4.0: _fern_weit(hoch_ > 28.0)
 	if _gras_n.is_empty(): return
 	if alles: # nur für Aufnahmen
 		while _job.size(): _gras_weiter(100000)
@@ -600,7 +605,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50 and Vector2(x0 + GK * .5, z0 + GK * .5 - Auftakt.ORT.z).length() > Auftakt.R + 6: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
-	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [400, 880, 2000][G.qual], x0 = x0, z0 = z0}
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [380, 820, 2000][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
@@ -612,7 +617,7 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 				var tv: Vector3 = q[0] - q[1]; var td := tv.normalized(); var dx := Vector3(x, 0, z) - (q[0] as Vector3); var la := dx.dot(td); if la > -1.0 and la < 4.0 and absf(dx.x * td.z - dx.z * td.x) < 1.2: drin = true
 		if z < 1100 and im_feld(x, z): # Saat in Reihen
 			var fr := Gebiete.feld(x, z); if fr in ["", "brach"]: continue
-			x = snappedf(x, .5 if fr == "weizen" else .85) + r.randf_range(-.06, .06); var gf: float = {weizen = 1.75, mais = 3.3, sonne = 2.9}[fr] * r.randf_range(.86, 1.1); _job.li.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(gf * (.62 if fr != "weizen" else .85), gf, gf * (.62 if fr != "weizen" else .85))), Vector3(x, hoch(x, z), z))); _job.fa.append((Color(2.1, 1.62, .95) if fr == "weizen" else (Color(.72, .98, .55) if fr == "mais" else Color(1.25, 1.12, .52))) * (.85 + .3 * v)); _job.cu.append(Color(1, 1, 0, 0) if fr == "weizen" else Color(r.randi() % 2, r.randi() % 2, 0, 0)); continue
+			x = snappedf(x, .5 if fr == "weizen" else .85) + r.randf_range(-.06, .06); var gf: float = {weizen = 1.75, mais = 3.3, sonne = 2.9}[fr] * r.randf_range(.86, 1.1); _job.li.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(gf * (.62 if fr != "weizen" else .85), gf, gf * (.62 if fr != "weizen" else .85))), Vector3(x, hoch(x, z), z))); _job.fa.append((Color(1.5, 1.22, .80) if fr == "weizen" else (Color(.72, .98, .55) if fr == "mais" else Color(1.25, 1.12, .52))) * (.85 + .3 * v)); _job.cu.append(Color(1, 1, 0, 0) if fr == "weizen" else Color(r.randi() % 2, r.randi() % 2, 0, 0)); continue
 		if drin or c.r > .36 or hoch(x, z) < -.45 or ist_kahl(x, z, .08): continue
 		if c.g > .62: # Trampelpfad: nur einzelne, niedrige Halme
 			if u > .12: continue

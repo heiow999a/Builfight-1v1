@@ -10,5 +10,5 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(c, UV); vec2 g = fwidth(UV) * vec2(2048., 1024.); float l = max(0., .5 * log2(max(dot(g, g), 1e-6))); if (a.a * (1. + l * .30) < .42) discard;
-	vec3 gm = mix(a.rgb, vec3(.088, .108, .044), .25 + fern * .65); ALBEDO = gm * COLOR.rgb * mix(.86, .74, fern); ROUGHNESS = .9; SPECULAR = 0.; AO = mix(.74, 1., smoothstep(0., .5, h)); AO_LIGHT_AFFECT = .55; BACKLIGHT = a.rgb * .08 * h * (1. - fern); NORMAL = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
+	vec3 gm = mix(a.rgb, vec3(.088, .108, .044), .25 + fern * .75); ALBEDO = gm * COLOR.rgb * mix(1.12, 1.0, fern); ROUGHNESS = .9; SPECULAR = 0.; AO = mix(.74, 1., smoothstep(0., .5, h)); AO_LIGHT_AFFECT = .55; BACKLIGHT = a.rgb * .08 * h * (1. - fern); NORMAL = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 }

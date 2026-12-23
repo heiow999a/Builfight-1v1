@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Malt Rinden und Zweige in den freien Teil des Pflanzenbogens tex/laub.png (unten rechts): Birkenrinde 512x512, obere Kiefernrinde 256x512, dürrer Zweig 256x512, Birkenlaub hängend 256x512."""
 import numpy as np, cv2
+from fuellfarbe import fuelle
 r = np.random.default_rng(4); B = cv2.imread('tex/laub.png', -1)
 def rausch(h, w, fx, fy, ok=4, s=0):
     q = np.random.default_rng(s); o = 0; g = 0; a = 1.
@@ -25,9 +26,7 @@ birke = c
 H, W = 512, 256; a = rausch(H, W, 7, 6, 4, 6); b = rausch(H, W, 5, 9, 4, 7); v = np.minimum(np.abs(a-.5), np.abs(b-.5)); k = np.clip(v*26, 0, 1); kiefer = (np.float32([.47, .34, .245])*(.72+.55*rausch(H, W, 4, 6, 5, 8))[..., None]+np.float32([.10, .09, .08])*np.clip((a-.55)*5, 0, 1)[..., None])*(.55+.45*k)[..., None]
 # dürrer Zweig und hängendes Birkenlaub mit Alpha, vierfach überabgetastet
 def karte(mal, W=256, H=512, F=3):
-    C = np.zeros((H*F, W*F, 3), 'f4'); A = np.zeros((H*F, W*F), 'f4'); mal(C, A, F, W, H); al = cv2.resize(A, (W, H), interpolation=cv2.INTER_AREA); co = cv2.resize(C, (W, H), interpolation=cv2.INTER_AREA)/np.maximum(al, 1e-3)[..., None]; m = al > .03; x = co*m[..., None]; ge = m.astype('f4')
-    for s in (2, 6, 20): bl = cv2.GaussianBlur(x, (0, 0), s); bm = cv2.GaussianBlur(ge, (0, 0), s); q = ge < .01; x[q] = (bl/np.maximum(bm, 1e-4)[..., None])[q]; ge = np.maximum(ge, (bm > .02)*1.)
-    x[ge < .01] = co[m].mean(0); return np.dstack([x, al])
+    C = np.zeros((H*F, W*F, 3), 'f4'); A = np.zeros((H*F, W*F), 'f4'); mal(C, A, F, W, H); al = cv2.resize(A, (W, H), interpolation=cv2.INTER_AREA); co = cv2.resize(C, (W, H), interpolation=cv2.INTER_AREA)/np.maximum(al, 1e-3)[..., None]; x = fuelle(co, al); return np.dstack([x, al])
 def ast(C, A, F, p, w, l, d, tiefe, f):
     n = 9; q = np.array(p, float)
     for i in range(n):

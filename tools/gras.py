@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Zeichnet vier Grasbüschel (je 1024x512, zusammen 2048x1024) nach tex/gras.png: feine einzelne Halme, unregelmäßiger Fuß, einzelne dürre Halme und Rispen."""
 import numpy as np, cv2
+from fuellfarbe import fuelle
 W, H, F = 1024, 512, 2; r = np.random.default_rng(12); bogen = np.zeros((H*2, W*2, 4), np.uint8)
 gruen = np.float32([[.29, .35, .17], [.34, .39, .20], [.25, .31, .15], [.38, .41, .23], [.32, .36, .20]]); trocken = np.float32([[.56, .51, .33], [.49, .44, .28], [.62, .57, .40]])
 for q in range(4):
@@ -14,7 +15,6 @@ for q in range(4):
                 g = f*(.76+.28*s[i]**.7)*(1+(.13 if halb else -.13)*np.sign(dreh)); g = g+np.float32([.05, .035, .01])*max(0, s[i]-.7)*1.5; cv2.fillConvexPoly(c, np.int32(np.round(A*16)), g.tolist(), shift=4); cv2.fillConvexPoly(a, np.int32(np.round(A*16)), 1.0, shift=4)
         if q == 3 and r.random() < .18:  # Rispe
             for j in range(16): i = int(r.uniform(.80, 1.0)*12); p = np.array([px[i], py[i]])+r.normal(0, 4, 2); w = r.uniform(50, 130); cv2.ellipse(c, tuple(np.int32(p*F)), (int(4*F), int(1.7*F)), w, 0, 360, (trocken[r.integers(3)]*r.uniform(.8, 1.15)).tolist(), -1, cv2.LINE_AA); cv2.ellipse(a, tuple(np.int32(p*F)), (int(4*F), int(1.7*F)), w, 0, 360, 1., -1, cv2.LINE_AA)
-    a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA); c = cv2.resize(c, (W, H), interpolation=cv2.INTER_AREA)/np.maximum(a, 1e-3)[..., None]; voll = c*(a > .02)[..., None]; m = (a > .02).astype('f4')
-    for g in (2, 6, 18, 60, 150): bl = cv2.GaussianBlur(voll, (0, 0), g); bm = cv2.GaussianBlur(m, (0, 0), g); fehl = m < .01; voll[fehl] = (bl/np.maximum(bm, 1e-4)[..., None])[fehl]; m = np.maximum(m, (bm > .02)*1.)
+    a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA); c = cv2.resize(c, (W, H), interpolation=cv2.INTER_AREA)/np.maximum(a, 1e-3)[..., None]; voll = fuelle(c, a)
     y, x = q//2*H, q % 2*W; bogen[y:y+H, x:x+W, :3] = np.round(np.clip(voll, 0, 1)*255)[..., ::-1]; bogen[y:y+H, x:x+W, 3] = np.round(a*255)
 cv2.imwrite('tex/gras.png', bogen, [cv2.IMWRITE_PNG_COMPRESSION, 9]); b = bogen.astype('f4'); al = b[..., 3:]/255; cv2.imwrite('/tmp/bild_b/gras.jpg', cv2.resize((b[..., :3]*al+np.float32([60, 85, 100])*(1-al)).astype('u1'), None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA))
