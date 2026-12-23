@@ -64,7 +64,7 @@ Die `.import`-Dateien dafür liegen im Repo, der Bau übernimmt sie automatisch.
 ```ini
 [rendering]
 renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.mobile="mobile"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 textures/default_filters/anisotropic_filtering_level=2
@@ -86,22 +86,34 @@ Was im Browser nicht geht, und was stattdessen läuft:
 ## 6. Bildrate halten (`scripts/leistung.gd`)
 
 Zeit je Bild: 16,7 ms bei 60, 8,3 ms bei 120.
-1. Zu langsam über 0,8 s: 3D-Auflösung runter bis 64 %. Das HUD bleibt scharf.
-2. Reicht nicht: Gras, Schattenweite, Netzstufen und MSAA in drei Sparstufen.
+1. Zu langsam: 3D-Auflösung runter bis 60, 66 oder 72 % (Performance, Balanced, Quality). Das HUD bleibt scharf.
+2. Reicht nicht: drei Sparstufen, zuerst Kantenglättung, dann Gras, Schattenweite und Netzstufen.
 3. Reicht für 90/120 immer noch nicht: sauber auf 60 begrenzen, nach 90 s neuer Versuch.
-4. Vier Sekunden stabil: in kleinen Schritten zurück nach oben.
+4. Vier Sekunden stabil: Auflösung in kleinen Schritten zurück. Nach 20 s eine Sparstufe zurück; war das zu früh, verdoppelt sich die Wartezeit.
+5. Wärme (Android 10+): ab „mäßig“ höchstens 60 Bilder und Sparstufe 1, ab „stark“ 45 und Stufe 2, ab „kritisch“ 30 und Stufe 3.
 
-Gegen Ruckler: Gras entsteht mit höchstens 0,6 ms je Bild, Shader und Skins werden hinter dem Ladebild einmal gezeichnet, Bauteile je Form nur einmal erzeugt.
+Startwert der 3D-Auflösung auf Handys: 74, 86 oder 100 %.
+
+| Gerät | Verfahren | Kantenglättung |
+|---|---|---|
+| Android, iPhone-App | Vulkan `mobile` | MSAA 2x/4x |
+| dieselben mit „Ultra-Effekte“ (nach Neustart) | Vulkan `forward_plus` | MSAA, FSR, SSAO, SSR |
+| Android ohne Vulkan | OpenGL | `scripts/kantenfilter.gd`, sobald MSAA wegen des Speicherlecks aus sein muss |
+| Browser | WebGL2 | MSAA |
+
+`mobile` statt `forward_plus`: Beide sehen im Spiel praktisch gleich aus, `mobile` spart aber den Tiefen-Vorlauf, die Umgebungsverdeckung und den großen HDR-Puffer. Umgeschaltet wird über `user://renderer.cfg` (`G.verfahren_merken()`).
+
+Rechenzeit: Figuren ab 11 m rechnen ihre Haltung jedes zweite Bild, hinter der Kamera jedes sechste. Stehende Fahrzeuge schlafen. Beute und Kisten liegen in 8-m-Feldern. Bauformen entstehen in der Lobby. Trümmer, Funken und Rauch kommen aus festen Vorräten (`scripts/effekte.gd`).
 
 ## 7. Ladepakete im Browser
 
 | Paket | Inhalt | gepackt |
 |---|---|---|
-| `index.wasm.gz` | Spiel-Engine | 9 MB |
-| `index.pck.gz` | Karte, Häuser, Waffen, Fahrzeuge, Skins 1 bis 4, Hacken, Symbole | 31 MB |
-| `extra.pck.gz` | Skins 5 bis 20, alle Gleiter | 17 MB, lädt in der Lobby |
+| `index.wasm.gz` | Spiel-Engine | 9,4 MB |
+| `index.pck.gz` | Karte, Häuser, Waffen, Fahrzeuge, Rekrut, Hacken, Symbole | 40 MB |
+| `paket/s01` bis `s24`, `g01` bis `g20` | alle anderen Skins und Gleiter, je ein Paket | zusammen 34 MB, lädt in der Lobby |
 
-Die Karte selbst wird auf dem Gerät berechnet, da gibt es nichts nachzuladen. Der Browser entpackt mit `DecompressionStream` (Safari ab 16.4, Chrome ab 80). Bis ein Skin da ist, zeigt `scripts/nachlader.gd` einen Ersatz.
+`tools/web_klein.sh` verkleinert nur für den Browser Himmel, Soldaten und Bodenreliefs. Bis ein Skin da ist, zeigt `scripts/nachlader.gd` den Rekruten. `tools/nachladen.cjs` prüft im echten Browser, dass alle 44 Pakete ankommen (letzter Schritt in `web.yml`).
 
 ## 8. Selbst testen
 
@@ -117,3 +129,21 @@ godot --path . -- --test=haeuser --aus=/tmp
 - `--qual=0|1|2` steht für Performance, Balanced, Quality.
 - Budget je Bild auf dem Handy: höchstens 250 Aufrufe und 250.000 Dreiecke, davon Schatten unter 80.000.
 - Bauen: `version.txt` ändern und auf `godot` pushen. Das Ergebnis liegt danach im Zweig `godot-bau`.
+
+### Prüfläufe
+
+`godot --headless --path . --audio-driver Dummy -- --test=NAME`
+
+| Name | prüft |
+|---|---|
+| `treffer` | Spitzhacke und Schüsse treffen, was unter dem Fadenkreuz liegt |
+| `truhe` | Zustände, Flugbahnen, Landung, Sperre, Doppelöffnen, Aufräumen |
+| `match` | ganze Runden bis Sieg, Niederlage und zurück in die Lobby, dazu Knoten, Objekte, Speicher |
+| `beweg` | jedes Bild aller Übergänge auf T-Pose und Gelenksprünge; mit Grafik Bildfolgen |
+| `effekt` | Obergrenzen für Trümmer und Wackeln; mit Grafik Bildfolgen |
+| `fahrt` | Fahrverhalten, Drift, Aufprall, Hubschrauber |
+| `netz` | zwei Prozesse (`--rolle=host` und `--rolle=gast`): keine Doppelvergabe |
+| `anzeige` | Touch-Knöpfe auf acht Bildschirmformen, Totzonen, Leistungsregler |
+| `takt` | Rechenzeit je Abschnitt und je Ereignis |
+
+`python3 tools/einzeiler.py` sucht Einzeiler, die still das Falsche tun: `if a: if b: x` mit einem `else` in der nächsten Zeile gehört zum inneren `if`.
