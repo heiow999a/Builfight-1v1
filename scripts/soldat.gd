@@ -76,7 +76,7 @@ func geraet(h: String, g: String) -> void: # Hacke und Gleiter wechseln
 		if w_art == "hacke": waffe.mesh = netz_fuer("hacke")
 	if g != gleiter_id:
 		gleiter_id = g
-		if schirm: schirm.queue_free(); schirm = null
+		if schirm: schirm.queue_free(); schirm = null; offen = false
 static func teil(id: String) -> Mesh: # eigenes Modell (Skin, Hacke, Gleiter, Waffe)
 	if NM.has(id): return NM[id]
 	var roh := FileAccess.get_file_as_bytes("res://teile/%s.dat" % id); var d := roh.slice(4).decompress(roh.decode_s32(0), FileAccess.COMPRESSION_DEFLATE); var nv := d.decode_s32(0); var ni := d.decode_s32(4); var hs := d.decode_s32(8); var o := 12; var a := []; a.resize(Mesh.ARRAY_MAX)
@@ -133,24 +133,36 @@ static func probe(c: Dictionary, t: float, i: int) -> Quaternion:
 func schritt(dt: float) -> void:
 	_takt += 1; _hist += dt; var kam := get_viewport().get_camera_3d(); var e := kam.global_position.distance_squared_to(global_position) if kam else 0.0; var alle := 1 if e < 900 else (2 if e < 3600 else 5)
 	if G.qual == 0 and e > 400: alle += 1
+	if e > 130 and e < 900 and dt < .02: alle = 2 # ab 11 m genügen 30 Haltungen je Sekunde
 	if dt < .011 and e > 60: alle *= 2 # bei hoher Bildrate rechnen entfernte Figuren jedes zweite Bild
-	if _takt % alle: return
-	dt = _hist; _hist = 0; if e > 62500: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER)
+	if e > 90 and kam and not kam.is_position_in_frustum(global_position + Vector3(0, 1, 0)): alle = maxi(alle, 6) # hinter der Kamera bleibt nur der Schatten
+	if not _neu and _takt % alle: return # die allererste Haltung wird immer gerechnet, sonst steht die Figur einige Bilder lang in der T-Pose
+	dt = _hist; _hist = 0; _dt = dt; if e > 62500 and not _neu: return
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER); bereit = maxf(.8 if rueck > .9 else 0.0, bereit - dt)
 	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; landung = maxf(0, landung - dt * 2.4)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
 	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
 	elif not am_boden: hal = Tanz.fallen(_uhr, sturz, kurve, _uhr - luft_ab)
-	var art := "s" if sitz.size() else tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else "")); if art != _hart: _hart = art; luft_ab = _uhr; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
+	var art := "s" if sitz.size() else tanz if tanz != "" else ("g" if gleit > .9 else ("f" if not am_boden else ""))
+	if _neu: _neu = false; _hart = art; luft_ab = _uhr - (1.0 if art == "f" else 0.0) # taucht schon fliegend oder sitzend auf: nichts, wovon man überblenden könnte
+	if art != _hart: _hart = art; luft_ab = _uhr; _von = lr.duplicate(); _vonw = _wurzel; _ueb = 1.0
 	_ueb = maxf(0, _ueb - dt / (.28 if tanz != "" or am_boden else .45))
-	if sitz.size(): _sitzen(); waffe.visible = false; ruecken.visible = false; _setzen(); return
+	if sitz.size(): _frei = true; _sitzen(); waffe.visible = false; ruecken.visible = false; _setzen(); return
+	if _frei and hal.is_empty(): # Hände waren am Lenker, an der Stange oder beim Tanz: Waffe wieder vom Rücken ziehen statt einblenden
+		_frei = false; w_art = ziel_art
+		if w_art != "": waffe.mesh = netz_fuer(w_art); wechsel = .5
 	if hal.size():
+		_frei = true
 		_haltung(hal); waffe.visible = false; ruecken.visible = false; _setzen(); return
 	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0); var hl: Array = _hieb_lage() if w_art == "hacke" else RUHE; ducken = maxf(ducken, float(hl[4]))
 	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
-	for i in PAR.size():
-		var q := probe(I, ti, i)
-		if geh > .01: q = q.slerp(probe(W, phase, i).slerp(probe(R, phase, i), renn), geh)
+	for i in PAR.size(): # nur die Abläufe abtasten, die gerade zählen
+		var q := RQ[i]
+		if geh < .99: q = probe(I, ti, i)
+		if geh > .01:
+			var l := probe(R, phase, i) if renn > .99 else probe(W, phase, i)
+			if renn > .01 and renn <= .99: l = l.slerp(probe(R, phase, i), renn)
+			q = q.slerp(l, geh) if geh < .99 else l
 		lr[i] = q
 	var hoc := ducken * .40; _wurzel = Vector3(0, -hoc - .03 * geh * renn, -.04 * renn * geh + .05 * ducken); var h: int = BI.Hips
 	# Hüfte folgt der Laufrichtung, Oberkörper bleibt am Ziel
@@ -175,11 +187,18 @@ func schritt(dt: float) -> void:
 var sprung := 0.0; var vy := 0.0; var bein := 1.0; var abs_t := 9.0 # Haltung in der Luft
 func absprung() -> void: bein = -bein; abs_t = 0.0
 var pend := 0.0; var pv := 0.0; var pendz := 0.0; var pzv := 0.0; var pendv := 0.0; var luft_ab := 0.0; var landung := 0.0 # Pendel am Gleiter, Abfedern beim Aufsetzen
+var _neu := true; var _frei := false; var bereit := 0.0 # bereit: nach einem Schuss bleibt die Waffe auch im Rennen kurz oben
 var tanz := ""; var tanz_ab := 0.0; var _uhr := 0.0; var kurve := 0.0; var sturz := 0.0; var _hart := ""; var _von: Array[Quaternion] = []; var _vonw := Vector3.ZERO; var _ueb := 0.0
 func tanze(n: String) -> void: tanz = n; tanz_ab = _uhr
+const GELENK := 26.0; static var _glieder: Array[int] = []; var _letzt: Array[Quaternion] = []; var _dt := .016 # höchstens rund 1500 Grad je Sekunde
 func _setzen() -> void: # Haltung übernehmen, beim Wechsel weich überblenden
 	var g := smoothstep(0.0, 1.0, _ueb); if g > 0 and _von.size() == lr.size(): for i in lr.size(): lr[i] = lr[i].slerp(_von[i], g)
 	if g > 0: _wurzel = _wurzel.lerp(_vonw, g)
+	if _glieder.is_empty(): for S: String in ["Left", "Right"]: for k: String in ["Shoulder", "Arm", "ForeArm", "Hand", "UpLeg", "Leg", "Foot"]: _glieder.append(BI[S + k])
+	if _letzt.size(): # kein Gelenk dreht schneller, als ein Mensch kann: verhindert das Umklappen von Händen und Ellbogen
+		var mx := _dt * GELENK
+		for i in _glieder: var w := _letzt[i].angle_to(lr[i]); if w > mx: lr[i] = _letzt[i].slerp(lr[i], mx / w)
+	_letzt = lr.duplicate()
 	for i in PAR.size(): sk.set_bone_pose_rotation(i, lr[i])
 	sk.set_bone_pose_position(0, RP[0] + _wurzel)
 static func _q(e: Vector3) -> Quaternion: return Quaternion(Vector3.UP, deg_to_rad(e.x)) * Quaternion(Vector3.RIGHT, -deg_to_rad(e.y)) * Quaternion(Vector3.BACK, deg_to_rad(e.z))
@@ -247,7 +266,7 @@ func _halten() -> void:
 	var sch := gp[BI.RightArm]; var hal := gp[BI.Neck]; var pi := w_art == "pistole"
 	# Anschlag: Schaft in der Schulter, Visier vor dem Auge; gesenkt beim Rennen
 	var ziel := Vector3(lerpf(.115, .085, zielen), hal.y + lerpf(-.075, .0, zielen), hal.z - .33 - (.12 if pi else 0.0)); ziel += bs * Vector3(0, 0, .035 * rueck) + (bs * Vector3(0, 0, -.10) - Vector3(0, 0, -.10)) * 1.0; ziel.y += neig * .06
-	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(renn * geh * (1 - zielen), 1 - anlegen) * (1.0 if ducken < .5 else .5)
+	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(renn * geh * (1 - zielen) * (1.0 - smoothstep(0.0, .35, bereit)), 1 - anlegen) * (1.0 if ducken < .5 else .5)
 	if tief > .02: var t2 := Transform3D(Basis(Vector3.UP, .62) * Basis(Vector3.RIGHT, -.42), Vector3(.13, hal.y - .26, hal.z - .30)); tr = tr.interpolate_with(t2, tief)
 	if laden > 0: var l := sin(clampf(laden, 0, 1) * PI); tr = tr * Transform3D(Basis(Vector3.BACK, -.35 * l) * Basis(Vector3.RIGHT, .22 * l), Vector3(0, -.05 * l, 0))
 	_ruhe(); if _zug() <= 0 and laden <= 0: tr = _heran(tr, [["Right", g[0], Vector3(0, .1, -1), Vector3(1, .0, 0)], ["Left", g[1], Vector3(.2, .1, -1) if pi else Vector3(.80, .40, -.45), Vector3(-1, 0, 0) if pi else Vector3(.12, -1, -.05)]])
@@ -340,12 +359,15 @@ const STANGE := 2.383 # Höhe der Griffstange in jedem Gleitermodell
 func _entfalten(f: float) -> void: # Flügel klappt auf, die Stange bleibt dabei in den Händen
 	if schirm == null or not is_instance_valid(schirm): return
 	var k := Vector3(lerpf(.74, 1.0, f), lerpf(.32, 1.0, f), lerpf(.35, 1.0, f)); schirm.scale = k; schirm.position = Vector3(0, STANGE - .39 - STANGE * k.y, 0)
+var offen := false; var _klapp: Tween
+func _abwerfen(f: float) -> void: # Stange loslassen: der Flügel fällt zusammen und weht nach hinten oben weg
+	if schirm == null or not is_instance_valid(schirm): return
+	_entfalten(1.0 - f); schirm.position += Vector3(0, 1.7 * f, 1.5 * f); schirm.scale *= 1.0 - .75 * f * f
 func schirm_auf(an: bool) -> void:
-	if an and schirm == null:
-		pass
-		schirm = MeshInstance3D.new(); schirm.mesh = _schirmnetz(); add_child(schirm); schirm.set_meta("g", gleiter_id); schirm.visible = false # erst unsichtbar, damit auch das erste Öffnen die Stange an die Hände setzt
-	if schirm and schirm.visible != an or an and gleit < .5:
-		schirm.visible = an
-		if an: # aufklappen, kurz überschwingen
-			schirm.create_tween().tween_method(_entfalten, 0.0, 1.0, .6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); _entfalten(0.0)
+	if an and schirm == null: schirm = MeshInstance3D.new(); schirm.mesh = _schirmnetz(); add_child(schirm); schirm.set_meta("g", gleiter_id); schirm.visible = false # erst unsichtbar, damit auch das erste Öffnen die Stange an die Hände setzt
+	if schirm and an != offen:
+		offen = an; if _klapp: _klapp.kill()
+		_klapp = schirm.create_tween()
+		if an: schirm.visible = true; _entfalten(0.0); _klapp.tween_method(_entfalten, 0.0, 1.0, .6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT) # aufklappen, kurz überschwingen
+		else: _klapp.tween_method(_abwerfen, 0.0, 1.0, .42).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD); _klapp.tween_callback(schirm.hide)
 	gleit = 1.0 if an else 0.0

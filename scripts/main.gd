@@ -6,7 +6,7 @@ func _ready() -> void:
 	var li := Licht.aufbauen(self); env = li[0]; sonne = li[1]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
-	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
+	Spiel.baumfeld(welt); print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
 	for fk: String in Skins.ECHT: # die Soldaten, die im Spiel vorkommen, vorab laden; alles andere erst, wenn es im Spind gewählt wird
 		if not Nachlader.da(fk): continue # Browser: kommt erst in der Lobby
 		Skins.vorladen(fk); la.stand(.97, "Soldaten"); await get_tree().process_frame
@@ -92,7 +92,7 @@ func puppe_zeigen() -> void: # Figur zeigt, was im Spind oder Shop gewählt ist
 	elif a == "gleiter": k[1] = w
 	elif a == "hacke": k[2] = w
 	if puppe.skin_id != k[0] or puppe.ersatz != "": puppe.kleide(k[0])
-	if a != "gleiter" and puppe.schirm and puppe.schirm.visible: puppe.schirm_auf(false)
+	if a != "gleiter" and puppe.offen: puppe.schirm_auf(false)
 	puppe.geraet(k[2], k[1]); puppe.nimm("hacke" if a == "hacke" else "gewehr"); puppe.tanze(w if a == "tanz" else ""); gross_f = 1.0 if a == "gleiter" else 0.0; puppe.am_boden = a != "gleiter"
 	if a == "gleiter": puppe.schirm_auf(true)
 func _start() -> void:
@@ -126,7 +126,11 @@ func _process(dt: float) -> void:
 	if not bereit: return
 	if spiel: return
 	_vorbereiten(dt)
+	if not Bauten.fertig():
+		if _bv == null: _bv = Bauten.new()
+		_bv.vorbereiten(0, 1500)
+	elif _bv: _bv.free(); _bv = null
 	if intro: intro.takt(dt); return
 	_lobby_pad(dt); if spiel: return
 	lauf += dt; var g := gross_f; var seit := .0 if lobby.reiter == "spiel" else 1.0; versatz = lerpf(versatz, seit, minf(1, dt * 5)); weite = lerpf(weite, g, minf(1, dt * 5)); var m := puppe.position + Vector3(0, 1.12 + weite * 1.7, 0); var w := .35 + sin(lauf * .12) * .10 + weite * .5; var d := lerpf(3.4, 11.5, weite); kam.position = m + Vector3(sin(w) * d, .25 + weite * .3, cos(w) * d); kam.look_at(m + Vector3(0, .02, 0)); kam.fov = 48; kam.h_offset = versatz * lobby.frei_mitte() * d * tan(deg_to_rad(24.0)); puppe.neig = 0; puppe.anlegen = .25; puppe.position.y = welt.hoch(19.5, 4) + weite * 1.2; puppe.schritt(dt); welt.gras_um(kam.position)
-var versatz := 0.0; var weite := 0.0
+var _bv: Bauten; var versatz := 0.0; var weite := 0.0

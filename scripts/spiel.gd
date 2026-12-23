@@ -10,7 +10,7 @@ var kisten := {}              # Nr -> {p, node, auf}
 var naechste_beute := 1000
 var t := 0.0; var lebend := 1; var zone := Vector2.ZERO; var zr := 330.0; var ziel_z := Vector2.ZERO; var ziel_r := 330.0; var phase := 0; var pt := 0.0; var von_z := Vector2.ZERO; var von_r := 330.0; var zieht := false
 var baut := false; var bau_t := "w"; var bau_art := "holz"; var geist := MeshInstance3D.new(); var bau_z: Array = []; var bau_ok := ""
-var kpos := Vector3.ZERO; var kdist := 2.4; var fov := 66.0; var hub := 0.0; var fertig := false; var tasten := {}; var send_t := 0.0; var bot_t := 0.0; var sek := 0.0; var siege := {}; var runde := 1; var pause := 0.0; var spur_i := 0; var spuren: Array[MeshInstance3D] = []; var blitz := OmniLight3D.new(); var rauch: Array[CPUParticles3D] = []; var ruck := 0.0; var auto_ := false; var feuer := false; var feuer_alt := false; var zuschau: Akteur; var wand_ring: MeshInstance3D; var raum_l := 1.0; var ld_takt := 0
+var kpos := Vector3.ZERO; var kdist := 2.4; var fov := 66.0; var hub := 0.0; var fertig := false; var tasten := {}; var send_t := 0.0; var bot_t := 0.0; var sek := 0.0; var siege := {}; var runde := 1; var pause := 0.0; var spur_i := 0; var spuren: Array[MeshInstance3D] = []; var blitz := OmniLight3D.new(); var ruck := 0.0; var auto_ := false; var feuer := false; var feuer_alt := false; var zuschau: Akteur; var wand_ring: MeshInstance3D; var raum_l := 1.0; var ld_takt := 0
 const PHASEN := [[85.0, 60.0, .58], [50.0, 40.0, .55], [40.0, 35.0, .5], [30.0, 30.0, .45], [25.0, 25.0, .4], [20.0, 25.0, .0]]
 func _init(w: Welt, h: Hud, k: Camera3D, e: Environment, tn: Ton) -> void: welt = w; hud = h; kam = k; env = e; ton = tn
 func _ready() -> void:
@@ -19,18 +19,13 @@ func _ready() -> void:
 	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sm.albedo_color = Color(1, .86, .55, .55); sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	for i in 14: var s := MeshInstance3D.new(); var bx := BoxMesh.new(); bx.size = Vector3(.012, .012, 1); s.mesh = bx; s.material_override = sm; s.visible = false; s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(s); spuren.append(s)
 	blitz.light_color = Color(1, .75, .4); blitz.omni_range = 7; blitz.light_energy = 0; blitz.shadow_enabled = false; add_child(blitz)
-	for i in 8:
-		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = 12; c.lifetime = .8; c.explosiveness = 1; c.direction = Vector3.UP; c.spread = 70; c.initial_velocity_min = .8; c.initial_velocity_max = 2.6; c.gravity = Vector3(0, -3.5, 0); c.scale_amount_min = .4; c.scale_amount_max = 1.3; var q := BoxMesh.new(); q.size = Vector3(.05, .05, .05); var qm := StandardMaterial3D.new(); qm.albedo_color = Color(.46, .41, .34); q.material = qm; c.mesh = q; add_child(c); rauch.append(c)
-	for i in 6:
-		var c := CPUParticles3D.new(); c.emitting = false; c.one_shot = true; c.amount = [14, 22, 30][G.qual]; c.lifetime = 1.3; c.explosiveness = .96; c.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; c.direction = Vector3.UP; c.spread = 85; c.initial_velocity_min = .5; c.initial_velocity_max = 3.4; c.gravity = Vector3(0, -11, 0); c.particle_flag_rotate_y = false; c.angular_velocity_max = 420; c.angular_velocity_min = -420; c.angle_max = 180; c.scale_amount_min = .5; c.scale_amount_max = 1.5; c.mesh = BoxMesh.new(); add_child(c); truemmer.append(c)
-	for ba: String in Bauten.ARTEN: for bt: String in ["w", "r", "d", "b"]: for bf in (512 if bt == "w" else (25 if bt == "r" else 15)): if bf and Formen.name(bt, bf) != "": vor_l.append([bt, ba, bf])
+	fx = Effekte.new(self); add_child(fx)
 	_sturmwand()
-var truemmer: Array[CPUParticles3D] = []; var _ti := 0; var _tt := -1.0
-var vor_l: Array = []; var vor_i := 0
+var fx: Effekte; var _tt := -1.0
 func _bruch(p: Vector3, art: String, g: Vector3) -> void: # Teil zerbricht: Bretter, Brocken oder Blech fliegen
 	if kam.global_position.distance_to(p) > 120: return
-	if _tt != t: _tt = t; ton.da("bruch", p); staub(p, 1.6)
-	var c := truemmer[_ti]; _ti = (_ti + 1) % truemmer.size(); c.global_position = p; c.emission_box_extents = g * .42; (c.mesh as BoxMesh).size = {holz = Vector3(.10, .62, .04), ziegel = Vector3(.24, .12, .15), metall = Vector3(.34, .42, .02)}[art]; (c.mesh as BoxMesh).material = Mats.hol({holz = "bauholz", ziegel = "ziegelwand", metall = "rostblech"}[art]); c.restart()
+	if _tt != t: _tt = t; ton.da("bruch", p); staub(p, 1.6); fx.beben(p, .22, 16.0)
+	fx.bruch(p, art, g)
 func _sturmwand() -> void:
 	wand_ring = MeshInstance3D.new(); var z := CylinderMesh.new(); z.top_radius = 1; z.bottom_radius = 1; z.height = 1; z.radial_segments = 96; z.rings = 1; z.cap_top = false; z.cap_bottom = false; wand_ring.mesh = z; var sh := Shader.new()
 	sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform sampler2D r : repeat_enable;\nvarying vec3 w;\nvoid vertex(){ w = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz; }\nvoid fragment(){ float a = atan(w.x, w.z); float n = texture(r, vec2(UV.x*14., w.y*.012 - TIME*.02)).r*.6 + texture(r, vec2(UV.x*40. + TIME*.02, w.y*.03)).g*.4; float h = 1.-smoothstep(20., 150., w.y); ALBEDO = mix(vec3(.34,.42,.52), vec3(.62,.70,.78), n); ALPHA = (.16+.5*smoothstep(.4,.75,n))*h; }"
@@ -118,11 +113,25 @@ func _fz_raus(a: Akteur) -> void: # hier und überall gleich: Platz räumen, dan
 	f.sitze[a.fz_i] = 0; if a.lokal: var ho := f.hoehe(); a.global_position = f.ausstieg(a.fz_i); a.velocity = f.velocity * .7; a.netz_ziel = a.global_position; if ho > 9: a.modus = "fall"; a.luft_t = 0; a.velocity.y = minf(a.velocity.y, 0)
 	a.g0 = a.global_position; a.g1 = a.global_position; a.collision_mask = 1
 func netz_fahrt(von: int, d: PackedFloat32Array) -> void: if fahrz.has(int(d[0])): var f: Fahrzeug = fahrz[int(d[0])]; if f.herr == von or f.herr != Netz.ich(): f.netz_lage(d)
-func _fz_schaden(n: int, s: float) -> void: # nur Gastgeber
+func _fz_schaden(n: int, s: float, von := 0) -> void: # nur Gastgeber
 	if not fahrz.has(n): return
 	var f: Fahrzeug = fahrz[n]; f.hp -= s; if f.hp > 0: tat_alle(["fzhp", n, f.hp]); return
-	for id: int in f.sitze: if id != 0: _schaden(id, 55, 0)
-	tat_alle(["fzweg", n])
+	for id: int in f.sitze: if id != 0: _schaden(id, 55, von)
+	if fahrz.has(n): tat_alle(["fzweg", n, von])
+func _druckwelle(p: Vector3, w: float, von: int) -> void: # nur Gastgeber: Explosion trifft, was frei davorsteht; mit dem Abstand schwächer
+	for id: int in akt.keys():
+		if not akt.has(id) or not akt[id].lebt: continue
+		var z: Vector3 = akt[id].global_position + Vector3(0, 1, 0); var d := p.distance_to(z); if d < w and strahl(p, (z - p).normalized(), d - .3, akt[id], WELT).is_empty(): _schaden(id, 75.0 * (1 - d / w), von)
+	var l := []; var c := Vector2i(floori(p.x / G.T), floori(p.z / G.T))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			var q := c + Vector2i(i, j)
+			for k: String in bau.zelle.get(q, {}): l.append([p.distance_to(bau.teile[k].node.global_position + Vector3(0, 1, 0)), k])
+			for k: String in welt.fest.zelle.get(q, []): if welt.fest.lebt(k): l.append([p.distance_to(welt.fest.st[k].p), k])
+	for k: String in welt.fest.in_der_naehe(p): if welt.fest.lebt(k): l.append([p.distance_to(welt.fest.st[k].p), k])
+	l = l.filter(func(x: Array) -> bool: return x[0] < w * .8); l.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
+	for x: Array in l.slice(0, 8): _teilschaden(x[1], 170.0 * (1 - x[0] / w), p)
+	for n: int in fahrz.keys(): if fahrz.has(n) and p.distance_to(fahrz[n].global_position) < w: _fz_schaden(n, 160.0, von)
 func _fz_takt(dt: float) -> void:
 	for n: int in fahrz.keys(): # Kopie: ein Zusammenstoß kann das Fahrzeug mitten in der Schleife zerstören
 		if not fahrz.has(n): continue
@@ -292,13 +301,14 @@ func wegwerfen() -> void: # aktiven Platz fallen lassen
 	if ich.platz == 0 or not ich.lebt: return
 	_ablegen(ich.platz); waehlen(0)
 static var _baumfeld := {} # Zelle -> Namen der Bäume
-func _baeume_weg(t_: String, z: Array) -> void: # Bäume, die im neuen Bauteil stünden, brechen weg
+static func baumfeld(w: Welt) -> void: # einmal beim Laden, sonst stockt das erste Bauteil
 	if _baumfeld.is_empty():
-		for k: String in welt.fest.st:
+		for k: String in w.fest.st:
 			if k[0] != "T": continue
-			var p: Vector3 = welt.fest.st[k].p; var c := Vector2i(floori(p.x / G.T), floori(p.z / G.T)); if not _baumfeld.has(c): _baumfeld[c] = []
+			var p: Vector3 = w.fest.st[k].p; var c := Vector2i(floori(p.x / G.T), floori(p.z / G.T)); if not _baumfeld.has(c): _baumfeld[c] = []
 			_baumfeld[c].append(k)
-	var weg := []; var y: float = z[2] * .64; var m := Vector2((z[0] + .5) * G.T, (z[1] + .5) * G.T); var h := Vector2(G.T * .5, G.T * .5) + Vector2(.3, .3)
+func _baeume_weg(t_: String, z: Array) -> void: # Bäume, die im neuen Bauteil stünden, brechen weg
+	baumfeld(welt); var weg := []; var y: float = z[2] * .64; var m := Vector2((z[0] + .5) * G.T, (z[1] + .5) * G.T); var h := Vector2(G.T * .5, G.T * .5) + Vector2(.3, .3)
 	if t_ == "w":
 		if z[3] % 2 == 0: m = Vector2((z[0] + .5) * G.T, z[1] * G.T); h.y = .6
 		else: m = Vector2(z[0] * G.T, (z[1] + .5) * G.T); h.x = .6
@@ -377,13 +387,13 @@ func netz_tat(von: int, a: Array) -> void:
 				if i == 0: f.herr = von; f.ziel = f.global_transform; f.stumm = 9; f.ziel_v = f.velocity
 				ton.da("laden", f.global_position, 0)
 		"aus": if akt.has(von) and akt[von].fz: _fz_raus(akt[von])
-		"fzsch": if Netz.meister(): _fz_schaden(a[1], a[2])
+		"fzsch": if Netz.meister(): _fz_schaden(a[1], a[2], von)
 		"fzhp": if fahrz.has(a[1]): fahrz[a[1]].hp = a[2]
 		"fzweg":
 			if fahrz.has(a[1]):
 				var f: Fahrzeug = fahrz[a[1]]; var p := f.global_position + Vector3(0, .8, 0); for id: int in f.sitze.duplicate(): if akt.has(id): _fz_raus(akt[id])
-				blitz.global_position = p; blitz.light_energy = 14.0; ton.da("bruch", p, 9); ton.da("flinte", p, 6); for i in 5: staub(p + Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), 3.5)
-				_bruch(p, "metall", Vector3(1.4, .8, 1.8)); f.queue_free(); fahrz.erase(a[1])
+				f.queue_free(); fahrz.erase(a[1]); fx.knall(p, 1.3); fx.bruch(p, "metall", Vector3(1.8, 1.0, 2.2), 2.4); fx.bruch(p, "metall", Vector3(1.8, 1.0, 2.2), 1.5)
+				if Netz.meister(): _druckwelle(p, 6.0, a[2] if a.size() > 2 else 0)
 		"tanz": if akt.has(von) and akt[von] != ich: akt[von].sol.tanze(a[1])
 		"abbruch": if von == 1 and Netz.ich() != 1 and not fertig: get_tree().current_scene.call_deferred("_raus")
 		"ende": _ende(a[1])
@@ -533,6 +543,7 @@ func schiessen() -> void:
 			var k: bool = ziel.y - (c as Akteur).global_position.y > (1.52 if not (c as Akteur).ducken else 1.1); summe[c] = summe.get(c, 0.0) + W.sch * sf * (W.kopf if k else 1.0) * ab; if k: summe["k"] = 1
 		elif c is Fahrzeug: summe[c] = summe.get(c, 0.0) + W.bau
 		else: var tk := Fest.was(s); if tk != "": summe[tk] = summe.get(tk, 0.0) + W.bau
+		if i < 4 and (c is Fahrzeug or c is Node and _aus_metall(s)): fx.funken(ziel, s.normal, 5)
 	ich.sol.pump = 1.0; schuss_zeigen(ich.id, enden[0], w); if W.n > 1: for i in range(1, 5): _spur(ich.muendung(), enden[i])
 	Netz.alle(["schuss", enden[0], w])
 	for k: Variant in summe:
@@ -540,6 +551,7 @@ func schiessen() -> void:
 		elif k is Fahrzeug: hud.trefferzeichen(false, summe[k]); Netz.chef(["fzsch", (k as Fahrzeug).nr, summe[k]])
 		elif k is String and k != "k": teil_getroffen(k); Netz.chef(["teilsch", k, summe[k]])
 const HIEB_T := .27; var hieb_t := -1.0 # Zeit bis zum Einschlag
+func _aus_metall(s: Dictionary) -> bool: var l := bau.leben(Fest.was(s)); return l.size() > 0 and l[2] == "metall"
 func _hieb() -> void: ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); hieb_t = HIEB_T
 func hackziel() -> Dictionary: # Treffer der Spitzhacke: genau das, was unter dem Fadenkreuz liegt, wenn es in Reichweite der Figur ist
 	var ohne := _freunde(); var weit: float = Waffen.W.hacke.weit; var s: Dictionary = zielstrahl(weit + 1.2, Vector2.ZERO, ohne).s; if s.is_empty(): return {}
@@ -554,7 +566,8 @@ func _hackbar(s: Dictionary) -> bool: return s.size() > 0 and (s.collider is Akt
 func _hieb_trifft() -> void:
 	if not ich.lebt or ich.waffe != "hacke" or ich.modus != "boden": return
 	var s := hackziel(); if s.is_empty(): return
-	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .9); ruck = 2.2
+	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .7); ruck = 2.2; fx.stoss(.16)
+	if c is Fahrzeug or _aus_metall(s): fx.funken(p, s.normal, 7)
 	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20); return
 	if c is Fahrzeug: Netz.chef(["fzsch", (c as Fahrzeug).nr, 40.0]); hud.trefferzeichen(false, 40); return
 	var k := Fest.was(s); var l := bau.leben(k); if k == "" or l.is_empty(): return
@@ -576,8 +589,7 @@ func _feuer(a: Akteur, m: Vector3) -> void: # Mündungsfeuer und ausgeworfene H�
 func _spur(a: Vector3, b: Vector3) -> void:
 	var l := a.distance_to(b); if l < 1.5: return
 	var s := spuren[spur_i]; spur_i = (spur_i + 1) % spuren.size(); s.visible = true; s.global_position = a.lerp(b, .5); s.look_at(b, Vector3.UP if absf((b - a).normalized().y) < .98 else Vector3.RIGHT); s.scale = Vector3(1, 1, l); s.set_meta("t", .05)
-var _ri := 0
-func staub(p: Vector3, g: float) -> void: var c := rauch[_ri]; _ri = (_ri + 1) % rauch.size(); c.global_position = p; c.scale_amount_max = 1.2 * maxf(g, .5); c.initial_velocity_max = 2.2 + g; c.restart()
+func staub(p: Vector3, g: float) -> void: fx.staub(p, g)
 # ---------- Bauen
 const MF := [Color(1, .80, .20), Color(.35, .75, 1.0), Color(.45, .90, .45), Color(1, .50, .72)] # Farben der Markierungen
 var marken := {}            # Spieler -> Ort auf der Karte
@@ -1151,7 +1163,7 @@ func _process(dt: float) -> void:
 	if ld_takt % 4 == 0: hacke_da = ich.waffe == "hacke" and ich.lebt and ich.modus == "boden" and not baut and edit.is_empty() and _hackbar(hackziel())
 	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt and (dt > .012 or ld_takt % 2 == 0): _geist()
 	if edit.size(): _edit_takt()
-	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten
+	elif ld_takt % 8 == 0 and not Bauten.fertig(): bau.vorbereiten(1) # Rest der Bauformen; das meiste ist schon in der Lobby entstanden
 	welt.gras_um(kam.global_position)
 var wind_p: CPUParticles3D; var sam_t := 0.0
 func _schritte(a: Akteur) -> void: # ein Geräusch je Fußaufsatz, im Takt der Beine
@@ -1180,12 +1192,14 @@ func kamera(dt: float) -> void:
 	var ab := Vector3(.60, .10, 2.25); if z: ab = Vector3(.74, .20, 1.55)
 	if baut: ab = Vector3(.72, .42, 3.1)
 	if luft: ab = Vector3(0, 1.7, 7.4)
+	fz_v = fz_v.lerp(a.fz.velocity, minf(1, dt * 3.2)) if a.fz else fz_v.lerp(Vector3.ZERO, minf(1, dt * 6)); var nach := ((fz_v - a.fz.velocity) * .075).limit_length(1.0) if a.fz else Vector3.ZERO # Kamera hängt beim Beschleunigen, Bremsen und Lenken etwas nach
 	var ohne: Array[RID] = []; if a.fz: ab = Vector3(0, .85, 5.0) if a.fz.art == "quad" else Vector3(0, 2.6, 12.5); ohne = [a.fz.get_rid()]
 	if pra: ab = Vector3(.0, .0, -.35)
-	hub = 1; kdist = lerpf(kdist, ab.z, minf(1, dt * 11)); ld_x = lerpf(ld_x, ab.x, minf(1, dt * 11)); ld_y = lerpf(ld_y, ab.y, minf(1, dt * 11)); var raum := get_world_3d().direct_space_state
+	nachlauf = nachlauf.lerp(nach, minf(1, dt * 9)); kpos += Vector3(nachlauf.x, 0, nachlauf.z); hub = 1; kdist = lerpf(kdist, ab.z, minf(1, dt * 11)); ld_x = lerpf(ld_x, ab.x, minf(1, dt * 11)); ld_y = lerpf(ld_y, ab.y, minf(1, dt * 11)); var raum := get_world_3d().direct_space_state
 	var seit := kpos + bs.x * ld_x + Vector3(0, ld_y, 0); var q := PhysicsRayQueryParameters3D.create(kpos, seit + bs.x * .22, 1, ohne); var h := raum.intersect_ray(q); if h: seit = kpos.lerp(seit, clampf((kpos.distance_to(h.position) - .24) / maxf(.01, kpos.distance_to(seit)), 0, 1))
 	var ziel := seit + bs.z * kdist; var best := kdist
 	for e: Vector3 in [Vector3.ZERO, bs.x * .16, -bs.x * .16, bs.y * .14, -bs.y * .14]: q = PhysicsRayQueryParameters3D.create(seit + e * .5, ziel + e + bs.z * .2, 1, ohne); h = raum.intersect_ray(q); if h: best = minf(best, maxf(.15, seit.distance_to(h.position) - .28))
-	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fov = lerpf(fov, (20.0 if pra else 46.0) if z else G.E.sicht + (7.0 if luft else (5.0 if a.sprint and a.velocity.length() > 5 else 0.0)), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
+	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fx.wackeln(kam); fov = lerpf(fov, (20.0 if pra else 46.0) if z else G.E.sicht + (7.0 if luft else (clampf(a.velocity.length() / 23.0, 0, 1) * 9.0 if a.fz else (5.0 if a.sprint and a.velocity.length() > 5 else 0.0))), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
 	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) and ich.modus in ["boden", "fahr"] else lerpf(.0013, .00042, clampf((kam.global_position.y - 25.0) / 150.0, 0, 1)), dt * 2)
+var fz_v := Vector3.ZERO; var nachlauf := Vector3.ZERO
 var ld_x := .6; var ld_y := .1; var nahe := 2.3

@@ -35,7 +35,9 @@ func _ready() -> void:
 func _form(g: Vector3, o: Vector3) -> void: var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = g; c.shape = b; c.position = o; add_child(c)
 func fahrer() -> int: return sitze[0]
 func frei() -> int: return sitze.find(0)
-func besetzt() -> bool: return sitze.any(func(x: int) -> bool: return x != 0)
+func besetzt() -> bool:
+	for x: int in sitze: if x != 0: return true
+	return false
 func hoehe() -> float: return global_position.y - sp.welt.hoch(global_position.x, global_position.z)
 func sitzort(i: int) -> Vector3: var h: Vector3 = ARTEN[art].sitze[i].h; return global_transform * Vector3(h.x, h.y - .80, h.z)
 func ausstieg(i: int) -> Vector3: # freier Platz neben dem Fahrzeug
@@ -46,7 +48,8 @@ func ausstieg(i: int) -> Vector3: # freier Platz neben dem Fahrzeug
 	return global_position + Vector3(0, 2.6, 0)
 # ---------- Bewegung (nur auf dem Gerät, das rechnet)
 func takt(dt: float) -> void:
-	treff = maxf(0, treff - dt); g0 = g1
+	g0 = g1; if ruhe > 1.0 and dreh <= 0 and velocity == Vector3.ZERO and herr == Netz.ich() and not besetzt(): return # steht und schläft, bis jemand einsteigt
+	treff = maxf(0, treff - dt); _wach = true
 	if herr != Netz.ich(): # Lage aus dem Netz glätten
 		stumm += dt; if stumm < .35: ziel.origin += ziel_v * dt
 		if global_position.distance_to(ziel.origin) > 12: global_transform = ziel
@@ -87,6 +90,7 @@ func _quad(dt: float) -> void:
 		var d := lerpf(.52, .11, clampf(absf(fs) / 20.0, 0, 1)) * lenk; var gw := fs * tan(d) / 1.32; var grenze := (11.0 + 5.0 * c.r) / maxf(absf(fs), 2.0) * (1.5 if bremse else 1.0); gier_v = lerpf(gier_v, clampf(gw, -grenze, grenze), minf(1, dt * 9))
 	else: velocity.y -= 24.0 * dt; gier_v = lerpf(gier_v, lenk * .5, minf(1, dt * 1.5)); n = hoch
 	gier -= gier_v * dt; var zn := (n - fw * clampf(a_v.dot(fw), -14, 14) * .007 + re * clampf(fs * gier_v, -16, 16) * -.009).normalized() if am_grund > 0 else hoch # nickt beim Bremsen, neigt sich in der Kurve nach außen
+	if am_grund > 1 and absf(ls) > 4.0 and Engine.get_physics_frames() % 5 == 0: sp.staub(global_position - fw * .7 + re * randf_range(-.5, .5) + Vector3(0, .1, 0), clampf(absf(ls) * .13, .5, 1.3)) # Reifen rutschen: Staub am Heck
 	hv += ((zn - hoch) * 95.0 - hv * 12.0) * dt; hoch = (hoch + hv * dt).normalized(); if hoch.y < .35: hoch = Vector3(hoch.x, .35, hoch.z).normalized()
 	_lage(); roll += fs * dt / .30; move_and_slide()
 	var bo := w.hoch(global_position.x, global_position.z); if global_position.y < bo - .5: global_position.y = bo + .1; velocity.y = 0
@@ -110,13 +114,28 @@ func _kopter(dt: float) -> void:
 func _anprall(vor: Vector3) -> void: # Zusammenstoß: Schaden am Hindernis, am Fahrzeug und an Gegnern
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i); var st := -vor.dot(k.get_normal()); if st < 5.0 or treff > 0 or k.get_normal().y > .7 and st < 11: continue
-		treff = .25; var s := {collider = k.get_collider(), shape = k.get_collider_shape_index(), position = k.get_position()}; var t := Fest.was(s); sp.staub(k.get_position(), 1.5); sp.ton.da("bruch", k.get_position(), minf(4, st * .3 - 4)); if t != "": Netz.chef(["teilsch", t, st * 26.0])
+		treff = .25; var kn := k.get_normal(); hv += Vector3(kn.x, 0, kn.z) * minf(st, 14.0) * .10; gier_v += clampf((Basis(Vector3.UP, gier) * Vector3.RIGHT).dot(kn) * st * .10, -1.6, 1.6); velocity += kn * st * .22 # Aufbau schaukelt, Heck bricht aus, Fahrzeug prallt ab
+		sp.fx.funken(k.get_position(), kn, clampi(int(st), 4, 14)); if sp.ich.fz == self: sp.fx.stoss(clampf(st * .055, .25, .8))
+		var s := {collider = k.get_collider(), shape = k.get_collider_shape_index(), position = k.get_position()}; var t := Fest.was(s); sp.staub(k.get_position(), 1.5); sp.ton.da("bruch", k.get_position(), minf(4, st * .3 - 4)); if t != "": Netz.chef(["teilsch", t, st * 26.0])
 		if t != "" and st > 7 and absf(k.get_normal().y) < .5: velocity = velocity.lerp(vor * .55, .8) # Kleines wird umgefahren, der Schwung bleibt zum Teil
 		if st > 9: Netz.chef(["fzsch", nr, (st - 9) * (9.0 if art == "quad" else 16.0)])
 	if velocity.length() > 6.5 and treff <= 0:
 		for a in sp.gegner(): if a.modus == "boden" and a.global_position.distance_to(global_position + velocity.normalized() * .7) < (1.45 if art == "quad" else 2.0): treff = .5; Netz.chef(["schaden", a.id, velocity.length() * 4.2]); a.velocity += velocity * .8 + Vector3(0, 4, 0); sp.ton.da("bruch", a.global_position, -4)
 # ---------- Bild, Räder, Rotor, Klang
+var qualm: CPUParticles3D; var russ: StandardMaterial3D; var _stufe := 0
+func _zustand() -> void: # Schadensstufen: 1 grauer Rauch, 2 schwarzer Rauch und Ruß, 3 Flammen unter der Haube
+	var f: float = hp / float(ARTEN[art].hp); var st := 3 if f < .2 else (2 if f < .42 else (1 if f < .68 else 0)); if st == _stufe: return
+	_stufe = st; if qualm: qualm.queue_free(); qualm = null
+	var netz := bild.get_child(0) as MeshInstance3D
+	if russ == null: russ = StandardMaterial3D.new(); russ.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; russ.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	russ.albedo_color = Color(.02, .02, .02, [0.0, .12, .34, .5][st]); netz.material_overlay = russ if st else null
+	if st == 0: return
+	qualm = Effekte.wolke([0, 7, 11, 14][st], 1.5, .75 if art == "quad" else 1.5, [Color.WHITE, Color(.55, .55, .55, .34), Color(.10, .10, .10, .55), Color(1, .42, .10, .75)][st], st == 3); qualm.one_shot = false; qualm.explosiveness = 0; qualm.spread = 16; qualm.initial_velocity_min = 1.0; qualm.initial_velocity_max = 2.2; qualm.gravity = Vector3(0, 1.2, 0); qualm.visibility_range_end = 130; qualm.position = Vector3(0, .95, -.45) if art == "quad" else Vector3(0, 2.4, 1.2); if st == 3: qualm.lifetime = .7
+	bild.add_child(qualm); qualm.emitting = true
+var _wach := true
 func zeigen(dt: float) -> void:
+	_zustand(); if not _wach: return
+	_wach = ruhe <= 1.0 or besetzt() or dreh > 0 or herr != Netz.ich() # noch ein letztes Mal zeigen, dann Ruhe
 	var f := Engine.get_physics_interpolation_fraction(); bild.global_transform = g0.interpolate_with(g1, f) if g0.origin.distance_to(g1.origin) < 3 else g1; var laut := fahrer() != 0 or dreh > .1
 	if art == "quad":
 		var fs := velocity.dot(-global_basis.z); if herr != Netz.ich(): roll += fs * dt / .30

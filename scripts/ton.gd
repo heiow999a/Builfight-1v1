@@ -10,6 +10,7 @@ func _ready() -> void:
 	st.bau = _k(.22, func(t: float, r: float) -> float: return (sin(t * 1100) + sin(t * 1730) * .6) * exp(-t * 32) * .5 + r * exp(-t * 45) * .6 + sin(maxf(0, t - .08) * 900) * exp(-maxf(0, t - .08) * 40) * (.5 if t > .08 else 0.0))
 	st.hacke = _k(.18, func(t: float, r: float) -> float: return sin(t * 2600) * exp(-t * 40) * .4 + r * exp(-t * 50) * .7)
 	st.bruch = _k(.5, func(t: float, r: float) -> float: return r * exp(-t * 9) * (.6 + .4 * sin(t * 90)) * .8)
+	st.knall = _k(1.5, func(t: float, r: float) -> float: return tanh((r * exp(-t * 7.0) * 1.3 + sin(t * 300.0 * exp(-t * 3.2)) * exp(-t * 3.6) * 1.2 + r * exp(-t * 2.4) * .4) * 1.5)) # Explosion: Schlag, tiefer Druck, langes Rollen
 	st.treffer = _k(.07, func(t: float, _r: float) -> float: return sin(t * 6200) * exp(-t * 55) * .6)
 	st.laden = _k(.16, func(t: float, r: float) -> float: return r * (exp(-t * 90) + (exp(-(t - .09) * 80) if t > .09 else 0.0)) * .6)
 	st.nimm = _k(.14, func(t: float, _r: float) -> float: return sin(t * (2200 + t * 9000)) * exp(-t * 22) * .35)

@@ -297,6 +297,12 @@ func netz(t: String, art: String, form: int, auf := false, stufe := 0) -> Array:
 					else: _lauf(b, r, art, rah, c, T * .5, q[i][0], G.H * .5, c.y, q[i][1] == 0.0)
 		"d": _dach(b, r, art, rah, form)
 	var f := ConcavePolygonShape3D.new(); f.backface_collision = true; f.set_faces(b.kol); netze[k] = [b.netz(), f]; return netze[k]
+static var _vor: Array = []; static var _vor_i := 0
+static func fertig() -> bool: return _vor.size() > 0 and _vor_i >= _vor.size()
+func vorbereiten(zahl: int, us := 0) -> void: # Netze aller Editierformen auf Vorrat, damit beim Bauen und Editieren nichts stockt
+	if _vor.is_empty(): for ba: String in ARTEN: for bt: String in ["w", "r", "d", "b"]: for bf in (512 if bt == "w" else (25 if bt == "r" else 15)): if bf and Formen.name(bt, bf) != "": _vor.append([bt, ba, bf])
+	var t0 := Time.get_ticks_usec()
+	while _vor_i < _vor.size() and (zahl > 0 or Time.get_ticks_usec() - t0 < us): var v: Array = _vor[_vor_i]; _vor_i += 1; zahl -= 1; netz(v[0], v[1], v[2])
 func _platte(b: Bauer, r: RandomNumberGenerator, art: String, rah: String, c: Vector3, l: float) -> void:
 	if art == "holz":
 		var x := -l * .5 + .01

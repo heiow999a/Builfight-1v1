@@ -75,21 +75,27 @@ func folgen(dt: float) -> void: # Mitspieler: Lage aus dem Netz glätten
 	stumm += dt; netz_ziel += netz_v * dt * (1.0 if stumm < .3 else 0.0); global_position = global_position.lerp(netz_ziel, minf(1, dt * 12)) if global_position.distance_to(netz_ziel) < 6 else netz_ziel; velocity = netz_v
 var fz: Fahrzeug = null; var fz_i := 0; var runter_ := false
 func _im_fahrzeug(dt: float, l: float) -> void:
-	kap.height = 1.3; form.position.y = .66; rotation.y = 0; var d: Dictionary = Fahrzeug.ARTEN[fz.art].sitze[fz_i]; sol.sitz = d; var h: Vector3 = d.h; sol.global_transform = fz.bild.global_transform * Transform3D(Basis.IDENTITY, Vector3(h.x, 0, 0)); var rel := clampf(angle_difference(fz.gier, gier), -1.25, 1.25); sol.kopf_g = lerpf(sol.kopf_g, rel, minf(1, dt * 7)); sol.kopf_n = lerpf(sol.kopf_n, clampf(neig, -.6, .5), minf(1, dt * 7)); sol.tempo = Vector3.ZERO; sol.am_boden = true; sol.gleit = 0; sol.sprung = 0; sol.hell(l); visible = true; luft_z = 0; if sol.schirm and sol.schirm.visible: sol.schirm_auf(false)
-	sol.schritt(dt)
+	if sol.sitz.is_empty(): platz_von = sol.global_transform; platz_t = 1.0 # aufsteigen statt springen
+	kap.height = 1.3; form.position.y = .66; rotation.y = 0; var d: Dictionary = Fahrzeug.ARTEN[fz.art].sitze[fz_i]; sol.sitz = d; var h: Vector3 = d.h; sol.global_transform = fz.bild.global_transform * Transform3D(Basis.IDENTITY, Vector3(h.x, 0, 0)); var rel := clampf(angle_difference(fz.gier, gier), -1.25, 1.25); sol.kopf_g = lerpf(sol.kopf_g, rel, minf(1, dt * 7)); sol.kopf_n = lerpf(sol.kopf_n, clampf(neig, -.6, .5), minf(1, dt * 7)); sol.tempo = Vector3.ZERO; sol.am_boden = true; sol.gleit = 0; sol.sprung = 0; sol.hell(l); visible = true; luft_z = 0; if sol.offen: sol.schirm_auf(false)
+	_ruecken_an(dt); sol.schritt(dt)
 func zeigen(dt: float, l: float) -> void:
 	if fz and is_instance_valid(fz) and lebt: _im_fahrzeug(dt, l); return
-	if sol.sitz.size(): sol.sitz = {}; sol.transform = Transform3D.IDENTITY
+	if sol.sitz.size(): platz_von = sol.global_transform; platz_t = 1.0; sol.sitz = {}; sol.transform = Transform3D.IDENTITY
 	kap.height = 1.12 if eng > 0 else lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken or eng > 0 else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); var qv := global_basis.inverse() * velocity; gier_v = lerpf(gier_v, clampf(angle_difference(gier_a, gier) / maxf(dt, .004), -4, 4), minf(1, dt * 6)); gier_a = gier; sol.kurve = lerpf(sol.kurve, clampf(-qv.x / 13.0 + gier_v * .38, -1, 1) if modus in ["gleit", "fall"] else 0.0, minf(1, dt * 3.6)); sol.sturz = lerpf(sol.sturz, smoothstep(-.45, -1.15, neig), minf(1, dt * 5)); visible = modus != "flug"; sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0) * Waffen.STUFE[stufe][3]), 0.01, 1) if ladezeit > 0 else 0.0
-	if modus == "gleit" and (sol.schirm == null or not sol.schirm.visible): sol.schirm_auf(true)
-	elif modus != "gleit" and sol.schirm and sol.schirm.visible: sol.schirm_auf(false)
+	if modus == "gleit" and not sol.offen: sol.schirm_auf(true)
+	elif modus != "gleit" and sol.offen: sol.schirm_auf(false)
 	if not lebt: # Knie geben nach, dann kippt der Körper mit Schwerkraft und federt kurz nach
 		sol.tot = minf(1, sol.tot + dt * 1.35); var tf := sol.tot; var ri := -1.0 if id % 3 else 1.0; var kp := pow(smoothstep(.18, .78, tf), 1.7); if tf > .78: kp -= sin((tf - .78) / .22 * PI) * .045
 		sol.ducken = sin(minf(1, tf * 1.25) * PI * .5) * .85 * (1.0 - .55 * kp); sol.anlegen = 1.0 - smoothstep(.05, .4, tf); sol.basis = Basis(Vector3.UP, .35 * kp * ri) * Basis(Vector3.RIGHT, ri * 1.50 * kp) * Basis(Vector3.BACK, .16 * kp * (1 if id % 2 else -1)); sol.position = Vector3(0, .17 * kp, 0)
 	else:
 		sol.tot = 0; var gl := modus == "gleit"; var hg := Vector2(velocity.x, velocity.z).length(); gefuehrt -= dt; luft_z = 0.0 if gefuehrt > 0 or modus != "boden" or bot and is_on_floor() or not bot and lokal and is_on_floor() or not bot and not lokal and absf(velocity.y) < 1.5 or bot and absf(velocity.y) < 2 else luft_z + dt; sol.sprung = lerpf(sol.sprung, 1.0 if luft_z > .05 else 0.0, minf(1, dt * (12 if luft_z > 0 else 16))); sol.vy = velocity.y; roll = lerpf(roll, sol.kurve * .50 if gl else (clampf(gier_v * hg * .012, -.12, .12) if modus == "boden" else 0.0), minf(1, dt * 5)); nick = lerpf(nick, -.32 * sol.sturz - .05 if gl else 0.0, minf(1, dt * 3)); var P := Vector3(0, 2.3 if gl or modus != "boden" else 0.0, 0); var B := Basis(Vector3.BACK, roll) * Basis(Vector3.RIGHT, nick); sol.basis = B; sol.position = P - B * P if gl or absf(roll) + absf(nick) > .01 else Vector3.ZERO # Gleiter legt sich mit in die Kurve
 	sol.position += global_basis.inverse() * (glatt() - global_position)
-	sol.schritt(dt)
+	_ruecken_an(dt); sol.schritt(dt)
+var platz_von := Transform3D(); var platz_t := 0.0
+func _ruecken_an(dt: float) -> void: # Auf- und Absteigen: vom alten Ort in einem Drittel einer Sekunde hinüber
+	if platz_t <= 0: return
+	platz_t = maxf(0, platz_t - dt / .32); if platz_von.origin.distance_to(sol.global_position) > 6.0: platz_t = 0
+	var f := smoothstep(0.0, 1.0, platz_t); sol.global_transform = sol.global_transform.interpolate_with(platz_von, f); sol.global_position.y += sin(f * PI) * .30
 func _andere() -> String:
 	for i in slots.size(): if i != platz - 1 and slots[i].size() and Waffen.ist_waffe(slots[i].art) and slots[i].art != waffe: return slots[i].art
 	return ""
