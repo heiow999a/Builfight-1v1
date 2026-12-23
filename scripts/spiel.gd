@@ -123,7 +123,8 @@ func _fz_schaden(n: int, s: float) -> void: # nur Gastgeber
 	for id: int in f.sitze: if id != 0: _schaden(id, 55, 0)
 	tat_alle(["fzweg", n])
 func _fz_takt(dt: float) -> void:
-	for n: int in fahrz:
+	for n: int in fahrz.keys(): # Kopie: ein Zusammenstoß kann das Fahrzeug mitten in der Schleife zerstören
+		if not fahrz.has(n): continue
 		var f: Fahrzeug = fahrz[n]
 		if ich.fz == f and ich.fz_i == 0:
 			var w := ich.wunsch; f.lenk = lerpf(f.lenk, w.x, minf(1, dt * 7)); f.stick = w; var g := clampf(-w.y * 1.35, -1, 1); if absf(hud.gas) > .05: g = hud.gas
@@ -437,8 +438,21 @@ var auftakt: Auftakt; var kampf_t := 0.0; var salve := 0; var rueck_offen := Vec
 func _geheilt() -> void:
 	var x := ich.sl(); ton.hier("nimm"); Netz.chef(["heil", ich.heilart]); if modus == "bau": return
 	x.n -= 1; if x.n <= 0: ich.slots[ich.platz - 1] = {}; waehlen(0)
-func strahl(o: Vector3, d: Vector3, w: float, ohne: Akteur, maske := 7) -> Dictionary:
+const WELT := 1; const FIGUR := 2 # Kollisionsebenen: 1 Gelände, Häuser, Bauteile, Bäume, Truhen, Fahrzeuge; 2 Figuren
+func strahl(o: Vector3, d: Vector3, w: float, ohne: Akteur, maske := WELT | FIGUR) -> Dictionary:
 	var q := PhysicsRayQueryParameters3D.create(o, o + d * w, maske, [ohne.get_rid()]); return get_world_3d().direct_space_state.intersect_ray(q)
+func _freunde() -> Array[RID]: # die eigene Figur und das Team halten keinen Strahl auf
+	var l: Array[RID] = [ich.get_rid()]
+	for id: int in akt: if akt[id] != ich and akt[id].team == ich.team: l.append(akt[id].get_rid())
+	return l
+const RUECK := .40 # so weit vor der Figur beginnt der Zielstrahl schon, damit auch zählt, was direkt neben der Schulter steht
+func zielstrahl(weit: float, ab := Vector2.ZERO, ohne: Array[RID] = _freunde()) -> Dictionary: # {p, s, d}: was unter dem Fadenkreuz liegt. ab: Streuung quer zum Blick
+	var m := kam.get_viewport().get_visible_rect().size * .5; var ko := kam.project_ray_origin(m); var d := (kam.project_ray_normal(m) + kam.global_basis.x * ab.x + kam.global_basis.y * ab.y).normalized()
+	var von := ko + d * maxf(0, (ich.kopf() - ko).dot(d) - RUECK); var bis := von + d * (weit + RUECK) # was zwischen Kamera und Rücken liegt, zählt nicht
+	var s := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(von, bis, WELT | FIGUR, ohne)); return {p = s.position if s else bis, s = s, d = d}
+func _freie_bahn(von: Vector3, p: Vector3, ohne: Array[RID]) -> Dictionary: # was auf dem Weg zum Zielpunkt im Weg steht, sonst leer
+	var d := p - von; if d.length() < .06: return {}
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(von, p - d.normalized() * .05, WELT | FIGUR, ohne))
 func schiessen() -> void:
 	var w := ich.waffe; var W: Dictionary = Waffen.W[w]
 	if ich.takt > 0 or ich.ladezeit > 0 or not ich.lebt or ich.modus != "boden" or ich.heilzeit > 0: return
@@ -454,10 +468,10 @@ func schiessen() -> void:
 	if G.a("noSpr"): st = 0.0 if W.n == 1 else .012; ich.streu = 0
 	var wz := _wandziel(W)
 	if wz.size(): schuss_zeigen(ich.id, wz[1], w); hud.trefferzeichen(true, W.sch * W.kopf * W.n * sf); ton.hier("treffer", -8); Netz.chef(["schaden", wz[0], W.sch * W.kopf * W.n * sf]); return
-	var ko := kam.global_position; var kd := -kam.global_basis.z; var o := ich.kopf(); var summe := {}; var enden: Array = []
+	var o := ich.kopf(); var summe := {}; var enden: Array = []; var ohne := _freunde()
 	for i in W.n:
-		var d := (kd + kam.global_basis.x * randfn(0, st * .5) + kam.global_basis.y * randfn(0, st * .5)).normalized(); var s := strahl(ko + d * maxf(0, (o - ko).dot(d)), d, W.weit, ich); var ziel: Vector3 = s.position if s else ko + d * W.weit
-		var s2 := strahl(o, (ziel - o).normalized(), o.distance_to(ziel) + .3, ich); if s2: s = s2; ziel = s2.position # nicht durch Deckung direkt vor der Figur
+		var zs := zielstrahl(W.weit, Vector2(randfn(0, st * .5), randfn(0, st * .5)), ohne); var s: Dictionary = zs.s; var ziel: Vector3 = zs.p
+		var s2 := _freie_bahn(o, ziel, ohne); if s2: s = s2; ziel = s2.position # nicht durch Deckung direkt vor der Figur
 		enden.append(ziel); if not s: continue
 		var c: Object = s.collider; var ab := clampf(1.15 - o.distance_to(ziel) / W.weit, .35, 1.0)
 		if c is Akteur:
@@ -470,9 +484,21 @@ func schiessen() -> void:
 		if k is Akteur: hud.trefferzeichen(summe.has("k"), summe[k]); ton.hier("treffer", -8); Netz.chef(["schaden", (k as Akteur).id, summe[k]])
 		elif k is Fahrzeug: hud.trefferzeichen(false, summe[k]); Netz.chef(["fzsch", (k as Fahrzeug).nr, summe[k]])
 		elif k is String and k != "k": teil_getroffen(k); Netz.chef(["teilsch", k, summe[k]])
-func _hieb() -> void:
-	ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); await get_tree().create_timer(.27).timeout; if not is_inside_tree() or not ich.lebt: return
-	var s := strahl(ich.kopf(), -kam.global_basis.z, Waffen.W.hacke.weit, ich); if s.is_empty(): return
+const HIEB_T := .27; var hieb_t := -1.0 # Zeit bis zum Einschlag
+func _hieb() -> void: ich.takt = Waffen.W.hacke.takt; ich.sol.hieb(); Netz.alle(["hieb"]); hieb_t = HIEB_T
+func hackziel() -> Dictionary: # Treffer der Spitzhacke: genau das, was unter dem Fadenkreuz liegt, wenn es in Reichweite der Figur ist
+	var ohne := _freunde(); var weit: float = Waffen.W.hacke.weit; var s: Dictionary = zielstrahl(weit + 1.2, Vector2.ZERO, ohne).s; if s.is_empty(): return {}
+	var g := ich.global_position; var p: Vector3 = s.position; var y := clampf(p.y, g.y + .4, ich.kopf().y); if p.distance_to(Vector3(g.x, y, g.z)) > weit: return {}
+	var sperre := {} # von Kopf, Brust oder Schulter aus muss der Punkt erreichbar sein, sonst trifft die Hacke das Hindernis
+	for v: Vector3 in [ich.kopf(), Vector3(g.x, g.y + 1.05, g.z), ich.kopf() + kam.global_basis.x * .34 - Vector3(0, .2, 0)]:
+		var h := _freie_bahn(v, p, ohne); if h.is_empty() or h.collider == s.collider and h.shape == s.shape: return s
+		if sperre.is_empty(): sperre = h
+	return sperre
+var hacke_da := false # unter dem Fadenkreuz liegt etwas, das ein Hieb jetzt träfe
+func _hackbar(s: Dictionary) -> bool: return s.size() > 0 and (s.collider is Akteur or s.collider is Fahrzeug or Fest.was(s) != "")
+func _hieb_trifft() -> void:
+	if not ich.lebt or ich.waffe != "hacke" or ich.modus != "boden": return
+	var s := hackziel(); if s.is_empty(): return
 	var c: Object = s.collider; var p: Vector3 = s.position; ton.da("hacke", p); staub(p, .9); ruck = 2.2
 	if c is Akteur: Netz.chef(["schaden", (c as Akteur).id, 20.0]); hud.trefferzeichen(false, 20); return
 	if c is Fahrzeug: Netz.chef(["fzsch", (c as Fahrzeug).nr, 40.0]); hud.trefferzeichen(false, 40); return
@@ -801,7 +827,7 @@ func _adm_takt(dt: float) -> void:
 	if G.adm.infAmmo: for mn: String in ich.vorrat: ich.vorrat[mn] = 999
 	if not ich.lebt or baut or edit.size() or ich.waffe == "hacke" or ich.modus != "boden": return
 	if G.adm.trig:
-		var s := strahl(kam.global_position - kam.global_basis.z * nahe, -kam.global_basis.z, Waffen.W[ich.waffe].weit, ich)
+		var s: Dictionary = zielstrahl(Waffen.W[ich.waffe].get("weit", 1.0)).s
 		if s and s.collider is Akteur and (s.collider as Akteur).team != ich.team:
 			trig_t += dt
 			if trig_t * 1000 >= G.adm.trigMs: schiessen()
@@ -1007,6 +1033,9 @@ func _physics_process(dt: float) -> void:
 	_adm_takt(dt)
 	t += dt; if auftakt == null or auftakt.phase == "spiel": kampf_t += dt
 	if auftakt: auftakt.takt(dt)
+	if hieb_t > 0:
+		hieb_t -= dt
+		if hieb_t <= 0: _hieb_trifft()
 	ich.takt -= dt; if rueck_offen != Vector2.ZERO and ich.takt < 0: var rz := rueck_offen * minf(1, dt * 9); ich.gier -= rz.x; ich.neig -= rz.y; rueck_offen -= rz
 	if not feuer: salve = 0
 	ich.streu = maxf(0, ich.streu - dt * 3.2)
@@ -1053,6 +1082,7 @@ func _process(dt: float) -> void:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
 		a.zeigen(dt, a.get_meta("l", 1.0)); _schritte(a)
 	sam_t += dt; if sam_t > .12: sam_t = 0; _selbst_sammeln()
+	if ld_takt % 4 == 0: hacke_da = ich.waffe == "hacke" and ich.lebt and ich.modus == "boden" and not baut and edit.is_empty() and _hackbar(hackziel())
 	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt and (dt > .012 or ld_takt % 2 == 0): _geist()
 	if edit.size(): _edit_takt()
 	elif vor_i < vor_l.size(): var vf: Array = vor_l[vor_i]; vor_i += 1; bau.netz(vf[0], vf[1], vf[2]) # Formen nach und nach vorbereiten

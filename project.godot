@@ -36,6 +36,10 @@ texture={
 pointing/emulate_touch_from_mouse=false
 pointing/emulate_mouse_from_touch=true
 
+[layer_names]
+3d_physics/layer_1="Welt"
+3d_physics/layer_2="Figuren"
+
 [physics]
 common/physics_ticks_per_second=60
 3d/physics_engine="Jolt Physics"

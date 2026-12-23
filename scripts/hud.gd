@@ -693,6 +693,7 @@ func _fadenkreuz(M: Vector2, a: Akteur) -> void:
 	var s := (7 + 420 * (float(Waffen.W[a.waffe].get("streu", 0.0)) * (.35 if a.zielen else 1.0) + a.streu * .012 + Vector2(a.velocity.x, a.velocity.z).length() * .0018)) * S; s = minf(s, 34 * S)
 	for q: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]: Z.draw_line(M + q * s, M + q * (s + 9 * S), Color(0, 0, 0, .4), 3.4 * S); Z.draw_line(M + q * s, M + q * (s + 9 * S), HELL, 1.7 * S)
 	Z.draw_circle(M, 1.4 * S, HELL)
+	if sp.hacke_da: Z.draw_arc(M, 13 * S, 0, TAU, 28, Color(0, 0, 0, .35), 3.2 * S, true); Z.draw_arc(M, 13 * S, 0, TAU, 28, Color(1, .80, .30), 1.7 * S, true) # Spitzhacke in Reichweite
 func _hand(c: Vector2) -> void: Z.draw_line(c + Vector2(0, -11) * S, c + Vector2(0, 6) * S, HELL, 2.6 * S, true); Z.draw_polyline(PackedVector2Array([c + Vector2(-7, 0) * S, c + Vector2(0, 8) * S, c + Vector2(7, 0) * S]), HELL, 2.6 * S, true); Z.draw_line(c + Vector2(-9, 13) * S, c + Vector2(9, 13) * S, HELL, 2.6 * S, true)
 func _patrone(c: Vector2, g: float) -> void:
 	var d := Vector2(.707, .707) * g; var n := Vector2(.707, -.707) * g; var v := PackedVector2Array([c - d * 22 - n * 2, c - d * 14 - n * 7, c + d * 12 - n * 7, c + d * 12 + n * 7, c - d * 14 + n * 7, c - d * 22 + n * 2]); Z.draw_colored_polygon(v, HELL); Z.draw_colored_polygon(PackedVector2Array([c + d * 14 - n * 8, c + d * 18 - n * 8, c + d * 18 + n * 8, c + d * 14 + n * 8]), HELL)
