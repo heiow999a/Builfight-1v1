@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=600; ARGS="--test=leer --qual=2"; BILDTEST=bilder; BILDER2="--qual=2 --fein=1 --nur=figur,dorf,strasse,innen,bauen,flug"
+KOPFLOS=1; ZEIT=400; ARGS="--test=leer --qual=2"; BILDTEST=bilder; BILDER2="--qual=2 --fein=1 --nur=lobby,figur"
