@@ -30,6 +30,7 @@ func _lauf(was: String) -> void:
 	elif was == "profibild": await PruefProfi.new(self).bilder()
 	elif was == "karte6": await PruefFahrt.new(self).bilder()
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
+	elif was == "laden": await laden()
 	elif was == "treffer": await PruefTreffer.new(self).lauf()
 	elif was == "truhe": await PruefTruhe.new(self).lauf()
 	elif was == "match": await PruefMatch.new(self).lauf()
@@ -263,6 +264,10 @@ func phys(n: int) -> void: for i in n: await m.get_tree().physics_frame
 func steuern() -> void: # Browser: die Prüfseite schickt echte Touch- und Controller-Ereignisse
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; hin(Vector3(-150, 0, 60), 0)
 	while true: await m.get_tree().create_timer(1.0).timeout; if m.spiel: print("LAGE x=%.1f z=%.1f gier=%.2f waffe=%s baut=%s teile=%d edit=%s pad=%s touch=%s stick=%s karte=%s marken=%d" % [s.ich.global_position.x, s.ich.global_position.z, s.ich.gier, s.ich.waffe, s.baut, s.bau.teile.size(), s.edit.size() > 0, G.pad, G.touch, m.hud.stick_an, m.hud.gk.visible, s.marken.size()])
+func laden() -> void: # Browser: Pakete ohne 3D-Bild nachladen (ohne Grafikkarte sonst Sekunden je Bild), danach den letzten Skin in der Lobby zeigen
+	m.get_viewport().disable_3d = true; var t := 0.0
+	while t < 600 and (Nachlader.ich.jetzt != "" or Nachlader.ich.reihe.size()): await m.get_tree().create_timer(.25).timeout; t += .25
+	m.get_viewport().disable_3d = false; m.puppe.kleide("s20"); print("LADEN fertig nach %.0f s, s20 echt=%s" % [t, m.puppe.ersatz == ""]); await m.get_tree().create_timer(20).timeout
 func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	G.args["auftakt"] = "1"; Engine.time_scale = 4.0; Engine.max_physics_steps_per_frame = 40; m.beginnen("br", 31); var pr: Spiel = m.spiel; var ph := ""
 	while pr.auftakt.phase != "spiel" and pr.t < 90:
