@@ -183,7 +183,7 @@ func aussichtsturm(x: float, z: float, h: float) -> void: # Holzturm mit drei Eb
 		weit.box("altholz", o + Vector3(0, y1, 0), Vector3(c * 2.3, .14, c * 2.3), Basis.IDENTITY, 0, 0, true)
 	for q in 4:
 		var A: Vector3 = o + E[q] * 1.85 + Vector3(0, h, 0); var B: Vector3 = o + E[(q + 1) % 4] * 1.85 + Vector3(0, h, 0); for y: float in [.5, 1.05]: weit.balken("altholz", A + Vector3(0, y, 0), B + Vector3(0, y, 0), .09)
-		weit.balken("altholz", A, A + Vector3(0, 2.6, 0), .16); weit.tri("falz", A + Vector3(0, 2.5, 0) + E[q] * .5, B + Vector3(0, 2.5, 0) + E[(q + 1) % 4] * .5, o + Vector3(0, 4.4 + h, 0), (E[q] + E[(q + 1) % 4] + Vector3(0, 1.6, 0)).normalized(), Vector2.ZERO, Vector2(4, 0), Vector2(2, -3))
+		weit.balken("altholz", A, A + Vector3(0, 2.6, 0), .16); weit.tri("falz", A + Vector3(0, 2.5, 0) + E[q] * .5, B + Vector3(0, 2.5, 0) + E[(q + 1) % 4] * .5, o + Vector3(0, 4.4 + h, 0), (E[q] + E[(q + 1) % 4] + Vector3(0, 1.6, 0)).normalized(), Vector2.ZERO, Vector2(4, 0), Vector2(2, -3)); weit.tri("altholz", A + Vector3(0, 2.5, 0) + E[q] * .5, B + Vector3(0, 2.5, 0) + E[(q + 1) % 4] * .5, o + Vector3(0, 4.4 + h, 0), -(E[q] + E[(q + 1) % 4] + Vector3(0, 1.6, 0)).normalized(), Vector2.ZERO, Vector2(4, 0), Vector2(2, -3))
 func feuerstelle(x: float, z: float) -> void:
 	var o := P(x, z); b.marke(""); w.kahl(Rect2(x, z, 0, 0).grow(1.6), true)
 	for k in 9:

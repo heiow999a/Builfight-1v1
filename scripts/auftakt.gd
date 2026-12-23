@@ -135,7 +135,7 @@ func _flug() -> void:
 	ebene.visible = false; sp.ton.motor(.7); klappe.rotation.x = ZU; for g in gaeste: g.queue_free()
 	gaeste.clear(); start.clear(); insel.queue_free(); flieger.rotation = Vector3.ZERO; flieger.look_at_from_position(a, b); (flieger.get_node("Rumpf") as StaticBody3D).collision_layer = 0; var ich := sp.ich; ich.modus = "flug"; ich.gier = flieger.rotation.y; ich.neig = -.38; ich.velocity = Vector3.ZERO; ich.global_position = a; ich.netz_ziel = a
 	for id: int in sp.akt: if not sp.akt[id].bot: sp.akt[id].visible = true; if sp.akt[id] != ich: sp.akt[id].modus = "flug"
-	sp.kpos = a; sp.hud.hinweis("Schau dich um und spring, wo du landen willst", 4)
+	sp.env.fog_density = .0004; sp.kpos = a; sp.hud.hinweis("Schau dich um und spring, wo du landen willst", 4)
 func _flug_takt() -> void:
 	var ich := sp.ich; flieger.global_position = a.lerp(b, fortschritt()) + Vector3(0, sin(t * .7) * .5, 0); flieger.rotation.z = sin(t * .5) * .025
 	if not gesprungen: ich.global_position = flieger.global_position + flieger.global_basis * Vector3(0, -1.0, 6); ich.netz_ziel = ich.global_position; ich.velocity = (b - a).normalized() * TEMPO
