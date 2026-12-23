@@ -130,7 +130,7 @@ func _zustand() -> void: # Schadensstufen: 1 grauer Rauch, 2 schwarzer Rauch und
 	if russ == null: russ = StandardMaterial3D.new(); russ.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; russ.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	russ.albedo_color = Color(.02, .02, .02, [0.0, .12, .34, .5][st]); netz.material_overlay = russ if st else null
 	if st == 0: return
-	qualm = Effekte.wolke([0, 7, 11, 14][st], 1.5, .75 if art == "quad" else 1.5, [Color.WHITE, Color(.55, .55, .55, .34), Color(.10, .10, .10, .55), Color(1, .42, .10, .75)][st], st == 3); qualm.one_shot = false; qualm.explosiveness = 0; qualm.spread = 16; qualm.initial_velocity_min = 1.0; qualm.initial_velocity_max = 2.2; qualm.gravity = Vector3(0, 1.2, 0); qualm.visibility_range_end = 130; qualm.position = Vector3(0, .95, -.45) if art == "quad" else Vector3(0, 2.4, 1.2); if st == 3: qualm.lifetime = .7
+	qualm = Effekte.wolke([0, 7, 11, 14][st], 1.5, .75 if art == "quad" else 1.5, [Color.WHITE, Color(.50, .50, .50, .5), Color(.10, .10, .10, .55), Color(1, .42, .10, .75)][st], st == 3); qualm.one_shot = false; qualm.explosiveness = 0; qualm.spread = 16; qualm.initial_velocity_min = 1.0; qualm.initial_velocity_max = 2.2; qualm.gravity = Vector3(0, 1.2, 0); qualm.visibility_range_end = 130; qualm.position = Vector3(0, .95, -.45) if art == "quad" else Vector3(0, 2.4, 1.2); if st == 3: qualm.lifetime = .7
 	bild.add_child(qualm); qualm.emitting = true
 var _wach := true
 func zeigen(dt: float) -> void:

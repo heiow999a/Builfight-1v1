@@ -1,7 +1,7 @@
 class_name PruefBeweg
 extends RefCounted
 # Bewegungen: prüft JEDES Bild aller Übergänge auf T-Pose, Gelenksprünge und lose Hände. Mit Grafik zusätzlich Bildfolgen (Bogen je Ablauf).
-var p: Pruef; var m: Node3D; var s: Spiel; var a: Akteur; var t := 0.0; var alt: Array[Quaternion] = []; var werte := {}; var tpose: Array[String] = []; var spruenge: Array[String] = []; var name_ := ""; var bogen: Image; var spalte := 0; var zeile := 0; var mitbild := false; var blickw := 2.5
+var p: Pruef; var m: Node3D; var s: Spiel; var a: Akteur; var t := 0.0; var alt: Array[Quaternion] = []; var werte := {}; var tpose: Array[String] = []; var spruenge: Array[String] = []; var name_ := ""; var bogen: Image; var spalte := 0; var zeile := 0; var mitbild := false; var blickw := 2.5; var bo: MeshInstance3D
 const DT := 1.0 / 60.0; const B := Vector2i(214, 300)
 func _init(q: Pruef) -> void: p = q; m = q.m
 static func ist_t(sol: Soldat) -> float: # wie nah an der T-Pose: 1 = Arme waagrecht zur Seite, Beine gerade
@@ -35,8 +35,8 @@ func schritt() -> void: # ein Bild von Hand: Bewegung, Haltung, Prüfung
 	a.sol._takt = 0; a.sol._hist = 0; a.zeigen(DT, 1.0); a.spr = false; pruefe()
 func bild(dy := 1.0, weit := 4.2) -> void:
 	if not mitbild: return
-	var z := a.global_position + Vector3(0, dy, 0); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 40; k.global_position = z + Vector3(sin(a.gier + blickw) * weit, .5, cos(a.gier + blickw) * weit); k.look_at(z); await m.get_tree().process_frame; await RenderingServer.frame_post_draw
-	var im: Image = m.get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); var q := Vector2i(im.get_size().y * B.x / B.y, im.get_size().y); var aus := im.get_region(Rect2i((im.get_size().x - q.x) / 2, 0, q.x, q.y)); aus.resize(B.x, B.y); bogen.blit_rect(aus, Rect2i(Vector2i.ZERO, B), Vector2i(spalte * B.x, zeile * B.y)); spalte += 1
+	bo.global_position = Vector3(a.global_position.x, m.welt.hoch(a.global_position.x, a.global_position.z), a.global_position.z); var z := a.global_position + Vector3(0, dy, 0); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 40; k.global_position = z + Vector3(sin(a.gier + blickw) * weit, .5, cos(a.gier + blickw) * weit); k.look_at(z); RenderingServer.render_loop_enabled = true; await m.get_tree().process_frame; await RenderingServer.frame_post_draw
+	var im: Image = m.get_viewport().get_texture().get_image(); im.convert(Image.FORMAT_RGB8); var q := Vector2i(im.get_size().y * B.x / B.y, im.get_size().y); var aus := im.get_region(Rect2i((im.get_size().x - q.x) / 2, 0, q.x, q.y)); aus.resize(B.x, B.y); bogen.blit_rect(aus, Rect2i(Vector2i.ZERO, B), Vector2i(spalte * B.x, zeile * B.y)); spalte += 1; RenderingServer.render_loop_enabled = false
 func reihe(n: String, dauer: float, tu: Callable, dy := 1.0, weit := 4.2, bilder := 9) -> void: # tu(Zeit) steuert, über die Dauer verteilt entstehen die Bilder
 	name_ = n; spalte = 0; var z := 0.0; var bi := 0
 	while z < dauer:
@@ -50,7 +50,9 @@ func neu(n: int) -> void:
 func sichern(n: String) -> void: if mitbild: bogen.save_png("%s/%s.png" % [p.aus, n]); print("BILD ", n)
 func lauf() -> void:
 	mitbild = DisplayServer.get_name() != "headless"; m.beginnen("bau", 5); s = m.spiel; a = s.ich; await p.phys(5); await p.warte(3); s.set_process(false); s.set_physics_process(false); m.hud.visible = false; G.args["auto"] = "1"; var O := Vector3(-150, 0, 60); auf(O); a.gier = 0; a.neig = 0; s.waehlen(1, true); s.kam.global_position = a.global_position + Vector3(3, 1.6, 3)
-	if mitbild: p.gras()
+	s.fahrz[902].queue_free(); s.fahrz.erase(902); G.E.fps_an = 0.0
+	if mitbild: # nur Figur und schlichter Boden: die ganze Karte bräuchte hier ohne Grafikkarte zehn Sekunden je Bild
+		m.welt.visible = false; bo = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(300, 300); bo.mesh = pm; var bm := StandardMaterial3D.new(); bm.albedo_color = Color(.45, .47, .45); bm.roughness = 1; bo.material_override = bm; m.add_child(bo); bo.global_position = Vector3(-150, m.welt.hoch(-150, 60), 60); m.sonne.directional_shadow_max_distance = 20; m.leistung.set_process(false); RenderingServer.render_loop_enabled = false
 	neu(8); var vor := func(v: float, spr := false) -> void: a.wunsch = Vector2(0, -v); a.sprint = spr
 	await reihe("Stehen", .5, func(_z: float) -> void: vor.call(0.0)); alt = []
 	await reihe("Anlaufen bis Sprint", 1.5, func(z: float) -> void: vor.call(1.0, z > .5))

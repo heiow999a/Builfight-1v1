@@ -29,6 +29,7 @@ func _lauf(was: String) -> void:
 	elif was == "match": await PruefMatch.new(self).lauf()
 	elif was == "beweg": await PruefBeweg.new(self).lauf()
 	elif was == "takt": await PruefTakt.new(self).lauf()
+	elif was == "effekt": await PruefEffekt.new(self).lauf()
 	elif was == "last": await PruefLast.new(self).lauf()
 	elif was == "fahrt": await PruefFahrt.new(self).lauf()
 	elif was == "profi": await PruefProfi.new(self).lauf()
