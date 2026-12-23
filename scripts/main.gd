@@ -8,6 +8,7 @@ func _ready() -> void:
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
 	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
 	for fk: String in Skins.ECHT: # die Soldaten, die im Spiel vorkommen, vorab laden; alles andere erst, wenn es im Spind gewählt wird
+		if not Nachlader.da(fk): continue # Browser: kommt erst in der Lobby
 		Skins.vorladen(fk); la.stand(.97, "Soldaten"); await get_tree().process_frame
 	cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; la.stand(1.0, "Aufwärmen"); await _vorwaermen(); bereit = true; la.weg()
 	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.da_ist.connect(_nachgeladen); nach.ruhig = func() -> bool: return spiel == null
