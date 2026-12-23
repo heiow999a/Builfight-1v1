@@ -4,7 +4,7 @@ extends Node
 # Regeln: langsam hoch (4 s stabil), schnell runter (0,8 s), nie zwei Dinge zugleich. Reicht alles nicht für 90/120, wird sauber auf 60 begrenzt,
 # denn gleichmäßige 60 Bilder fühlen sich besser an als 80 bis 110 schwankende. Keine Puffer, also keine zusätzliche Eingabeverzögerung.
 # Wärme: Android meldet seinen Zustand selbst. Ab "mäßig" sinkt die Last, bevor das System den Takt drosselt; ab "stark" gilt eine feste niedrigere Bildrate.
-const FENSTER := 48
+const FENSTER := 30
 var m: Node3D; var z := PackedFloat32Array(); var n := 0; var gut := 0.0; var schlecht := 0.0; var ruhe := 2.0; var gedeckelt := false; var decke_t := 0.0; var letzte := {}
 var warm := 0; var _warm_t := 5.0; var _strom: Object; var _sperre := 20.0; var _seit := 0.0 # _sperre: so lange muss es stabil laufen, bis eine Sparstufe zurückgenommen wird; verdoppelt sich nach jedem Fehlversuch
 func _init(main: Node3D) -> void: m = main; z.resize(FENSTER)
@@ -37,7 +37,7 @@ func _process(dt: float) -> void:
 	_waermetakt(echt); z[n % FENSTER] = echt; n += 1; if ruhe > 0: ruhe -= echt; return
 	if n < FENSTER or n % 12: return
 	var s := z.duplicate(); s.sort(); var mitte := s[FENSTER / 2]; var p90 := s[int(FENSTER * .9)]; var soll := 1.0 / ziel(); letzte = {mitte = mitte, p90 = p90}; var dauer := mitte * 12.0
-	if mitte > soll * 1.14 or p90 > soll * 1.6: schlecht += dauer; gut = 0
+	if mitte > soll * 1.14 or p90 > soll * 1.6: schlecht += dauer * (2.0 if mitte > soll * 1.4 else 1.0); gut = 0
 	elif mitte < soll * 1.05 and p90 < soll * 1.25: gut += dauer; schlecht = maxf(0, schlecht - dauer)
 	else: gut = maxf(0, gut - dauer); schlecht = maxf(0, schlecht - dauer * .5)
 	if schlecht > .8: schlecht = 0; _seit = 0; _runter(mitte / soll)

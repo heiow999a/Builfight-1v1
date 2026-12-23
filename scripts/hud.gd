@@ -42,9 +42,19 @@ static func plaetze(g: Vector2, S_: float) -> Dictionary: # verschiebbare Touch-
 	var r := g.x; var u := g.y; var d := {feuer = [Vector2(r - 172 * S_, u - 214 * S_), 56 * S_], feuer2 = [Vector2(64 * S_, u - 330 * S_), 40 * S_], sprung = [Vector2(r - 56 * S_, u - 226 * S_), 40 * S_], ducken = [Vector2(r - 56 * S_, u - 134 * S_), 36 * S_], ziel = [Vector2(r - 62 * S_, u - 326 * S_), 40 * S_], edit = [Vector2(r - 282 * S_, u - 290 * S_), 42 * S_], bau = [Vector2(r - 172 * S_, u - 340 * S_), 42 * S_], laden = [Vector2(r - 282 * S_, u - 192 * S_), 36 * S_], tanz = [Vector2(160 * S_, u - 334 * S_), 30 * S_], stick = [Vector2(150 * S_, u - 200 * S_), 74 * S_]}
 	for n: String in d: if G.E.pos.has(n): var q: Vector2 = G.E.pos[n]; d[n][0] = Vector2(q.x * r, q.y * u)
 	return d
+static func groesse(g: Vector2) -> float: # Maßstab der Anzeige: nach Auflösung, eigener Einstellung und echter Gerätegröße
+	return clampf(minf(g.y / 720.0, g.x / 1280.0), .5, 2.2) * G.E.hud_g * (1.08 if G.touch else 1.0) * geraet()
+static var _ger := -1.0; static var hoehe_mm := 0.0
+static func geraet() -> float: # auf Tablets sind Daumen nicht größer: Knöpfe höchstens so groß wie auf einem 7-Zoll-Handy
+	if _ger > 0: return _ger
+	_ger = 1.0; if not G.mobil: return _ger
+	var dpi := float(DisplayServer.screen_get_dpi()); var px := float(DisplayServer.window_get_size().y); if G.args.has("mm"): hoehe_mm = float(G.args["mm"])
+	elif dpi > 40 and px > 100: hoehe_mm = px / dpi * 25.4 * (.62 if OS.has_feature("web") else 1.0) # der Browser rechnet mit 96 Punkten je Zoll, Handys haben je CSS-Punkt rund 155
+	if hoehe_mm > 30: _ger = clampf(84.0 / hoehe_mm, .62, 1.0)
+	return _ger
 var pl := {}
 func _layout() -> void:
-	var g := size; S = clampf(minf(g.y / 720.0, g.x / 1280.0), .5, 2.2) * G.E.hud_g; if G.touch: S *= 1.08
+	var g := size; S = groesse(g)
 	pl = plaetze(g, S); var r := g.x; var u := g.y; var k := {}; var a := sp.ich; var luft := a.modus != "boden"; var P := func(x: float, y: float, rad: float) -> Array: return [Vector2(x, y), rad]
 	k["pause"] = P.call(r - 44 * S, 42 * S, 24 * S); k["karte"] = P.call(112 * S, 110 * S, 92 * S)
 	if not ende_.is_empty():

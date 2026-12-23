@@ -51,7 +51,7 @@ const NAME := {feuer = "Feuern", feuer2 = "Feuern", sprung = "Springen", ducken 
 func hud_an() -> void:
 	tafel.visible = false; bauer = Control.new(); bauer.set_anchors_and_offsets_preset(PRESET_FULL_RECT); bauer.mouse_filter = MOUSE_FILTER_STOP; add_child(bauer); bauer.draw.connect(_mal); bauer.gui_input.connect(_zieh); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); h.anchor_left = .5; h.anchor_right = .5; h.offset_left = -220; h.offset_right = 220; h.offset_top = 70; h.alignment = BoxContainer.ALIGNMENT_CENTER; bauer.add_child(h); h.add_child(L.knopf("Zurücksetzen", func() -> void: G.E.pos = {}; bauer.queue_redraw(), Lobby.FELD)); h.add_child(L.knopf("Fertig", hud_aus, Lobby.BLAU, 19))
 func hud_aus() -> void: bauer.queue_free(); bauer = null; tafel.visible = true; G.sichern()
-func _s() -> float: return clampf(minf(size.y / 720.0, size.x / 1280.0), .5, 2.2) * G.E.hud_g * 1.08
+func _s() -> float: return clampf(minf(size.y / 720.0, size.x / 1280.0), .5, 2.2) * G.E.hud_g * 1.08 * Hud.geraet()
 func _mal() -> void:
 	var f := L.theme.default_font; var pl := Hud.plaetze(size, _s()); var s := _s(); bauer.draw_string(f, Vector2(0, 50), "Knöpfe an ihren Platz ziehen", HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, Lobby.HELL)
 	for i in 6: var c := Vector2(size.x - (472 if i == 0 else 484 - i * 84) * s, size.y - 50 * s); bauer.draw_rect(Rect2(c - Vector2(39, 33) * s, Vector2(78, 66) * s), Color(1, 1, 1, .10))
