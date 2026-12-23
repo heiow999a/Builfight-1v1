@@ -622,7 +622,9 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 		if c.g > .62: # Trampelpfad: nur einzelne, niedrige Halme
 			if u > .12: continue
 			g *= .55
-		elif c.g > .25: g *= .78; if u > .60: continue
+		elif c.g > .25:
+			g *= .78
+			if u > .60: continue
 		elif fl < -.28 and u > .6: continue
 		var w := .5 + .5 * nk.get_noise_2d(x * 3.1 + 70, z * 3.1); if G.qual == 2 and c.g < .2: g *= 1.0 + .55 * smoothstep(.45, .8, .5 + .5 * nk.get_noise_2d(x * 5.3 + 210, z * 5.3)) # hohe Wiesenstücke
 		var ton := Color(.82, .92, .80).lerp(Color(.92, .88, .70), clampf(w * 1.3 - .25, 0, 1)) * (.86 + .24 * v)
