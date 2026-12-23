@@ -9,6 +9,12 @@ func aus(t: String) -> void:
 	print("ZEIT --- ", t); var ks := su.keys(); ks.sort_custom(func(a: String, b: String) -> bool: return su[a] > su[b])
 	for k: String in ks: print("ZEIT %-22s Mittel %6.3f ms   höchstens %6.2f ms   (%d)" % [k, su[k] / n[k], mx[k], n[k]])
 	su = {}; mx = {}; n = {}
+func flug() -> void: # Hubschrauberflug quer über die Karte: wo entstehen Aussetzer?
+	var a := s.ich; var dt := 1.0 / 60.0; s.set_process(false); s.set_physics_process(false); m.hud.set_process(false); a.modus = "gleit"
+	for i in 1500:
+		await m.get_tree().process_frame; a.hp = 100; a.lebt = true; var w := i * .004; var o := Vector3(cos(w * 1.7) * 260 * sin(w), 0, sin(w * 2.3) * 260); o.y = m.welt.hoch(o.x, o.z) + 30 + 22 * sin(i * .02); a.global_position = o; a.velocity = Vector3.ZERO; a.merk(); a.gier += .01
+		mess("Bots", func() -> void: s._bots(dt)); mess("Türen", func() -> void: s._tueren(dt)); mess("Sturm", func() -> void: s._sturm(dt)); mess("Fahrzeuge", func() -> void: s._fz_takt(dt)); mess("Hud", func() -> void: m.hud._process(dt)); mess("Gras", func() -> void: m.welt.gras_um(s.kam.global_position)); mess("Bild ohne Gras", func() -> void: s._process(dt))
+	aus("Flug"); s.set_process(true); s.set_physics_process(true); m.hud.set_process(true)
 func lauf() -> void:
 	G.mobil = true; G.touch = true; G.qual = int(G.args.get("qual", "1")); G.args["auto"] = "1"; m.modus = "br"; m.beginnen("br", 31); s = m.spiel; await p.phys(5)
 	if s.auftakt: s.auftakt.queue_free() if s.auftakt is Node else null; s.auftakt = null
@@ -18,6 +24,7 @@ func lauf() -> void:
 		if id == Profi.ID: continue
 		k += 1; if k < 20: s.ferne[id].p = Vector3(18 + cos(k * 1.7) * (20 + k * 3), 0, 2.5 + sin(k * 1.7) * (20 + k * 3))
 	for i in 240: a.hp = 100; await m.get_tree().physics_frame
+	if G.args.has("flug"): await flug(); return
 	var nah := 0; for id: int in s.akt: if s.akt[id].bot: nah += 1
 	print("ZEIT Bots in der Nähe: ", nah, "  Knoten ", m.get_tree().get_node_count()); s.set_process(false); s.set_physics_process(false); m.hud.set_process(false)
 	for durch in 2:

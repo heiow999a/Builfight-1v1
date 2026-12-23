@@ -40,6 +40,7 @@ func _lauf(was: String) -> void:
 	elif was == "match": await PruefMatch.new(self).lauf()
 	elif was == "beweg": await PruefBeweg.new(self).lauf()
 	elif was == "lauf": await PruefLauf.new(self).lauf()
+	elif was == "rohr": await PruefRohr.new(self).lauf()
 	elif was == "tipp": await PruefTipp.new(self).lauf()
 	elif was == "zeit": await PruefZeit.new(self).lauf()
 	elif was == "takt": await PruefTakt.new(self).lauf()

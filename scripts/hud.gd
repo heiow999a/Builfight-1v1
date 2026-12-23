@@ -423,6 +423,7 @@ func _process(dt: float) -> void:
 			if not G.touch and not G.pad: a.hoch_ = t.get(KEY_SPACE, false); a.runter_ = t.get(KEY_CTRL, false)
 		a.wunsch = w if not pausiert and not sack and ende_.is_empty() and not offen and not gk.visible else Vector2.ZERO
 	self_modulate.a = G.E.hud_a if ende_.is_empty() and not pausiert else 1.0; if ruhe_bild: ruhe_bild.modulate = Color(1, 1, 1, 1) * self_modulate.a; karte.visible = _karte_da(); var R := 92 * S; karte.position = Vector2(20, 18) * S; karte.size = Vector2(R, R) * 2; var p := a.global_position; ks.set_shader_parameter("mitte", Vector2(p.x, p.z)); ks.set_shader_parameter("dreh", -a.gier); ks.set_shader_parameter("weite", (260.0 if not a.modus in ["boden", "fahr"] else (105.0 if a.fz == null else 165.0))); ks.set_shader_parameter("zone", Vector3(sp.zone.x, sp.zone.y, sp.zr if sp.modus != "bau" else 9999.0)); ks.set_shader_parameter("ziel", Vector3(sp.ziel_z.x, sp.ziel_z.y, sp.ziel_r if sp.modus == "br" else 9999.0)); if sp.auftakt and sp.auftakt.phase == "insel": ks.set_shader_parameter("mitte", Vector2.ZERO); ks.set_shader_parameter("dreh", 0.0); ks.set_shader_parameter("weite", 350.0)
+	_rohr_takt()
 	mal_t += dt; if mal_t > .0155: mal_t = 0; queue_redraw(); _ruhe_takt(.0167) # Anzeige höchstens 60-mal je Sekunde
 var mal_t := 0.0; var such_t := 0.0; var bild_t := 0.0
 # ---------- Zeichnen
@@ -443,6 +444,13 @@ var Z: CanvasItem = self; var ruhe: Control; var ruhe_vp: SubViewport; var ruhe_
 func _ruhe_bauen() -> void:
 	ruhe_vp = SubViewport.new(); ruhe_vp.transparent_bg = true; ruhe_vp.disable_3d = true; ruhe_vp.gui_disable_input = true; ruhe_vp.handle_input_locally = false; ruhe_vp.size_2d_override_stretch = true; ruhe_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED; add_child(ruhe_vp); ruhe = Control.new(); ruhe_vp.add_child(ruhe); ruhe.draw.connect(_ruhe_zeichnen)
 	ruhe_bild = TextureRect.new(); ruhe_bild.texture = ruhe_vp.get_texture(); ruhe_bild.mouse_filter = MOUSE_FILTER_IGNORE; ruhe_bild.show_behind_parent = true; ruhe_bild.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA; ruhe_bild.material = m; add_child(ruhe_bild); move_child(ruhe_bild, 0)
+var rohr: ColorRect
+func _rohr_takt() -> void: # Zielfernrohr: liegt unter allen Anzeigen, damit Knöpfe und Kompass sichtbar bleiben
+	var a := sp.ich; var an: bool = a.lebt and a.zielen and a.waffe == "praezision" and a.modus == "boden" and not sp.baut and ende_.is_empty() and not sack
+	if rohr == null:
+		if not an: return
+		rohr = ColorRect.new(); var q := ShaderMaterial.new(); q.shader = load("res://shaders/fernrohr.gdshader"); rohr.material = q; rohr.mouse_filter = MOUSE_FILTER_IGNORE; rohr.show_behind_parent = true; add_child(rohr); move_child(rohr, 0)
+	rohr.visible = an; rohr.position = Vector2(-position.x, 0); rohr.size = Vector2(size.x + position.x * 2, size.y); (rohr.material as ShaderMaterial).set_shader_parameter("mass", rohr.size); (rohr.material as ShaderMaterial).set_shader_parameter("mx", position.x + size.x * .5)
 func _ruhe_takt(dt: float) -> void:
 	if ruhe_vp == null: _ruhe_bauen()
 	var a := sp.ich; var st := [size, S, gedr.values(), knoepfe.keys(), int(a.sch), int(a.hp), a.mat, a.slots, a.platz, sp.baut, sp.bau_art, sp.bau_t, sp.edit.size(), a.modus, a.lebt, a.zielen, a.ducken, pausiert, sack, ende_.is_empty(), G.touch, G.pad, G.edit_auto, sp.modus]
@@ -504,7 +512,6 @@ func _draw() -> void:
 	if G.a_ok() and adm and adm.aktiv_zahl() > 0: _admin(M)
 	for i in tips.size(): txt(Vector2(r - 20 * S, (92 + yy * 46 + 14 + i * 20) * S), tips[i][0], 13, Color(1, 1, 1, clampf(tips[i][1], 0, .85)), 2)
 	if a.lebt and a.modus == "boden" and not (a.zielen and a.waffe == "praezision" and not sp.baut): _fadenkreuz(M, a)
-	elif a.lebt and a.zielen and a.waffe == "praezision": Z.draw_arc(M, u * .47, 0, TAU, 96, Color(0, 0, 0, .96), u * .06, true); Z.draw_rect(Rect2(-position.x, 0, M.x - u * .47 + position.x, u), Color.BLACK); Z.draw_rect(Rect2(M.x + u * .47, 0, M.x, u), Color.BLACK); Z.draw_line(Vector2(M.x - u * .47, M.y), Vector2(M.x + u * .47, M.y), Color(0, 0, 0, .8), 1.4 * S); Z.draw_line(Vector2(M.x, 0), Vector2(M.x, u), Color(0, 0, 0, .8), 1.4 * S)
 	if laute.size() and a.lebt: _lautbild(M)
 	if tz > 0: var c := Color(1, .35, .25) if tz_kopf else W; for q: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]: Z.draw_line(M + q * 9 * S, M + q * 17 * S, c, 2.4 * S, true)
 	if tz > 0: txt(M + Vector2(26, -14) * S, str(int(schadenszahl)), 17, Color(1, .82, .35) if tz_kopf else W)
