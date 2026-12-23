@@ -481,7 +481,17 @@ func _hieb() -> void:
 	var art: String = l[2]; var n: int = 9 + int(minf(9, l[1] / 40.0)); n += 12 if l[0] <= 50 else 0; ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
 func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
 	if not akt.has(id): return
-	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
+	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _feuer(a, m); _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
+var huelsen: Array[RigidBody3D] = []; var hu_i := 0; var flamme: MeshInstance3D; var flamme_t := 0.0
+func _feuer(a: Akteur, m: Vector3) -> void: # Mündungsfeuer und ausgeworfene Hülse, die mit echter Physik zu Boden fällt
+	if m.distance_squared_to(kam.global_position) > 900: return
+	if flamme == null:
+		flamme = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(.42, .42); var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(.96, .5); g.width = 64; g.height = 64; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .18, .45, 1.0]); gr.colors = PackedColorArray([Color(1, .96, .82, 1), Color(1, .78, .36, .85), Color(1, .42, .10, .22), Color(1, .3, .05, 0)]); g.gradient = gr
+		var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.albedo_texture = g; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; q.material = mt; flamme.mesh = q; flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(flamme)
+		var hm := CylinderMesh.new(); hm.top_radius = .0055; hm.bottom_radius = .0065; hm.height = .036; hm.radial_segments = 8; hm.rings = 1; var ms := StandardMaterial3D.new(); ms.albedo_color = Color(.80, .60, .27); ms.metallic = .9; ms.roughness = .32; hm.material = ms; var form := SphereShape3D.new(); form.radius = .012
+		for i in 16: var k := RigidBody3D.new(); k.mass = .02; k.collision_layer = 0; k.collision_mask = 1; k.freeze = true; k.visible = false; k.continuous_cd = true; var mi := MeshInstance3D.new(); mi.mesh = hm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(mi); var c := CollisionShape3D.new(); c.shape = form; k.add_child(c); add_child(k); huelsen.append(k)
+	flamme.global_position = m + a.blick() * .06; flamme.scale = Vector3.ONE * randf_range(.7, 1.25); flamme.visible = true; flamme_t = .045
+	var h := huelsen[hu_i]; hu_i = (hu_i + 1) % huelsen.size(); var b := Basis(Vector3.UP, a.gier); h.freeze = false; h.global_transform = Transform3D(b * Basis(Vector3.RIGHT, PI / 2), m - a.blick() * .38 + b * Vector3(.04, .03, 0)); h.linear_velocity = a.velocity + b * Vector3(randf_range(1.4, 2.3), randf_range(1.5, 2.3), randf_range(-.1, .6)); h.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20)); h.visible = true; h.sleeping = false
 func _spur(a: Vector3, b: Vector3) -> void:
 	var l := a.distance_to(b); if l < 1.5: return
 	var s := spuren[spur_i]; spur_i = (spur_i + 1) % spuren.size(); s.visible = true; s.global_position = a.lerp(b, .5); s.look_at(b, Vector3.UP if absf((b - a).normalized().y) < .98 else Vector3.RIGHT); s.scale = Vector3(1, 1, l); s.set_meta("t", .05)
@@ -1045,6 +1055,7 @@ func _physics_process(dt: float) -> void:
 	if Netz.sendbar() and send_t == 0: if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
 func _process(dt: float) -> void:
 	if ich == null: return
+	if flamme_t > 0: flamme_t -= dt; if flamme_t <= 0: flamme.visible = false
 	if rk_k != "": rk_t -= dt; if rk_t <= 0: _raster_weg()
 	ld_takt += 1; blitz.light_energy = maxf(0, blitz.light_energy - dt * 60)
 	for s in spuren: if s.visible: var z: float = s.get_meta("t") - dt; s.set_meta("t", z); if z < 0: s.visible = false
