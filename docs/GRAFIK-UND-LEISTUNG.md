@@ -64,7 +64,7 @@ Die `.import`-Dateien dafür liegen im Repo, der Bau übernimmt sie automatisch.
 ```ini
 [rendering]
 renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 textures/default_filters/anisotropic_filtering_level=2
@@ -86,34 +86,22 @@ Was im Browser nicht geht, und was stattdessen läuft:
 ## 6. Bildrate halten (`scripts/leistung.gd`)
 
 Zeit je Bild: 16,7 ms bei 60, 8,3 ms bei 120.
-1. Zu langsam: 3D-Auflösung runter bis 60, 66 oder 72 % (Performance, Balanced, Quality). Das HUD bleibt scharf.
-2. Reicht nicht: drei Sparstufen, zuerst Kantenglättung, dann Gras, Schattenweite und Netzstufen.
+1. Zu langsam über 0,8 s: 3D-Auflösung runter bis 64 %. Das HUD bleibt scharf.
+2. Reicht nicht: Gras, Schattenweite, Netzstufen und MSAA in drei Sparstufen.
 3. Reicht für 90/120 immer noch nicht: sauber auf 60 begrenzen, nach 90 s neuer Versuch.
-4. Vier Sekunden stabil: Auflösung in kleinen Schritten zurück. Nach 20 s eine Sparstufe zurück; war das zu früh, verdoppelt sich die Wartezeit.
-5. Wärme (Android 10+): ab „mäßig“ höchstens 60 Bilder und Sparstufe 1, ab „stark“ 45 und Stufe 2, ab „kritisch“ 30 und Stufe 3.
+4. Vier Sekunden stabil: in kleinen Schritten zurück nach oben.
 
-Startwert der 3D-Auflösung auf Handys: 74, 86 oder 100 %.
-
-| Gerät | Verfahren | Kantenglättung |
-|---|---|---|
-| Android, iPhone-App | Vulkan `mobile` | MSAA 2x/4x |
-| dieselben mit „Ultra-Effekte“ (nach Neustart) | Vulkan `forward_plus` | MSAA, FSR, SSAO, SSR |
-| Android ohne Vulkan | OpenGL | `scripts/kantenfilter.gd`, sobald MSAA wegen des Speicherlecks aus sein muss |
-| Browser | WebGL2 | MSAA |
-
-`mobile` statt `forward_plus`: Beide sehen im Spiel praktisch gleich aus, `mobile` spart aber den Tiefen-Vorlauf, die Umgebungsverdeckung und den großen HDR-Puffer. Umgeschaltet wird über `user://renderer.cfg` (`G.verfahren_merken()`).
-
-Rechenzeit: Figuren ab 11 m rechnen ihre Haltung jedes zweite Bild, hinter der Kamera jedes sechste. Stehende Fahrzeuge schlafen. Beute und Kisten liegen in 8-m-Feldern. Bauformen entstehen in der Lobby. Trümmer, Funken und Rauch kommen aus festen Vorräten (`scripts/effekte.gd`).
+Gegen Ruckler: Gras entsteht mit höchstens 0,6 ms je Bild, Shader und Skins werden hinter dem Ladebild einmal gezeichnet, Bauteile je Form nur einmal erzeugt.
 
 ## 7. Ladepakete im Browser
 
 | Paket | Inhalt | gepackt |
 |---|---|---|
-| `index.wasm.gz` | Spiel-Engine | 9,4 MB |
-| `index.pck.gz` | Karte, Häuser, Waffen, Fahrzeuge, Rekrut, Hacken, Symbole | 40 MB |
-| `paket/s01` bis `s24`, `g01` bis `g20` | alle anderen Skins und Gleiter, je ein Paket | zusammen 34 MB, lädt in der Lobby |
+| `index.wasm.gz` | Spiel-Engine | 9 MB |
+| `index.pck.gz` | Karte, Häuser, Waffen, Fahrzeuge, Skins 1 bis 4, Hacken, Symbole | 31 MB |
+| `extra.pck.gz` | Skins 5 bis 20, alle Gleiter | 17 MB, lädt in der Lobby |
 
-`tools/web_klein.sh` verkleinert nur für den Browser Himmel, Soldaten und Bodenreliefs. Bis ein Skin da ist, zeigt `scripts/nachlader.gd` den Rekruten. `tools/nachladen.cjs` prüft im echten Browser, dass alle 44 Pakete ankommen (letzter Schritt in `web.yml`).
+Die Karte selbst wird auf dem Gerät berechnet, da gibt es nichts nachzuladen. Der Browser entpackt mit `DecompressionStream` (Safari ab 16.4, Chrome ab 80). Bis ein Skin da ist, zeigt `scripts/nachlader.gd` einen Ersatz.
 
 ## 8. Selbst testen
 
@@ -130,20 +118,27 @@ godot --path . -- --test=haeuser --aus=/tmp
 - Budget je Bild auf dem Handy: höchstens 250 Aufrufe und 250.000 Dreiecke, davon Schatten unter 80.000.
 - Bauen: `version.txt` ändern und auf `godot` pushen. Das Ergebnis liegt danach im Zweig `godot-bau`.
 
-### Prüfläufe
+## 9. Stand 10.1: Welt, Karte, Rundenbeginn
 
-`godot --headless --path . --audio-driver Dummy -- --test=NAME`
+Gemessen mit `--test=last --qual=1 --touch=1` (Hauptbild ohne Schatten, HUD extra):
 
-| Name | prüft |
+| Ort | Aufrufe | Dreiecke |
+|---|---|---|
+| Dorf | 213 | 231.000 |
+| Straße | 214 | 214.000 |
+| Stadt | 219 | 212.000 |
+| Wald | 189 | 211.000 |
+| Innenraum | 189 | 224.000 |
+
+| Was | Wo |
 |---|---|
-| `treffer` | Spitzhacke und Schüsse treffen, was unter dem Fadenkreuz liegt |
-| `truhe` | Zustände, Flugbahnen, Landung, Sperre, Doppelöffnen, Aufräumen |
-| `match` | ganze Runden bis Sieg, Niederlage und zurück in die Lobby, dazu Knoten, Objekte, Speicher |
-| `beweg` | jedes Bild aller Übergänge auf T-Pose und Gelenksprünge; mit Grafik Bildfolgen |
-| `effekt` | Obergrenzen für Trümmer und Wackeln; mit Grafik Bildfolgen |
-| `fahrt` | Fahrverhalten, Drift, Aufprall, Hubschrauber |
-| `netz` | zwei Prozesse (`--rolle=host` und `--rolle=gast`): keine Doppelvergabe |
-| `anzeige` | Touch-Knöpfe auf acht Bildschirmformen, Totzonen, Leistungsregler |
-| `takt` | Rechenzeit je Abschnitt und je Ereignis |
+| Große Karte: Zoom, Verschieben, Marker | `scripts/karte.gd` (Bild, Eingabe), `scripts/kartensicht.gd` (Rechnung), Test `--test=karte` |
+| Rundenbeginn als Zustandsautomat | `scripts/auftakt.gd`, Kulisse `scripts/insel.gd`, Test `--test=auftakt` (Bilder mit `--bilder=1`) |
+| Flugzeug und Hubschrauber | `tools/modelle/`, geladen von `scripts/modelle.gd` |
+| Gesicht der Orte: Pläne, Landmarken, Felder | `scripts/gebiete.gd`, Fassadenstile in `Haus.STIL` |
+| Baumarten und Gras | `scripts/natur.gd`, Bilder aus `tools/rinde.py`, `tools/gras.py`, `tools/fernbild.py` |
+| Fertige CC0-Modelle einsetzen | `docs/ASSETS.md` |
+| Texturen prüfen (Mipmaps, Kompression, Säume) | `python3 tools/import_pruefen.py` |
+| Vergleichsbilder zu den Zielbildern | `--test=ziel --nur=insel,karte,heli,wald,wald3,haus,luft,orte,boden` |
 
-`python3 tools/einzeiler.py` sucht Einzeiler, die still das Falsche tun: `if a: if b: x` mit einem `else` in der nächsten Zeile gehört zum inneren `if`.
+Nach einer Änderung an den Bäumen `--test=fernbild` und `tools/fernbild.py` laufen lassen, sonst wechselt der Baum in der Ferne die Form.

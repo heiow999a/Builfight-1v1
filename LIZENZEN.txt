@@ -26,3 +26,5 @@ SOFTWARE.
 
 Böden, Himmel, Pflanzen, Requisiten: Poly Haven (polyhaven.com), CC0
 Engine: Godot Engine (godotengine.org), MIT; Physik: Jolt Physics, MIT; webrtc-native, MIT
+
+Eigene Arbeiten: Flugzeug, Hubschrauber, Landeplatz, Landmarken der Orte, Baummodelle und Fernbilder, Birken- und Kiefernrinde, Birkenlaub, Gras (tools/modelle, tools/rinde.py, tools/gras.py, tools/fernbild.py). Nadel-, Laub-, Busch- und Farnbilder darin: Poly Haven, CC0
