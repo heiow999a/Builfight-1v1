@@ -1,15 +1,15 @@
 name: Bilder
 on:
   push:
-    branches: [godot-8]
+    branches: [godot-8, godot-8b]
     paths: ["pruef.txt"]
 permissions:
   contents: write
-concurrency: { group: b8, cancel-in-progress: true }
+concurrency: { group: "b8-${{ github.ref_name }}", cancel-in-progress: true }
 jobs:
   bilder:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       V: 4.6.3-stable
@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils mesa-vulkan-drivers libvulkan1 >/dev/null
       - run: |
           mkdir -p /tmp/out; set +e
-          timeout 500 /tmp/gd/godot --headless --import . > /tmp/out/import.txt 2>&1
+          timeout 700 /tmp/gd/godot --headless --import . > /tmp/out/import.txt 2>&1
           if grep -qE 'SCRIPT ERROR|Parse Error' /tmp/out/import.txt; then echo 'ZEIT=5' > pruef.txt; for f in scripts/*.gd; do echo "== $f"; timeout 60 /tmp/gd/godot --headless --path . --check-only -s res://$f 2>&1 | grep -A1 'Parse Error' | paste - - ; done > /tmp/out/syntax.txt; fi
           eval "$(grep -v '^#' pruef.txt)"
           X='xvfb-run -a -s "-screen 0 1280x720x24"'; [ -n "$KOPFLOS" ] && X='' && ARGS="$ARGS"; H=${KOPFLOS:+--headless}
@@ -32,5 +32,5 @@ jobs:
           [ -n "$BILDER" ] && timeout ${ZEIT:-600} xvfb-run -a -s '-screen 0 1280x720x24' /tmp/gd/godot --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=${BILDTEST:-bilder} $BILDER > /tmp/out/lauf2.txt 2>&1
           [ -n "$BILDER2" ] && mkdir -p /tmp/out/vk && timeout ${ZEIT:-600} xvfb-run -a -s '-screen 0 1280x720x24' /tmp/gd/godot --path . --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out/vk --test=${BILDTEST:-bilder} $BILDER2 > /tmp/out/lauf3.txt 2>&1
           cd /tmp/out && for f in *.png vk/*.png; do [ -f "$f" ] && convert "$f" -quality 90 "${f%.png}.jpg" && rm "$f"; done
-          git init -q -b godot-8-bilder . && git config user.name build && git config user.email build@users.noreply.github.com
-          git add -A && git commit -qm "Bilder" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-8-bilder
+          git init -q -b ${GITHUB_REF_NAME}-bilder . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Bilder" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" ${GITHUB_REF_NAME}-bilder

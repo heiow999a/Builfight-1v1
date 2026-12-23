@@ -2,15 +2,13 @@ extends Node3D
 # Ablauf: Ladebildschirm, Intro, Lobby, Spiel
 var welt: Welt; var kam := Camera3D.new(); var env: Environment; var ton := Ton.new(); var hud := Hud.new(); var adm: Adm; var spiel: Spiel; var cl := CanvasLayer.new(); var lobby: Lobby; var puppe: Soldat; var bereit := false; var modus := "br"; var lauf := 0.0; var letzte := ""; var intro: Intro; var gross_f := 0.0
 func _ready() -> void:
-	Menue.einrichten(); if G.neu_preset and not G.args.has("qual"): G.preset(0 if G.mobil else 2); G.E.fps = 120.0; G.sichern()
+	Menue.einrichten(); if G.neu_preset and not G.args.has("qual"): G.preset(2); G.sichern()
 	var li := Licht.aufbauen(self); env = li[0]; sonne = li[1]; kam.far = 1100; kam.near = .06; add_child(kam); kam.make_current(); add_child(ton); add_child(cl); hud.raus.connect(_raus)
 	var la := Ladebild.new(); cl.add_child(la)
 	get_viewport().disable_3d = true; var t0 := Time.get_ticks_msec(); welt = Welt.new(); add_child(welt); await welt.bauen(func(f: float, s: String) -> void: la.stand(f * .94, s); await get_tree().process_frame)
 	print("Welt fertig nach ", Time.get_ticks_msec() - t0, " ms")
-	for fi in 20: # alle vorhandenen Skins vorab laden, sonst ruckelt es, wenn der erste Bot damit auftaucht
-		var fk := "s%02d" % (fi + 1); if not Nachlader.da(fk): continue
-		Skins.vorladen(fk)
-		if fi % 3 == 2: la.stand(.93 + .003 * fi, "Figuren"); await get_tree().process_frame
+	for fk: String in Skins.ECHT: # die Soldaten, die im Spiel vorkommen, vorab laden; alles andere erst, wenn es im Spind gewählt wird
+		Skins.vorladen(fk); la.stand(.97, "Soldaten"); await get_tree().process_frame
 	cl.add_child(hud); adm = Adm.new(self); cl.add_child(adm); hud.adm = adm; Profil.laden(); var k := Profil.kit(); puppe = Soldat.new(Color.WHITE, k[0], k[2], k[1]); add_child(puppe); puppe.position = Vector3(19.5, welt.hoch(19.5, 4) + .0, 3.4); puppe.rotation.y = PI + .5; puppe.nimm("gewehr"); schaerfe(); lobby = Lobby.new(self); cl.add_child(lobby); Netz.status.connect(func(s: String) -> void: meldung(s); print("Netz: ", s)); Netz.liste.connect(_liste); Netz.getrennt.connect(_getrennt); la.stand(1.0, "Fertig"); await get_tree().process_frame; await get_tree().process_frame; get_viewport().disable_3d = false; la.stand(1.0, "Aufwärmen"); await _vorwaermen(); bereit = true; la.weg()
 	_android_hz(); cl.add_child(Messung.new()); leistung = Leistung.new(self); add_child(leistung); add_child(nach); nach.da_ist.connect(_nachgeladen); nach.ruhig = func() -> bool: return spiel == null
 	nach.start(Profil.kit()) # eigene Zeile, sonst gehört der Aufruf zur Funktion davor
@@ -28,9 +26,8 @@ func _vorbereiten(dt: float) -> void: # höchstens ein Skin alle 0,2 s und nur i
 func _vorwaermen() -> void: # alles einmal hinter dem Ladebild zeichnen: Shader und Texturen sind dann fertig, im Spiel ruckelt nichts
 	var o := Node3D.new(); add_child(o); kam.position = Vector3(19, welt.hoch(19, 8) + 1.6, 9); kam.look_at(Vector3(19, welt.hoch(19, 8) + 1.2, 0)); o.position = kam.position + Vector3(0, -1.2, -5); var t := Truhe.new(); o.add_child(t); var bt := Bauten.new(); bt.welt = welt; bt.fest = welt.fest; var x := -3.0
 	for art: String in Bauten.ARTEN: for typ: String in ["w", "b", "r", "d"]: for st in 3: var mi := MeshInstance3D.new(); var nz: Array = bt.netz(typ, art, 0, false, st); mi.mesh = nz[0]; o.add_child(mi); mi.scale = Vector3.ONE * .12; mi.position = Vector3(x, 1.5, 0); x += .18
-	for i in 20:
-		if not Nachlader.da("s%02d" % (i + 1)): continue
-		var s := Soldat.new(Color.WHITE, "s%02d" % (i + 1)); o.add_child(s); s.position = Vector3(-3 + i * .32, 0, -1.5); s.nimm(["gewehr", "flinte", "smg", "praezision", "pistole"][i % 5]); s.schritt(.05)
+	for i in 5:
+		var s := Soldat.new(Color.WHITE, Skins.ECHT[i]); o.add_child(s); s.position = Vector3(-3 + i * .32, 0, -1.5); s.nimm(["gewehr", "flinte", "smg", "praezision", "pistole"][i % 5]); s.schritt(.05)
 	for i in 5: var ri := MeshInstance3D.new(); ri.mesh = Spiel._ring(i); ri.position = Vector3(-2 + i, .1, .5); o.add_child(ri)
 	for a: String in ["Barrel_01", "cement_bag", "ammo_box", "palette", "metal_jerrycan_green"]: var mi := MeshInstance3D.new(); mi.mesh = Welt.requisit(a); o.add_child(mi)
 	for n in 2: await get_tree().process_frame

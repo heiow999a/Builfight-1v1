@@ -1,7 +1,7 @@
 class_name Lobby
 extends Control
 # Hauptmenü: oben Profil, Reiter und Royals; unten links Modus und Spielen; Spind und Shop mit Vorschau an der Figur; Fenster für Modus, Profil, Freunde, Optionen
-const TINTE := Color(.055, .075, .095, .90); const FELD := Color(.10, .13, .16, .92); const GOLD := Color(.97, .73, .20); const BLAU := Color(.17, .44, .70); const HELL := Color(.95, .96, .97); const MATT := Color(.66, .71, .76)
+const TINTE := Color(.055, .075, .095, .90); const FELD := Color(.10, .13, .16, .92); const GOLD := Color(.90, .68, .30); const BLAU := Color(.24, .28, .27); const HELL := Color(.95, .96, .97); const MATT := Color(.66, .71, .76)
 const MODI := [["br", "Battle Royale", "100 Teilnehmer, einer gewinnt. Freunde spielen in deinem Team."], ["duell", "Duell", "1 gegen 1. Wer zuerst drei Runden holt, siegt."], ["bau", "Bauen und üben", "Ohne Gegner, Material unbegrenzt."]]
 const ARTEN := [["skin", "Skins"], ["gleiter", "Gleiter"], ["hacke", "Hacken"], ["tanz", "Tänze"]]
 var m: Node; var tf: Font = load("res://bilder/titel.ttf"); var reiter := "spiel"; var art := "skin"; var wahl := ""; var seite := Control.new(); var fenster: Control; var fensterart := ""; var start_b: Button; var kacheln := {}; var kn_tat: Button; var l_name: Label; var l_stufe: Label; var l_royal: Label; var l_info: Label; var rk := {}; var kopf: Button; var fr_b: Button; var gezeigt := 0.0; var pv: Array[bool] = []; var raum: Label
