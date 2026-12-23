@@ -23,6 +23,7 @@ func _lauf(was: String) -> void:
 	elif was == "skins": await skins()
 	elif was == "karten": await karten()
 	elif was == "haeuser": await haeuser()
+	elif was == "skala": await PruefSkala.lauf(self)
 	elif was == "last": await PruefLast.new(self).lauf()
 	elif was == "fahrt": await PruefFahrt.new(self).lauf()
 	elif was == "karte6": await PruefFahrt.new(self).bilder()

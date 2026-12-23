@@ -22,9 +22,9 @@ func _process(dt: float) -> void:
 	if gedeckelt: decke_t += dauer; if decke_t > 90 and gut > 2: gedeckelt = false; decke_t = 0; ruhe = 2; Engine.max_fps = 0 # nach eineinhalb Minuten noch einmal versuchen
 func _runter(last: float) -> void:
 	var vp := m.get_viewport(); var o: float = m.grenze(); var u := minf(.64, o); var x := vp.scaling_3d_scale; ruhe = .5; n = 0
-	if x > u + .01: vp.scaling_3d_scale = maxf(u, x / sqrt(clampf(last, 1.06, 1.5))); return # Bildpunkte wachsen quadratisch
-	if G.sparen < 3: G.sparen += 1; m.schaerfe(); vp.scaling_3d_scale = u; return
-	if ziel() > 75: gedeckelt = true; decke_t = 0; Engine.max_fps = 60; G.sparen = 1; m.schaerfe(); Engine.max_fps = 60; vp.scaling_3d_scale = lerpf(u, o, .5); ruhe = 1.5
+	if x > u + .01: m.aufl(maxf(u, x / sqrt(clampf(last, 1.06, 1.5)))); return # Bildpunkte wachsen quadratisch
+	if G.sparen < 3: G.sparen += 1; m.schaerfe(); m.aufl(u); return
+	if ziel() > 75: gedeckelt = true; decke_t = 0; Engine.max_fps = 60; G.sparen = 1; m.schaerfe(); Engine.max_fps = 60; m.aufl(lerpf(u, o, .5)); ruhe = 1.5
 func _hoch() -> void:
-	var vp := m.get_viewport(); var o: float = m.grenze(); if vp.scaling_3d_scale < o - .005: vp.scaling_3d_scale = minf(o, vp.scaling_3d_scale + .04); ruhe = .4; return
-	if G.sparen > 0 and gedeckelt: G.sparen -= 1; var x := vp.scaling_3d_scale; m.schaerfe(); vp.scaling_3d_scale = x; Engine.max_fps = 60; ruhe = 2.0
+	var vp := m.get_viewport(); var o: float = m.grenze(); if vp.scaling_3d_scale < o - .005: m.aufl(minf(o, vp.scaling_3d_scale + .04)); ruhe = .4; return
+	if G.sparen > 0 and gedeckelt: G.sparen -= 1; var x := vp.scaling_3d_scale; m.schaerfe(); m.aufl(x); Engine.max_fps = 60; ruhe = 2.0

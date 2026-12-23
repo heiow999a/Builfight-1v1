@@ -58,10 +58,17 @@ func _android_hz() -> void: # dem System sagen, dass die Spielfläche 120 Bilder
 			elif v.has_java_method("getChildCount"): for i in int(v.getChildCount()): offen.append(v.getChildAt(i))
 	akt.runOnUiThread(rt.createRunnableFromGodotCallable(f))
 func grenze() -> float: return ([.62, .8, 1.0][G.qual] if G.mobil else 1.0) * G.E.aufl
+func aufl(x: float) -> void: # einzige Stelle, die 3D-Auflösung und Kantenglättung setzt
+	# Android: MSAA zusammen mit Skalierung oder Glow legt in Godot 4.6 (GLES3, rt_msaa) je Bild einen Framebuffer an und gibt ihn nie frei.
+	# Irgendwann schlägt das Anlegen fehl und das 3D-Bild steht verkleinert in der Ecke. Deshalb dort nur eins von beiden.
+	var vp := get_viewport(); var puffer := x < .999 or env.glow_enabled; var kante := Viewport.MSAA_4X if G.qual == 2 and not G.mobil else (Viewport.MSAA_2X if G.sparen < 3 else Viewport.MSAA_DISABLED)
+	if puffer and (OS.has_feature("android") or G.args.has("wie_android")): kante = Viewport.MSAA_DISABLED
+	if vp.msaa_3d != kante: vp.msaa_3d = kante
+	vp.scaling_3d_scale = x
 func schaerfe() -> void: # Einstellungen anwenden
 	if G.mobil: RenderingServer.viewport_set_anisotropic_filtering_level(get_viewport().get_viewport_rid(), [RenderingServer.VIEWPORT_ANISOTROPY_2X, RenderingServer.VIEWPORT_ANISOTROPY_4X, RenderingServer.VIEWPORT_ANISOTROPY_8X][G.qual])
-	get_viewport().scaling_3d_scale = clampf(grenze(), .35, 1.0); Engine.max_fps = int(G.E.fps) if G.E.fps < 119 else 0; get_viewport().msaa_3d = Viewport.MSAA_4X if G.qual == 2 and not G.mobil else (Viewport.MSAA_2X if G.sparen < 3 else Viewport.MSAA_DISABLED); get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.0][G.qual] + G.sparen; sonne.shadow_enabled = G.E.schatten; var schnell: bool = G.mobil and ziel_fps() > 75; if G.sparen > 2: sonne.shadow_enabled = false
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048 if G.mobil else 4096][G.qual], true); env.glow_enabled = G.qual == 2; sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if schnell or G.qual == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sonne.directional_shadow_max_distance = ([28.0, 55.0, 110.0][G.qual] if not schnell else minf(30.0, [28.0, 34.0, 60.0][G.qual])) * [1.0, .8, .65, .65][G.sparen]; AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.0001, G.E.laut)))
+	aufl(clampf(grenze(), .35, 1.0)); Engine.max_fps = int(G.E.fps) if G.E.fps < 119 else 0; get_viewport().mesh_lod_threshold = [3.0, 2.0, 1.0][G.qual] + G.sparen; sonne.shadow_enabled = G.E.schatten; var schnell: bool = G.mobil and ziel_fps() > 75; if G.sparen > 2: sonne.shadow_enabled = false
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048 if G.mobil else 4096][G.qual], true); env.glow_enabled = G.qual == 2; aufl(get_viewport().scaling_3d_scale); sonne.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if schnell or G.qual == 0 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sonne.directional_shadow_max_distance = ([28.0, 55.0, 110.0][G.qual] if not schnell else minf(30.0, [28.0, 34.0, 60.0][G.qual])) * [1.0, .8, .65, .65][G.sparen]; AudioServer.set_bus_volume_db(0, linear_to_db(maxf(.0001, G.E.laut)))
 func meldung(s: String) -> void: letzte = s; if lobby and lobby.fensterart == "freunde": lobby._freunde()
 func _getrennt(s: String) -> void:
 	if s != "": meldung(s)
