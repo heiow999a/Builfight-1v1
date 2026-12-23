@@ -28,7 +28,9 @@ func lauf() -> void:
 		miss("alle Figuren zeigen", func() -> void: for id: int in s.akt: s.akt[id].zeigen(dt, 1.0))
 		miss("Schritte aller", func() -> void: for id: int in s.akt: s._schritte(s.akt[id]))
 		miss("Vorbereiten Bauform", func() -> void: s.bau.vorbereiten(1))
-	aus("Anteile"); var nr := 0
+	aus("Anteile"); var wach := 0
+	for n: int in s.fahrz: var f: Fahrzeug = s.fahrz[n]; if f.velocity != Vector3.ZERO or f.ruhe <= 1.0: wach += 1; if wach < 6: print("  TAKT wach: ", f.art, " ", n, " v=", f.velocity.length(), " Räder ", f.am_grund, " ruhe ", f.ruhe, " Ort ", f.global_position.round())
+	print("  TAKT Fahrzeuge wach ", wach, " von ", s.fahrz.size())
 	for i in 24: await m.get_tree().physics_frame; miss("Bot taucht auf", func() -> void: var b := s._bot_neu(-5000 - i, "T", 900 + i); b.global_position = a.global_position + Vector3(6 + i, .2, 4); b.merk()); miss("Bot erstes Bild", func() -> void: s.akt[-5000 - i].zeigen(dt, 1.0))
 	for i in 24: await m.get_tree().physics_frame; miss("Bot verschwindet", func() -> void: s.akt[-5000 - i].queue_free(); s.akt.erase(-5000 - i))
 	for k: int in s.kisten.keys().filter(func(x: int) -> bool: return not s.kisten[x].auf).slice(0, 40): await m.get_tree().physics_frame; miss("Truhe öffnen", func() -> void: s.tat_alle(["kiste", k, k]))

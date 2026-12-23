@@ -80,14 +80,14 @@ func _quad(dt: float) -> void:
 	if am_grund > 0:
 		e /= am_grund; var steigv := Vector3(v.x, 0, v.z).dot(Vector3(-n.x, 0, -n.z)) / maxf(.3, n.y); velocity.y += (e * 150.0 - (v.y - steigv) * 15.0) * dt * tr; velocity.y -= 24.0 * (1 - tr) * dt
 		var a := 0.0
-		if bremse: a = -signf(fs) * minf(absf(fs) / dt, 9.0); halt *= .28
+		if bremse: a = -signf(fs) * minf(absf(fs) / dt, 9.0 - 4.0 * absf(lenk)); halt *= .28
 		elif gas > .05 and fs > -.5: a = gas * 12.0 * maxf(0.0, 1.0 - fs / vmax)
 		elif gas < -.05 and fs < .5: a = gas * 7.0 * maxf(0.0, 1.0 + fs / 6.5)
 		elif absf(gas) > .05: a = gas * 13.5
 		else: a = -signf(fs) * minf(absf(fs) / dt, 2.2)
 		if fs > vmax: a -= (fs - vmax) * 2.5
 		a -= fs * absf(fs) * .006; var hang := Vector3(n.x, 0, n.z) * 9.0 if besetzt() or n.y < .9 else Vector3.ZERO; velocity += (fw * a + hang * .5) * dt * tr; velocity -= re * ls * minf(1, halt * dt) * tr
-		var d := lerpf(.52, .11, clampf(absf(fs) / 20.0, 0, 1)) * lenk; var gw := fs * tan(d) / 1.32; var grenze := (11.0 + 5.0 * c.r) / maxf(absf(fs), 2.0) * (1.5 if bremse else 1.0); gier_v = lerpf(gier_v, clampf(gw, -grenze, grenze), minf(1, dt * 9))
+		var d := lerpf(.52, .11, clampf(absf(fs) / 20.0, 0, 1)) * lenk; var gw := fs * tan(d) / 1.32; var grenze := (11.0 + 5.0 * c.r) / maxf(absf(fs), 2.0) * (1.5 if bremse else 1.0) * (1.0 - .9 * smoothstep(.62, 1.05, absf(atan2(ls, maxf(absf(fs), .5))) * float(signf(ls * lenk) < 0))); gier_v = lerpf(gier_v, clampf(gw, -grenze, grenze), minf(1, dt * 9))
 	else: velocity.y -= 24.0 * dt; gier_v = lerpf(gier_v, lenk * .5, minf(1, dt * 1.5)); n = hoch
 	gier -= gier_v * dt; var zn := (n - fw * clampf(a_v.dot(fw), -14, 14) * .007 + re * clampf(fs * gier_v, -16, 16) * -.009).normalized() if am_grund > 0 else hoch # nickt beim Bremsen, neigt sich in der Kurve nach außen
 	if am_grund > 1 and absf(ls) > 4.0 and Engine.get_physics_frames() % 5 == 0: sp.staub(global_position - fw * .7 + re * randf_range(-.5, .5) + Vector3(0, .1, 0), clampf(absf(ls) * .13, .5, 1.3)) # Reifen rutschen: Staub am Heck
@@ -98,6 +98,7 @@ func _quad(dt: float) -> void:
 func _lage() -> void: # Blickrichtung und Neigung zu einer Lage verbinden
 	var f := Basis(Vector3.UP, gier) * Vector3.FORWARD; var x := f.cross(hoch).normalized(); global_basis = Basis(x, hoch, x.cross(hoch)).orthonormalized()
 func _rand() -> void: var R := Welt.RAND + 6; var p := global_position; if absf(p.x) > R or absf(p.z) > R: global_position = Vector3(clampf(p.x, -R, R), p.y, clampf(p.z, -R, R)); velocity.x *= .5; velocity.z *= .5
+func is_on_floor_nah() -> bool: var h := _strahl(global_position + Vector3(0, .5, 0), .62); return h.size() > 0
 func _kopter(dt: float) -> void:
 	dreh = move_toward(dreh, 1.0 if fahrer() != 0 else 0.0, dt / (1.7 if fahrer() != 0 else 4.0)); var h := _strahl(global_position + Vector3(0, .5, 0), 1.2); am_grund = 1 if h and (h.position as Vector3).y > global_position.y - .22 else 0; var b := Basis(Vector3.UP, gier); var v := velocity
 	if dreh > .9 and fahrer() != 0:
@@ -108,6 +109,7 @@ func _kopter(dt: float) -> void:
 		else: gier_v = 0
 	else:
 		velocity.y = maxf(v.y - 9.8 * (1.15 - dreh * .6) * dt, -9.0 if dreh > .2 else -26.0); if am_grund: velocity.x *= 1 - minf(1, dt * 5); velocity.z *= 1 - minf(1, dt * 5); velocity.y = maxf(velocity.y, -1.0)
+		if am_grund and dreh <= 0 and fahrer() == 0 and Vector2(velocity.x, velocity.z).length() < .15 and is_on_floor_nah(): velocity = Vector3.ZERO; g1 = global_transform; return # steht auf den Kufen und darf schlafen
 	var ab := b.inverse() * a_v; var vb := b.inverse() * velocity; var nick := clampf(vb.z * .011 + ab.z * .022, -.42, .42); var ro := clampf(-vb.x * .014 - ab.x * .022 + gier_v * Vector2(vb.x, vb.z).length() * .012, -.45, .45); if am_grund: nick = 0; ro = 0
 	var zb := b * Basis(Vector3.RIGHT, nick) * Basis(Vector3.BACK, ro); hoch = hoch.lerp(zb.y, minf(1, dt * 3.4)).normalized(); var vo := b * Vector3.FORWARD; var x := vo.cross(hoch).normalized(); global_basis = Basis(global_basis.get_rotation_quaternion().slerp(Basis(x, hoch, x.cross(hoch)).orthonormalized().get_rotation_quaternion(), minf(1, dt * 9)).normalized()); move_and_slide(); _rand()
 	if dreh > .8 and hoehe() < 7 and Engine.get_physics_frames() % 9 == 0: var w := randf() * TAU; var l := randf_range(2.5, 6.0); var p := global_position + Vector3(cos(w) * l, 0, sin(w) * l); p.y = sp.welt.hoch(p.x, p.z) + .1; sp.staub(p, 1.1)
