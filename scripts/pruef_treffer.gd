@@ -1,4 +1,4 @@
-class_name PruefZiel
+class_name PruefTreffer
 extends RefCounted
 # Trifft die Spitzhacke (und jeder Schuss) genau das, was unter dem Fadenkreuz liegt? Viele Winkel, Abstände, Blickhöhen und h_offset-Werte.
 # Die Wahrheit kommt aus einem anderen Weg als im Spiel: gedreht wird, bis der Zielpunkt laut unproject_position in der Bildmitte liegt.
@@ -47,12 +47,12 @@ func lauf() -> void:
 			var sc: Dictionary = s.zielstrahl(240.0).s; if gleich(sc, z) and (s._freie_bahn(a.kopf(), sc.position, s._freunde()).is_empty() or gleich(s._freie_bahn(a.kopf(), sc.position, s._freunde()), z)): su[z.n][3] += 1
 	s.kam.h_offset = 0; a.ducken = false; var sg := [0, 0, 0, 0]
 	for n: String in su: for i in 4: sg[i] += su[n][i]
-	for n: String in su: print("ZIEL %-13s Fälle %4d, Hacke trifft %4d (vorher %4d), Schuss trifft %4d" % [n, su[n][0], su[n][1], su[n][2], su[n][3]])
-	print("ZIEL gesamt Fälle ", sg[0], ", Hacke ", sg[1], ", alte Rechnung ", sg[2], ", Schuss ", sg[3])
+	for n: String in su: print("TREFFER %-13s Fälle %4d, Hacke trifft %4d (vorher %4d), Schuss trifft %4d" % [n, su[n][0], su[n][1], su[n][2], su[n][3]])
+	print("TREFFER gesamt Fälle ", sg[0], ", Hacke ", sg[1], ", alte Rechnung ", sg[2], ", Schuss ", sg[3])
 	# Außer Reichweite, durch Teamkameraden hindurch, nicht durch Wände
-	var b0: Dictionary = li[0]; stell(b0.p + Vector3(4.6, 0, 0)); ziele(b0.p + Vector3(0, 1.2, 0)); var weit := s.hackziel(); print("ZIEL zu weit weg: ", "ok" if weit.is_empty() or Fest.was(weit) != b0.k else "FEHLER")
-	stell(e.global_position + Vector3(0, 0, 2.0)); var f := s._bot_neu(-501, "Freund", a.team); f.global_position = e.global_position + Vector3(.1, 0, .9); await p.phys(2); ziele(e.global_position + Vector3(0, 1.2, 0)); print("ZIEL durch Teamkameraden: ", "ok" if gleich(s.hackziel(), {o = e}) else "FEHLER")
-	s.bau.setzen("w", [-28, 8, 0, 0], "holz"); e.global_position = Vector3(-27.5 * G.T, w.hoch(-27.5 * G.T, 40.6), 8 * G.T - .8); f.global_position.x += 40; await p.phys(2); stell(Vector3(-27.5 * G.T, 0, 8 * G.T + .9)); ziele(e.global_position + Vector3(0, 1.2, 0)); var hw := s.hackziel(); print("ZIEL nicht durch Wände: ", "ok" if hw.size() and not hw.collider is Akteur else "FEHLER")
+	var b0: Dictionary = li[0]; stell(b0.p + Vector3(4.6, 0, 0)); ziele(b0.p + Vector3(0, 1.2, 0)); var weit := s.hackziel(); print("TREFFER zu weit weg: ", "ok" if weit.is_empty() or Fest.was(weit) != b0.k else "FEHLER")
+	stell(e.global_position + Vector3(0, 0, 2.0)); var f := s._bot_neu(-501, "Freund", a.team); f.global_position = e.global_position + Vector3(.1, 0, .9); await p.phys(2); ziele(e.global_position + Vector3(0, 1.2, 0)); print("TREFFER durch Teamkameraden: ", "ok" if gleich(s.hackziel(), {o = e}) else "FEHLER")
+	s.bau.setzen("w", [-28, 8, 0, 0], "holz"); e.global_position = Vector3(-27.5 * G.T, w.hoch(-27.5 * G.T, 40.6), 8 * G.T - .8); f.global_position.x += 40; await p.phys(2); stell(Vector3(-27.5 * G.T, 0, 8 * G.T + .9)); ziele(e.global_position + Vector3(0, 1.2, 0)); var hw := s.hackziel(); print("TREFFER nicht durch Wände: ", "ok" if hw.size() and not hw.collider is Akteur else "FEHLER")
 	# Echte Schläge und Schüsse mit laufender Physik: kommt der Schaden am anvisierten Stück an?
 	e.queue_free(); s.akt.erase(-500); f.queue_free(); s.akt.erase(-501); s.set_physics_process(true); s.set_process(true); G.args["auto"] = "1"; var gut := 0; var ges := 0; var echt := li.filter(func(z: Dictionary) -> bool: return z.n in ["Baum", "Wand", "Requisite"])
 	for z: Dictionary in echt:
@@ -68,5 +68,5 @@ func lauf() -> void:
 				var l := s.bau.leben(z.k); if l.is_empty() or l[0] < h0: gut += 1
 				else: print("  OHNE SCHADEN ", z.n, " ", "Schuss" if art else "Hieb")
 				if l.is_empty(): break
-	print("ZIEL echte Hiebe und Schüsse: ", gut, " von ", ges, " mit Schaden am anvisierten Stück")
+	print("TREFFER echte Hiebe und Schüsse: ", gut, " von ", ges, " mit Schaden am anvisierten Stück")
 func _kaps(q: Vector3) -> PhysicsShapeQueryParameters3D: var k := CapsuleShape3D.new(); k.radius = .3; k.height = 1.5; var x := PhysicsShapeQueryParameters3D.new(); x.shape = k; x.transform = Transform3D(Basis.IDENTITY, q + Vector3(0, 1.05, 0)); x.collision_mask = 1; return x
