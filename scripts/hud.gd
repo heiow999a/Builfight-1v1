@@ -12,18 +12,18 @@ func _ready() -> void:
 func start(s: Spiel) -> void:
 	sp = s; gk.visible = false; ende_ = {}; tanzwahl = false; sack = false; laute = {}; zuschau_ = false; tips = []; visible = true; pausiert = false; gedr = {}; stick_an = false; edit_an = false; schau = {}; pb = []; rand_t = 0
 	if ks == null:
-		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nuniform vec2 mitte; uniform float dreh; uniform float weite; uniform vec3 zone; uniform vec3 ziel;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float s=sin(dreh),c=cos(dreh); vec2 w=mitte+vec2(c*p.x+s*p.y,-s*p.x+c*p.y)*weite; vec3 k=texture(TEXTURE,w/1000.+.5).rgb; if(max(abs(w.x),abs(w.y))>498.) k=vec3(.07,.08,.07); float a=length(p); float kegel=smoothstep(.55,.0,abs(p.x)/max(.02,-p.y))*step(p.y,0.)*smoothstep(.9,.0,r)*.22; k+=kegel; float dz=distance(w,zone.xy)-zone.z; k=mix(k,vec3(.30,.42,.58),step(0.,dz)*.45); float l=weite*.022; k=mix(k,vec3(.55,.75,.95),1.-smoothstep(l*.6,l,abs(dz))); float dw=abs(distance(w,ziel.xy)-ziel.z); k=mix(k,vec3(1.),1.-smoothstep(l*.4,l*.8,dw)); float rand=smoothstep(.965,.98,r); k=mix(k,vec3(.80,.82,.80),rand*.8); COLOR=vec4(k,(1.-smoothstep(.985,1.,r))*mix(.82,.9,rand)); }"
+		var sh := Shader.new(); sh.code = "shader_type canvas_item;\nuniform vec2 mitte; uniform float dreh; uniform float weite; uniform vec3 zone; uniform vec3 ziel;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float s=sin(dreh),c=cos(dreh); vec2 w=mitte+vec2(c*p.x+s*p.y,-s*p.x+c*p.y)*weite; vec3 k=texture(TEXTURE,w/1300.+.5).rgb; if(max(abs(w.x),abs(w.y))>648.) k=vec3(.07,.08,.07); float a=length(p); float kegel=smoothstep(.55,.0,abs(p.x)/max(.02,-p.y))*step(p.y,0.)*smoothstep(.9,.0,r)*.22; k+=kegel; float dz=distance(w,zone.xy)-zone.z; k=mix(k,vec3(.30,.42,.58),step(0.,dz)*.45); float l=weite*.022; k=mix(k,vec3(.55,.75,.95),1.-smoothstep(l*.6,l,abs(dz))); float dw=abs(distance(w,ziel.xy)-ziel.z); k=mix(k,vec3(1.),1.-smoothstep(l*.4,l*.8,dw)); float rand=smoothstep(.965,.98,r); k=mix(k,vec3(.80,.82,.80),rand*.8); COLOR=vec4(k,(1.-smoothstep(.985,1.,r))*mix(.82,.9,rand)); }"
 		ks = ShaderMaterial.new(); ks.shader = sh; karte.material = ks; karte.texture = kartenbild(sp.welt)
 static func kartenbild(w: Welt) -> ImageTexture: # Straßen, Häuser, Wald und Höhen als Karte
-	var im := Image.create(512, 512, false, Image.FORMAT_RGB8); var k := 1000.0 / 512.0 # ein Bildpunkt sind knapp zwei Meter
-	for y in 512:
-		for x in 512:
-			var wx := (x + .5) * k - 500; var wz := (y + .5) * k - 500; var c := w.karte.get_pixel(int(wx) + Welt.HK, int(wz) + Welt.HK); var h := w.hoch(wx, wz); var h2 := w.hoch(wx + 4, wz + 4); var g := clampf(.5 + (h - h2) * .16, .25, .85); var b := Color(.23, .27, .18) * (.55 + g * .8); b = b.lerp(Color(.50, .46, .36), clampf(c.g, 0, 1) * .75); b = b.lerp(Color(.66, .66, .62), clampf(c.r * 1.3 - .2, 0, 1)); if absf(fposmod(h, 6.0) - 3.0) < .3: b = b.darkened(.18)
+	var im := Image.create(768, 768, false, Image.FORMAT_RGB8); var k := Welt.KM * 2 / 768.0 # ein Bildpunkt sind knapp zwei Meter
+	for y in 768:
+		for x in 768:
+			var wx := (x + .5) * k - Welt.KM; var wz := (y + .5) * k - Welt.KM; var c := w.karte.get_pixel(int(wx) + Welt.HK, int(wz) + Welt.HK); var h := w.hoch(wx, wz); var h2 := w.hoch(wx + 4, wz + 4); var g := clampf(.5 + (h - h2) * .16, .25, .85); var b := Color(.23, .27, .18) * (.55 + g * .8); b = b.lerp(Color(.50, .46, .36), clampf(c.g, 0, 1) * .75); b = b.lerp(Color(.66, .66, .62), clampf(c.r * 1.3 - .2, 0, 1)); if absf(fposmod(h, 6.0) - 3.0) < .3: b = b.darkened(.18)
 			if h < Welt.WASSER + .25 and Welt.fluss(wx, wz) < 9.5: b = Color(.20, .38, .48)
 			im.set_pixel(x, y, b)
-	for ck: Vector2i in w.baum_ort: for p: Vector3 in w.baum_ort[ck]: im.fill_rect(Rect2i(int((p.x + 500) / k), int((p.z + 500) / k), 1, 2), Color(.13, .18, .10))
-	for p: Vector2 in w.bruecken: im.fill_rect(Rect2i(int((p.x + 500) / k) - 2, int((p.y + 500) / k) - 2, 5, 5), Color(.72, .70, .64))
-	for h in w.haeuser: var r := Rect2i(int((h.ort.x + 500) / k), int((h.ort.z + 500) / k), maxi(3, int(h.nx * G.T / k)), maxi(3, int(h.nz * G.T / k))); im.fill_rect(r.grow(1), Color(.12, .12, .11)); im.fill_rect(r, Color(.80, .76, .68) if h.typ != "halle" else Color(.70, .62, .56))
+	for ck: Vector2i in w.baum_ort: for p: Vector3 in w.baum_ort[ck]: im.fill_rect(Rect2i(int((p.x + Welt.KM) / k), int((p.z + Welt.KM) / k), 1, 2), Color(.13, .18, .10))
+	for p: Vector2 in w.bruecken: im.fill_rect(Rect2i(int((p.x + Welt.KM) / k) - 2, int((p.y + Welt.KM) / k) - 2, 5, 5), Color(.72, .70, .64))
+	for h in w.haeuser: var r := Rect2i(int((h.ort.x + Welt.KM) / k), int((h.ort.z + Welt.KM) / k), maxi(3, int(h.nx * G.T / k)), maxi(3, int(h.nz * G.T / k))); im.fill_rect(r.grow(1), Color(.12, .12, .11)); im.fill_rect(r, Color(.80, .76, .68) if h.typ != "halle" else Color(.70, .62, .56))
 	im.generate_mipmaps(); return ImageTexture.create_from_image(im)
 func hinweis(t: String, d := 2.0) -> void: hin = t; hin_t = d
 func meldung(t: String) -> void:

@@ -1,7 +1,7 @@
 class_name Kartensicht
 extends RefCounted
 # Ausschnitt der großen Karte: Zoom, Verschieben, Grenzen und die Unterscheidung Tippen gegen Ziehen. Ohne Bild, damit prüfbar (--test=karte).
-const W := 485.0 # halbe Kartenbreite in Metern
+const W := 632.0 # halbe Kartenbreite in Metern
 const NAH := 7.0 # größte Vergrößerung
 const TIPP_WEG := 14.0; const TIPP_ZEIT := 600 # weiter gezogen oder länger gehalten ist kein Tippen
 var feld := Rect2(0, 0, 100, 100); var mitte := Vector2.ZERO; var zoom := 1.0; var S := 1.0

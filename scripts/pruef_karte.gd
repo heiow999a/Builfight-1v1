@@ -11,17 +11,17 @@ func lauf() -> void:
 	rechnen(); print("KARTE Rechnung ok=", gut, " Fehler=", nein); await bedienen(); print("KARTE gesamt ok=", gut, " Fehler=", nein)
 func rechnen() -> void: # ohne Oberfläche
 	var k := Kartensicht.new(); k.feld = Rect2(300, 60, 600, 600); k.zurueck(Vector2(400, 0), 1.0); ok("Zoom 1 zeigt alles, Mitte 0", k.mitte == Vector2.ZERO); k.schiebe(Vector2(500, 500)); ok("Zoom 1 lässt sich nicht schieben", k.mitte == Vector2.ZERO)
-	for w: Vector2 in [Vector2(-485, -485), Vector2(485, 485), Vector2(118, -394)]: ok("hin und zurück %s" % w, nah(k.zu_welt(k.zu_bild(w)), w))
-	ok("Ecke liegt in der Ecke", nah(k.zu_bild(Vector2(-485, -485)), k.feld.position)); var q := Vector2(450, 200); var vor := k.zu_welt(q); k.setze_zoom(3.0, q); ok("Ort unter dem Finger bleibt", nah(k.zu_welt(q), vor)); k.setze_zoom(99, q); ok("Zoom oben begrenzt", k.zoom == Kartensicht.NAH); k.setze_zoom(.01, q); ok("Zoom unten begrenzt", k.zoom == 1.0 and nah(k.mitte, Vector2.ZERO))
+	for w: Vector2 in [Vector2(-632, -632), Vector2(632, 632), Vector2(118, -394)]: ok("hin und zurück %s" % w, nah(k.zu_welt(k.zu_bild(w)), w))
+	ok("Ecke liegt in der Ecke", nah(k.zu_bild(Vector2(-632, -632)), k.feld.position)); var q := Vector2(450, 200); var vor := k.zu_welt(q); k.setze_zoom(3.0, q); ok("Ort unter dem Finger bleibt", nah(k.zu_welt(q), vor)); k.setze_zoom(99, q); ok("Zoom oben begrenzt", k.zoom == Kartensicht.NAH); k.setze_zoom(.01, q); ok("Zoom unten begrenzt", k.zoom == 1.0 and nah(k.mitte, Vector2.ZERO))
 	var rng := RandomNumberGenerator.new(); rng.seed = 5; var raus := 0
 	for i in 4000: # wild zoomen und schieben: der Ausschnitt verlässt die Karte nie
 		if rng.randf() < .5: k.setze_zoom(k.zoom * rng.randf_range(.5, 2.0), k.feld.position + Vector2(rng.randf(), rng.randf()) * k.feld.size)
 		else: k.schiebe(Vector2(rng.randfn(0, 400), rng.randfn(0, 400)))
-		var a := k.zu_welt(k.feld.position); var b := k.zu_welt(k.feld.end); if a.x < -485.01 or a.y < -485.01 or b.x > 485.01 or b.y > 485.01: raus += 1
+		var a := k.zu_welt(k.feld.position); var b := k.zu_welt(k.feld.end); if a.x < -632.01 or a.y < -632.01 or b.x > 632.01 or b.y > 632.01: raus += 1
 	ok("Grenzen nach 4000 Zügen", raus == 0); k.zurueck(Vector2.ZERO, 2.0)
 	k.ab(0, Vector2(500, 300), 0); k.zug(0, Vector2(506, 304)); ok("Zittern bleibt Tippen", k.los(0, 120) and k.mitte == Vector2.ZERO); k.ab(0, Vector2(500, 300), 0); k.zug(0, Vector2(560, 300)); var t := k.los(0, 120); ok("Ziehen ist kein Tippen", not t and nah(k.mitte, Vector2(-60, 0) / k.mass())); k.zurueck(Vector2.ZERO, 2.0); k.ab(0, Vector2(500, 300), 0); ok("Langes Halten ist kein Tippen", not k.los(0, 2000))
 	k.ab(-7, Vector2(500, 360), 0); k.ab(4, Vector2(700, 360), 20); var mi := k.zu_welt(Vector2(600, 360)); k.zug(-7, Vector2(450, 360)); k.zug(4, Vector2(750, 360)); ok("Zwei Finger: 1,5-fach", absf(k.zoom - 3.0) < .01 and nah(k.zu_welt(Vector2(600, 360)), mi, .5)); k.zug(-7, Vector2(400, 420)); var a2 := k.los(-7, 60); var a3 := k.los(4, 80); ok("Nach zwei Fingern kein Tippen", not a2 and not a3); k.ab(1, Vector2(600, 360), 0); ok("Danach tippt es wieder", k.los(1, 50))
-	ok("Raster", Kartensicht.rasterfeld(Vector2(-480, -480)) == "A1" and Kartensicht.rasterfeld(Vector2(480, 480)) == "G7" and Kartensicht.rasterfeld(Vector2(0, 0)) == "D4")
+	ok("Raster", Kartensicht.rasterfeld(Vector2(-620, -620)) == "A1" and Kartensicht.rasterfeld(Vector2(620, 620)) == "G7" and Kartensicht.rasterfeld(Vector2(0, 0)) == "D4")
 func ereig(i: int, q: Vector2, an: bool) -> void: var e := InputEventScreenTouch.new(); e.index = i; e.pressed = an; e.position = q; m.get_viewport().push_input(e, true); await p.warte(1)
 func zieh(i: int, q: Vector2, von: Vector2) -> void: var e := InputEventScreenDrag.new(); e.index = i; e.position = q; e.relative = q - von; m.get_viewport().push_input(e, true); await p.warte(1)
 func tipp(q: Vector2) -> void: await ereig(2, q, true); await ereig(2, q, false)

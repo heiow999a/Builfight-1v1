@@ -1,8 +1,8 @@
 shader_type canvas_item;
 // Große Karte: Luftbild aus Höhen (Schattierung, Höhenlinien), Bodenkarte (Höfe, Wege, Ufer) und Wasser
 uniform sampler2D hoehe : repeat_disable, filter_linear; uniform sampler2D karte : repeat_disable, filter_linear; uniform sampler2D rausch : repeat_enable, filter_linear_mipmap;
-uniform float groesse = 1536.; uniform vec2 mitte; uniform float weite = 485.;
-float h(vec2 w) { return texture(hoehe, (w + groesse * .5) / 4. / 385. + .5 / 385.).r; }
+uniform float groesse = 1920.; uniform float punkte = 481.; uniform vec2 mitte; uniform float weite = 632.;
+float h(vec2 w) { return texture(hoehe, (w + groesse * .5) / 4. / punkte + .5 / punkte).r; }
 void fragment() {
 	vec2 w = mitte + (UV - .5) * 2. * weite; float e = 3.; float c = h(w); vec2 g = vec2(h(w + vec2(e, 0.)) - h(w - vec2(e, 0.)), h(w + vec2(0., e)) - h(w - vec2(0., e))) / (2. * e);
 	float s = dot(normalize(vec3(-g.x * 2.2, 1., -g.y * 2.2)), normalize(vec3(-.55, .75, -.55))); vec4 k = texture(karte, w / groesse + .5); vec3 r = texture(rausch, w * .012).rgb; float fein = texture(rausch, w * .09).g;

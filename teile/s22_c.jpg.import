@@ -2,28 +2,30 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwbmjc44r5syv"
-path="res://.godot/imported/himmel.png-c958cc7a74b98f49d6d7f9ceeed581de.ctex"
+uid="uid://c1ky7getad7r1"
+path.bptc="res://.godot/imported/s22_c.jpg-2ef235fbe9211bbd5196a19cf9d00352.bptc.ctex"
+path.astc="res://.godot/imported/s22_c.jpg-2ef235fbe9211bbd5196a19cf9d00352.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
-source_file="res://himmel/himmel.png"
-dest_files=["res://.godot/imported/himmel.png-c958cc7a74b98f49d6d7f9ceeed581de.ctex"]
+source_file="res://teile/s22_c.jpg"
+dest_files=["res://.godot/imported/s22_c.jpg-2ef235fbe9211bbd5196a19cf9d00352.bptc.ctex", "res://.godot/imported/s22_c.jpg-2ef235fbe9211bbd5196a19cf9d00352.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
-compress/lossy_quality=0.88
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

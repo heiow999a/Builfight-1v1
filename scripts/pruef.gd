@@ -365,7 +365,7 @@ func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
 	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(384, 384); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
 	for q: Array in [[Vector3(-32, 28, 0), 1.7, Color(1, .95, .86)], [Vector3(-10, 200, 0), 1.3, Color(.55, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
 	var c := Camera3D.new(); c.fov = 28; sv.add_child(c); c.make_current()
-	for i in 21:
+	for i in 25:
 		var f := Soldat.new(Color.WHITE, "s%02d" % i if i else ""); sv.add_child(f); f.nimm(""); f.waffe.visible = false; f.rotation.y = PI - .42; f.tanze("t04")
 		for z in 8: f._hist = 0; f._takt = 0; f.schritt(.05)
 		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
@@ -386,7 +386,7 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(3); var L: Lobby = m.lobby
 	if w.call("lobby"):
 		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
-		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s20"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); G.E.fps_an = 2.0; m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
+		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s22"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); G.E.fps_an = 2.0; m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
 		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu(); G.E.fps_an = 0.0
 	if w.call("sieg"):
 		G.touch = true
@@ -397,7 +397,7 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 	if w.call("modus"): await modusbilder()
 	if w.call("intro"):
 		m.intro_an(); m.set_process(false); var it: Intro = m.intro
-		for z: float in [1.3, 2.4, 3.6, 5.6]:
+		for z: float in [1.2, 2.4, 3.6, 4.9, 6.0, 8.3]:
 			while it.t < z: it.takt(.05)
 			gras(); await warte(2); await bild("i_%d" % int(z * 10))
 		it.queue_free(); m.intro = null; m.set_process(true); m.lobby.visible = true
@@ -411,19 +411,19 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 func figur(id: String, p: Vector3, g: float, waffe: String, h := "", gl := "") -> Soldat: var f := Soldat.new(Color.WHITE, id, h, gl); m.add_child(f); f.position = p; f.rotation.y = g; f.nimm(waffe); return f
 func modusbilder() -> void: # Vorschaubilder der Modi, echte Szenen ohne Anzeige
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; s.set_process(false); s.set_physics_process(false); s.ich.visible = false; m.hud.visible = false; m.set_process(false); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 50; await warte(2); m.get_viewport().scaling_3d_scale = 1.0
-	var a := figur("s07", Vector3(8, 62, 78), PI - .45, "gewehr", "", "g02"); var b := figur("s02", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
+	var a := figur("s22", Vector3(8, 62, 78), PI - .45, "gewehr", "", "g02"); var b := figur("s21", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
 	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(6.9, 62.5, 78)); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_br"); a.queue_free(); b.queue_free(); fl.queue_free()
 	var c := Vector2i(-30, 11); var o := Vector3(c.x * G.T, 0, c.y * G.T); var h0: float = m.welt.hoch(o.x + 5, o.z + 6)
 	for z: Array in [["w", [c.x - 1, c.y, 0, 0], "holz"], ["r", [c.x - 1, c.y, 0, 0], "holz"], ["w", [c.x + 1, c.y, 0, 0], "ziegel"], ["w", [c.x + 2, c.y, 0, 0], "ziegel"], ["w", [c.x + 1, c.y, 6, 0], "ziegel"], ["r", [c.x + 2, c.y, 0, 2], "metall"]]: s.bau.setzen(z[0], z[1], z[2])
-	a = figur("s06", o + Vector3(1.1, h0, 8.6), -PI / 2 - .35, "gewehr"); b = figur("s01", o + Vector3(5.4, h0, 7.6), PI / 2 + .1, "flinte"); a.position.y = m.welt.hoch(a.position.x, a.position.z); b.position.y = m.welt.hoch(b.position.x, b.position.z)
+	a = figur("", o + Vector3(1.1, h0, 8.6), -PI / 2 - .35, "gewehr"); b = figur("s23", o + Vector3(5.4, h0, 7.6), PI / 2 + .1, "flinte"); a.position.y = m.welt.hoch(a.position.x, a.position.z); b.position.y = m.welt.hoch(b.position.x, b.position.z)
 	k.position = o + Vector3(2.0, h0 + 1.3, 12.3); k.fov = 46; k.look_at(o + Vector3(3.2, h0 + 1.3, 6)); gras(); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_duell"); a.queue_free(); b.queue_free(); leer(s)
 	var li := []; for y in 3: li.append(["r", [c.x, c.y - y, y * 6, 0], ["holz", "ziegel", "metall"][y]]); li.append(["w", [c.x, c.y - y, y * 6, 0], ["holz", "ziegel", "metall"][y]]); li.append(["w", [c.x, c.y - y, y * 6, 1], "holz"]); li.append(["b", [c.x + 1, c.y - y, y * 6 + 6, 0], "holz"]); li.append(["w", [c.x + 2, c.y - y, y * 6, 1], "holz"]); li.append(["w", [c.x + 1, c.y - y, y * 6, 0], ["ziegel", "holz", "holz"][y]])
 	li.append(["d", [c.x + 1, c.y - 2, 18, 0], "ziegel"]); for z: Array in li: s.bau.setzen(z[0], z[1], z[2])
-	a = figur("s15", o + Vector3(2.5, 6.0, -3.6), .0, "hacke", "h06"); k.position = o + Vector3(-7.0, h0 + 2.6, 13); k.fov = 56; k.look_at(o + Vector3(4.4, h0 + 5.4, -1)); gras(); await warte(20); for i in 6: a._hist = 0; a._takt = 0; a.schritt(.05)
+	a = figur("s22", o + Vector3(2.5, 6.0, -3.6), .0, "hacke"); k.position = o + Vector3(-7.0, h0 + 2.6, 13); k.fov = 56; k.look_at(o + Vector3(4.4, h0 + 5.4, -1)); gras(); await warte(20); for i in 6: a._hist = 0; a._takt = 0; a.schritt(.05)
 	await warte(2); await bild("m_bau"); a.queue_free(); m.set_process(true); m._raus()
 
 func pistolenbild(_sv: SubViewport, _c: Camera3D) -> void: # fehlendes Bild für den Platz
