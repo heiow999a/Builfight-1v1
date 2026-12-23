@@ -10,7 +10,7 @@ func auf() -> void:
 	zeiger = Vector2.ZERO; alt = []; hud.sp.feuer = false; hud.sp.bau_halt.clear(); hud.stick_an = false; hud.schau = {}; queue_redraw(); if hud.sp.ich: var p := hud.sp.ich.global_position; if p.z < 900: zeiger = Vector2(p.x, p.z)
 func zu() -> void: visible = false
 func feld() -> Rect2: var g := minf(size.y * .94, size.x * .6); return Rect2((size - Vector2(g, g)) * .5, Vector2(g, g))
-const W := 485.0 # halbe Kartenbreite in Metern
+const W := 632.0 # halbe Kartenbreite in Metern
 func zu_bild(p: Vector2) -> Vector2: var r := feld(); return r.position + (p / W * .5 + Vector2(.5, .5)) * r.size
 func zu_welt(p: Vector2) -> Vector2: var r := feld(); return ((p - r.position) / r.size - Vector2(.5, .5)) * 2.0 * W
 func markiere(p: Vector2) -> void:
@@ -31,7 +31,7 @@ func pad(k: Array[bool], l: Vector2, dt: float) -> void: # vom Hud je Bild geruf
 func _process(_d: float) -> void: if visible: queue_redraw()
 func _draw() -> void:
 	var s := hud.sp; if s == null or s.ich == null: return
-	var S := hud.S; var r := feld(); draw_rect(Rect2(Vector2.ZERO, size), Color(.02, .03, .035, .78)); draw_rect(r.grow(3 * S), Color(1, 1, 1, .5)); var tx := hud.karte.texture; var v := W / 500.0; draw_texture_rect_region(tx, r, Rect2(Vector2(512, 512) * (.5 - v * .5), Vector2(512, 512) * v))
+	var S := hud.S; var r := feld(); draw_rect(Rect2(Vector2.ZERO, size), Color(.02, .03, .035, .78)); draw_rect(r.grow(3 * S), Color(1, 1, 1, .5)); var tx := hud.karte.texture; var v := W / Welt.KM; draw_texture_rect_region(tx, r, Rect2(Vector2(768, 768) * (.5 - v * .5), Vector2(768, 768) * v))
 	if s.modus == "br": # Sturm und nächster Kreis
 		var pk := PackedVector2Array(); for i in 73: pk.append(zu_bild(s.zone + Vector2.from_angle(TAU * i / 72) * s.zr).clamp(r.position, r.end))
 		draw_polyline(pk, Color(.55, .75, .98), 3 * S, true); pk = PackedVector2Array(); for i in 73: pk.append(zu_bild(s.ziel_z + Vector2.from_angle(TAU * i / 72) * s.ziel_r).clamp(r.position, r.end))

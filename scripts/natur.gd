@@ -8,7 +8,7 @@ static func uv(n: String) -> Rect2:
 static func mat(fern: bool, wind: float, hell: float, durch := .35, ton := Color.WHITE) -> ShaderMaterial:
 	var k := "%s%s%s%s" % [fern, wind, hell, ton]
 	if LM.has(k): return LM[k]
-	var m := ShaderMaterial.new(); m.shader = load("res://shaders/laub.gdshader"); m.set_shader_parameter("c", load("res://tex/fern.png" if fern else "res://tex/laub.png")); m.set_shader_parameter("wind", wind); m.set_shader_parameter("hell", hell); m.set_shader_parameter("durch", durch); m.set_shader_parameter("ton", ton); LM[k] = m; return m
+	var m := ShaderMaterial.new(); m.shader = load("res://shaders/laub.gdshader"); m.set_shader_parameter("c", load("res://tex/fern.png" if fern else "res://tex/laub.png")); m.set_shader_parameter("wind", wind); m.set_shader_parameter("hell", hell); m.set_shader_parameter("durch", durch); m.set_shader_parameter("ton", ton); m.set_shader_parameter("schein", .30 if Licht.modern() else .75); LM[k] = m; return m
 class Karten:
 	var tn := Color.WHITE
 	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var w := PackedVector2Array(); var i := PackedInt32Array(); var c := PackedColorArray(); var x := PackedFloat32Array()
@@ -54,12 +54,21 @@ static func laubbaum(birke: bool, h: float, seed_: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var g := h * (.30 if birke else .26); var p := [[Vector3(0, -.3, 0), h * (.014 if birke else .024) + .05]]; var x := Vector3.ZERO
 	for k in range(1, 6): x += Vector3(r.randfn(0, .12), h * .17, r.randfn(0, .12)); p.append([x, lerpf(h * (.012 if birke else .02) + .03, .02, k / 5.0)])
 	var ae := []; var kt := Karten.new(); kt.tn = Color(.74, .90, .56) if birke else Color(.78, .92, .66); var kern := Vector3(x.x * .5, h * .60, x.z * .5); var rad := h * (.21 if birke else .31); var N := 62 if birke else 58
-	for k in N:
-		var t := (k + .5) / N; var yy := 1.0 - 2.0 * t; var ph := k * 2.39996; var ra := sqrt(1 - yy * yy); var s := pow(r.randf(), .4); var pos := kern + Vector3(cos(ph) * ra * rad, yy * h * (.40 if birke else .30), sin(ph) * ra * rad) * lerpf(.4, 1.0, s)
-		if birke: var fy := (pos.y - h * .2) / (h * .8); pos.x = kern.x + (pos.x - kern.x) * lerpf(1.1, .45, clampf(fy, 0, 1)); pos.z = kern.z + (pos.z - kern.z) * lerpf(1.1, .45, clampf(fy, 0, 1))
-		if k % 5 == 0: var q := clampf((pos.y - h * .12) / h, .2, .8); var st: Vector3 = (p[clampi(int(q * 5.5), 1, 5)][0] as Vector3); ae.append([st, pos, .035 if birke else .07, .012])
-		var gr := rad * (r.randf_range(.62, .95) if birke else r.randf_range(.62, .92)); var w := r.randf() * TAU; var rt := Vector3(cos(w), r.randfn(0, .25), sin(w)).normalized() * gr; var up := Vector3(r.randfn(0, .35), 1, r.randfn(0, .35)).normalized() * gr * (1.25 if birke else 1.0); var ao := lerpf(.38, 1.0, s) * lerpf(.6, 1.0, clampf((pos.y - kern.y) / rad * .5 + .5, 0, 1))
-		kt.bild(pos, gr, gr * (1.15 if birke else 1.0), r.randf_range(-.5, .5) if birke else r.randf() * TAU, uv("laub%d" % (r.randi() % 2 + (2 if birke else 0))), kern, ao, r.randf_range(.8, 1.15))
+	if birke:
+		for k in N:
+			var t := (k + .5) / N; var yy := 1.0 - 2.0 * t; var ph := k * 2.39996; var ra := sqrt(1 - yy * yy); var s := pow(r.randf(), .4); var pos := kern + Vector3(cos(ph) * ra * rad, yy * h * .40, sin(ph) * ra * rad) * lerpf(.4, 1.0, s)
+			var fy := clampf((pos.y - h * .2) / (h * .8), 0, 1); pos.x = kern.x + (pos.x - kern.x) * lerpf(1.1, .45, fy); pos.z = kern.z + (pos.z - kern.z) * lerpf(1.1, .45, fy)
+			if k % 4 == 0: var q := clampf((pos.y - h * .12) / h, .2, .8); ae.append([p[clampi(int(q * 5.5), 1, 5)][0], pos, .035, .012])
+			var gr := rad * r.randf_range(.55, .85); kt.bild(pos, gr, gr * 1.25, r.randf_range(-.5, .5), uv("laub%d" % (r.randi() % 2 + 2)), kern, lerpf(.38, 1.0, s) * lerpf(.6, 1.0, clampf((pos.y - kern.y) / rad * .5 + .5, 0, 1)), r.randf_range(.8, 1.15))
+	else: # Krone aus Ästen mit einzelnen Laubballen: unregelmäßiger Umriss, Lücken zum Himmel
+		var na := 10
+		for a in na:
+			var f := (a + r.randf()) / na; var st: Vector3 = (p[1][0] as Vector3).lerp(p[5][0], clampf(f * 1.05, 0, 1)); st.y = h * lerpf(.24, .80, f); var w := a * 2.39996 + r.randfn(0, .35); var lang := h * lerpf(.33, .15, f) * r.randf_range(.72, 1.22); var ri := Vector3(cos(w), lerpf(.38, 1.15, f) + r.randfn(0, .12), sin(w)).normalized(); var en := st + ri * lang; ae.append([st, en, h * lerpf(.011, .005, f), .014])
+			for z in 3: # Zweige am Ast
+				var fz := .55 + .22 * z; var o := st.lerp(en, fz); var zi := o + Vector3(r.randfn(0, 1), r.randf_range(-.1, .9), r.randfn(0, 1)).normalized() * h * r.randf_range(.05, .10); ae.append([o, zi, .03, .01])
+				for c in 3:
+					var pos := zi + Vector3(r.randfn(0, 1), r.randfn(.1, .7), r.randfn(0, 1)) * h * .034; var gr := h * r.randf_range(.105, .165) * lerpf(1.08, .85, f); var aus := clampf(Vector2(pos.x - kern.x, pos.z - kern.z).length() / rad, 0, 1); kt.bild(pos, gr, gr, r.randf() * TAU, uv("laub%d" % (r.randi() % 2)), o.lerp(kern, .35), lerpf(.40, 1.0, maxf(aus, clampf((pos.y - kern.y) / (h * .3), 0, 1))), r.randf_range(.78, 1.14))
+		for c in 7: var pos: Vector3 = (p[5][0] as Vector3) + Vector3(r.randfn(0, .05), r.randf_range(-.06, .04), r.randfn(0, .05)) * h; var gr := h * r.randf_range(.10, .15); kt.bild(pos, gr, gr, r.randf() * TAU, uv("laub%d" % (r.randi() % 2)), kern, 1.0, r.randf_range(.9, 1.15))
 	stamm(kt, birke, p, ae); var lm := mat(false, 1.0, 1.0, .35, Color(1, 1, .999)); lm.set_shader_parameter("bild", 1.0); kt.in_netz(am, lm); var _g := g; return am
 static func fernnetz() -> ArrayMesh: # ein gekreuztes Baumbild für alle Arten, Größe und Bild kommen je Baum
 	var am := ArrayMesh.new(); var k := Karten.new()

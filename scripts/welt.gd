@@ -1,11 +1,12 @@
 class_name Welt
 extends Node3D
-# Karte 1536 m (spielbar 940 m): 6 Städte, 11 weitere benannte Orte, 2 Flüsse mit Brücken. Alles liegt auf dem Raster aus G.
-const GR := 1536.0
-const HK := 768             # Mitte der Bodenkarte (1 Bildpunkt je Meter)
-const RAND := 470.0         # spielbar von -RAND bis RAND
+# Karte 1920 m (spielbar 1240 m): 12 Städte, 11 weitere benannte Orte, 2 Flüsse mit Brücken. Alles liegt auf dem Raster aus G.
+const GR := 1920.0
+const HK := 960             # Mitte der Bodenkarte (1 Bildpunkt je Meter)
+const RAND := 620.0         # spielbar von -RAND bis RAND
 const ZE := 4.0
-const N := 385
+const N := 481
+const KM := 650.0 # halbe Kantenlänge des Kartenbilds in Metern
 var hoehe := PackedFloat32Array()
 var haeuser: Array[Haus] = []
 var karte: Image
@@ -22,12 +23,19 @@ const STR := [ # [Art 0 Asphalt/1 Erde, Breite, Punkte]
 	[1, 6.2, [[-190, 22], [-120, 2], [-66, -3], [-10, 2], [40, 3], [74, -4], [100, -30]]], [0, 8.0, [[100, -30], [122, -62], [133, -92], [133, -250]]], [0, 7.0, [[133, -112], [190, -112], [262, -96]]], [0, 6.0, [[133, -112], [84, -112]]],
 	[1, 5.0, [[8, 2], [9, -40], [6, -66], [-20, -110], [-30, -180], [-10, -262]]], [1, 5.0, [[-26, 1], [-27, 34], [-20, 66], [4, 90], [20, 150], [60, 262]]], [1, 4.6, [[-120, 2], [-134, 40], [-132, 92], [-138, 150]]], [1, 4.6, [[74, -4], [120, 40], [160, 96], [170, 150]]], [1, 4.6, [[20, 150], [100, 140], [170, 150], [262, 170]]], [1, 4.4, [[-30, -180], [-110, -150], [-170, -140]]],
 	[1, 5.4, [[-70, -235], [70, -235]]], [1, 5.4, [[-318, 12], [-265, 12], [-215, 20], [-190, 22]]], [0, 6.0, [[74, -4], [160, 8], [215, 20], [318, 20]]], [0, 6.0, [[-50, 235], [80, 235]]], [1, 5.0, [[-138, 150], [-152, 222], [-207, 227], [-214, 235], [-312, 235]]], [1, 5.0, [[170, 150], [212, 215], [212, 262], [312, 262]]], [1, 5.0, [[-170, -140], [-215, -200], [-215, -265], [-312, -265]]],
-	[0, 6.0, [[-318, 12], [-360, 2], [-389.1, -20], [-389.1, -45]]], [1, 5.4, [[-389.1, -168], [-389.1, -240], [-380, -262], [-312, -265]]], [0, 7.0, [[133, -250], [130, -300], [117.8, -334]]], [1, 5.0, [[50, -394.2], [4, -350], [-10, -262]]], [0, 6.5, [[262, -96], [296, -150], [326, -189.4]]], [0, 6.5, [[394.2, -128], [394.2, 88]]], [0, 6.0, [[318, 20], [394.2, 20]]], [1, 5.0, [[394.2, 210], [380, 255], [312, 262]]], [1, 5.0, [[-50, 235], [-92, 290], [-128, 334]]], [1, 5.0, [[-60, 394.2], [20, 376], [60, 262]]]]
+	[0, 6.0, [[-318, 12], [-360, 2], [-389.1, -20], [-389.1, -45]]], [1, 5.4, [[-389.1, -168], [-389.1, -240], [-380, -262], [-312, -265]]], [0, 7.0, [[133, -250], [130, -300], [117.8, -334]]], [1, 5.0, [[50, -394.2], [4, -350], [-10, -262]]], [0, 6.5, [[262, -96], [296, -150], [326, -189.4]]], [0, 6.5, [[394.2, -128], [394.2, 88]]], [0, 6.0, [[318, 20], [394.2, 20]]], [1, 5.0, [[394.2, 210], [380, 255], [312, 262]]], [1, 5.0, [[-50, 235], [-92, 290], [-128, 334]]], [1, 5.0, [[-60, 394.2], [20, 376], [60, 262]]],
+	[1, 5.4, [[-389.1, -240], [-450, -320], [-510, -360], [-537.6, -398.8]]], [0, 6.5, [[-70, -235], [-96, -330], [-130, -420], [-153.6, -485.79999999999995]]], [0, 6.0, [[394.2, -251], [440, -320], [500, -360], [537.6, -409.0]]], [0, 6.0, [[-312, 235], [-400, 262], [-450, 300], [-485.0, 317.4]]], [1, 5.2, [[262, 262], [286, 340], [276, 410], [256.0, 465.4]]], [0, 6.5, [[394.2, 210], [440, 290], [510, 340], [542.7, 388.6]]]]
 const STADT := { # sechs Städte auf dem Raster: [Mittelzelle x, z, Häuser: vordere Reihe Nord, Süd, hintere Reihe Nord, Süd]
 	"Hohenfels": [-76, -21, "dorfhaus kontor backstein blechhaus backstein blechhaus kontor dorfhaus kate lager flach kate kate flach - schuppen"],
 	"Seebrück": [23, -77, "kontor backstein dorfhaus kontor blechhaus - dorfhaus backstein - flach lager kate dorfhaus kate flach -"],
 	"Eisenau": [77, -37, "flach lager blechhaus flach lager kontor - flach halle - halle schuppen halle - lager -"],
 	"Goldacker": [77, 29, "dorfhaus dorfhaus backstein kate kate backstein dorfhaus - - kate - lager lager - kate -"],
+	"Waldkirch": [-105, -90, "backstein dorfhaus kate kontor dorfhaus blechhaus - backstein kate flach - lager kate - schuppen kate"],
+	"Falkenhain": [-30, -107, "kontor flach blechhaus dorfhaus - backstein kontor blechhaus lager - halle flach kate kate - lager"],
+	"Birkenau": [105, -92, "dorfhaus backstein dorfhaus kate kontor dorfhaus backstein - kate kate - flach lager - kate schuppen"],
+	"Moosbach": [-108, 62, "blechhaus kate dorfhaus backstein backstein - dorfhaus kontor - lager kate - flach kate halle -"],
+	"Kaltenbrunn": [50, 103, "dorfhaus kontor backstein dorfhaus blechhaus backstein kate dorfhaus lager - flach kate - halle - kate"],
+	"Silberried": [106, 88, "kontor dorfhaus blechhaus kontor dorfhaus kate backstein flach halle - lager - kate - kate kate"],
 	"Flussheim": [-25, 77, "backstein blechhaus kontor dorfhaus kontor dorfhaus backstein blechhaus flach kate - lager - lager kate kate"]}
 const TIEFE := {kontor = 3, halle = 5, lager = 4}
 const FLUSS := [ # Mittellinien der beiden Flüsse
@@ -68,7 +76,8 @@ static func fluss(x: float, z: float) -> float: # Abstand zur Flussmitte, höchs
 
 const ORTE := [["Ziegelhausen", 0, 2, 78, 66], ["Stahlwerk", 133, -122, 70, 80], ["Kornhof", -134, 100, 40, 48], ["Sonnenfeld", 172, 150, 34, 34], ["Wolfsruh", -172, -140, 26, 26],
 	["Nordhafen", 0, -235, 52, 38], ["Kiesgrube", -265, 12, 46, 38], ["Tannberg", 265, 20, 50, 38], ["Südstadt", 25, 235, 52, 38], ["Altmarkt", -255, 235, 48, 38], ["Bergwacht", 260, 262, 48, 38], ["Funkturm", -265, -265, 48, 36],
-	["Hohenfels", -389, -107, 70, 64], ["Seebrück", 118, -394, 70, 64], ["Eisenau", 394, -189, 70, 64], ["Goldacker", 394, 148, 70, 64], ["Flussheim", -128, 394, 70, 64]]
+	["Hohenfels", -389, -107, 70, 64], ["Seebrück", 118, -394, 70, 64], ["Eisenau", 394, -189, 70, 64], ["Goldacker", 394, 148, 70, 64], ["Flussheim", -128, 394, 70, 64],
+	["Waldkirch", -538, -461, 70, 64], ["Falkenhain", -154, -548, 70, 64], ["Birkenau", 538, -471, 70, 64], ["Moosbach", -553, 317, 70, 64], ["Kaltenbrunn", 256, 527, 70, 64], ["Silberried", 543, 451, 70, 64]]
 const MUSTER := { # Siedlungen: [Typ, Zelle x, Zelle z, Drehung] um die Ortsmitte, Straße verläuft dazwischen
 	a = [["dorfhaus", -8, -4, 2], ["backstein", -3, -4, 2], ["kate", 3, -3, 2], ["blechhaus", -8, 2, 0], ["kontor", -3, 2, 0], ["kate", 3, 2, 0], ["schuppen", 7, -4, 2]],
 	b = [["lager", -8, -5, 3], ["flach", -3, -4, 2], ["flach", 2, -4, 2], ["halle", -8, 2, 3], ["schuppen", -3, 2, 0], ["huette", 0, 2, 0], ["blechhaus", 4, 2, 0]],
@@ -533,7 +542,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
-	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 1150][G.qual], x0 = x0, z0 = z0}
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 2100][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
@@ -549,7 +558,8 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 			g *= .55
 		elif c.g > .25: g *= .78; if u > .60: continue
 		elif fl < -.28 and u > .6: continue
-		var w := .5 + .5 * nk.get_noise_2d(x * 3.1 + 70, z * 3.1); var ton := Color(.62, .68, .50).lerp(Color(.80, .75, .56), clampf(w * 1.3 - .25, 0, 1)) * (.88 + .20 * v)
+		var w := .5 + .5 * nk.get_noise_2d(x * 3.1 + 70, z * 3.1); if G.qual == 2 and c.g < .2: g *= 1.0 + .55 * smoothstep(.45, .8, .5 + .5 * nk.get_noise_2d(x * 5.3 + 210, z * 5.3)) # hohe Wiesenstücke
+		var ton := Color(.62, .68, .50).lerp(Color(.80, .75, .56), clampf(w * 1.3 - .25, 0, 1)) * (.88 + .20 * v)
 		_job.li.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(g * 1.05, g * r.randf_range(.62, .95), g * 1.05)), Vector3(x, hoch(x, z), z))); _job.fa.append(ton); _job.cu.append(Color(r.randi() % 2, r.randi() % 2, 0, 0))
 	if (_job.li as Array).size():
 		var li: Array = _job.li; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _gras_n[0]; mm.instance_count = li.size(); var mi := Vector3(x0 + GK * .5, (li[0] as Transform3D).origin.y, z0 + GK * .5)

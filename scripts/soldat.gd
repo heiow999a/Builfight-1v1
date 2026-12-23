@@ -2,7 +2,7 @@ class_name Soldat
 extends Node3D
 # Figur: eigenes Netz auf dem Laufskelett. Gehen/Rennen aus Bewegungsdaten, Waffenhaltung über Zwei-Knochen-IK.
 static var SK: Dictionary; static var NM := {}; static var ART := {}
-static var BI := {}; static var PAR := PackedInt32Array(); static var RP: Array[Vector3] = []; static var RQ: Array[Quaternion] = []; static var KL := {}
+static var BI := {}; static var PAR := PackedInt32Array(); static var RP0: Array[Vector3] = []; static var RQ: Array[Quaternion] = []; static var KL := {}
 var sk := Skeleton3D.new(); var waffe := MeshInstance3D.new(); var m1 := MeshInstance3D.new(); var m2 := MeshInstance3D.new(); var schirm: MeshInstance3D
 var tempo := Vector3.ZERO      # Geschwindigkeit in Weltachsen
 var neig := 0.0; var ducken := 0.0; var zielen := 0.0; var gleit := 0.0; var am_boden := true; var phase := 0.0; var geh := 0.0; var renn := 0.0; var rueck := 0.0; var schlag := 0.0; var laden := 0.0; var anlegen := 1.0; var tot := 0.0; var ax := 0.0; var az := 0.0
@@ -38,7 +38,7 @@ func netz_fuer(n: String) -> Mesh: return teil(hacke_id) if n == "hacke" and hac
 static func skelett() -> void:
 	if BI.size(): return
 	SK = (load("res://modelle/skelett.json") as JSON).data; var i := 0
-	for b: Array in SK.bones: BI[b[0]] = i; PAR.append(int(b[1])); RP.append(Vector3(b[2][0], b[2][1], b[2][2])); RQ.append(Quaternion(b[3][0], b[3][1], b[3][2], b[3][3]).normalized()); i += 1
+	for b: Array in SK.bones: BI[b[0]] = i; PAR.append(int(b[1])); RP0.append(Vector3(b[2][0], b[2][1], b[2][2])); RQ.append(Quaternion(b[3][0], b[3][1], b[3][2], b[3][3]).normalized()); i += 1
 	for c: String in SK.clips:
 		var t := {}; var kl: Dictionary = SK.clips[c].t
 		for b: String in kl:
@@ -49,17 +49,26 @@ static func skelett() -> void:
 		KL[c] = {d = float(SK.clips[c].d), t = t}
 var ersatz := ""; var farbe := Color.WHITE; var skin_id := ""; var hacke_id := ""; var gleiter_id := ""
 func _init(f_ := Color.WHITE, skin_ := "", hacke_ := "", gleiter_ := "") -> void:
-	farbe = f_; hacke_id = hacke_; gleiter_id = gleiter_; skelett(); add_child(sk); var n := PAR.size()
+	farbe = f_; hacke_id = hacke_; gleiter_id = gleiter_; skelett(); RP = RP0; add_child(sk); var n := PAR.size()
 	for i in n: sk.add_bone(SK.bones[i][0])
 	for i in n:
 		if PAR[i] >= 0: sk.set_bone_parent(i, PAR[i])
 		sk.set_bone_rest(i, Transform3D(Basis(RQ[i]), RP[i])); sk.set_bone_pose_position(i, RP[i]); sk.set_bone_pose_rotation(i, RQ[i])
 	var skin := sk.create_skin_from_rest_transforms(); lr.resize(n); gp.resize(n); gq.resize(n)
 	for e: Array in [[m1, "soldat", 0.0, 22.0], [m2, "soldat_fern", 22.0, 260.0]]:
-		var mi: MeshInstance3D = e[0]; if not NM.has(e[1]): NM[e[1]] = bin(e[1])
-		mi.mesh = NM[e[1]]; mi.skin = skin; mi.visibility_range_begin = e[2]; mi.visibility_range_end = e[3]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
+		var mi: MeshInstance3D = e[0]; mi.skin = skin; mi.visibility_range_begin = e[2]; mi.visibility_range_end = e[3]; mi.custom_aabb = AABB(Vector3(-1.5, -.5, -1.5), Vector3(3, 3.2, 3)); sk.add_child(mi); mi.skeleton = NodePath("..")
 	kleide(skin_)
 	add_child(waffe); waffe.visibility_range_end = 120; add_child(ruecken); ruecken.visibility_range_end = 45
+static var RPS := {} # Modell -> Knochenlagen
+var RP: Array[Vector3] = []
+func knochen(id: String) -> void: # gescannte Soldaten haben echte Körpermaße, die übrigen Skins das alte Skelett
+	if not RPS.has(id):
+		var l: Array[Vector3] = RP0; var p := "res://teile/%s.json" % id
+		if FileAccess.file_exists(p): l = []; for q: Array in JSON.parse_string(FileAccess.get_file_as_string(p)): l.append(Vector3(q[0], q[1], q[2]))
+		RPS[id] = l
+	var neu: Array[Vector3] = RPS[id]; if neu == RP and m1.skin: return
+	RP = neu; for i in RP.size(): sk.set_bone_rest(i, Transform3D(Basis(RQ[i]), RP[i])); sk.set_bone_pose_position(i, RP[i])
+	var bind := sk.create_skin_from_rest_transforms(); m1.skin = bind; m2.skin = bind
 func kleide(id: String) -> void: Skins.anwenden(self, id) # "" ist der Rekrut
 func geraet(h: String, g: String) -> void: # Hacke und Gleiter wechseln
 	if h != hacke_id:
