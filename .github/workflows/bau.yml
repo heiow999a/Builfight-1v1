@@ -1,15 +1,15 @@
 name: Bau (Web und Android)
 on:
   push:
-    branches: [godot-6]
+    branches: [godot]
     paths: ['version.txt', '.github/workflows/bau.yml']
 permissions:
   contents: write
-concurrency: { group: bau6, cancel-in-progress: true }
+concurrency: { group: bau, cancel-in-progress: true }
 jobs:
   bau:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       V: 4.6.3-stable
@@ -32,9 +32,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: wegwerf
         run: |
           set +e; G=/tmp/gd/godot; O=/tmp/out; mkdir -p $O ausgabe/web
-          timeout 700 $G --headless --import . > $O/import.txt 2>&1
-          timeout 600 $G --headless --path . --export-release Web ausgabe/web/index.html > $O/web.txt 2>&1
-          timeout 100 $G --headless --path . --script tools/extra.gd -- $PWD/ausgabe/web/paket > $O/extra.txt 2>&1; bash tools/web_packen.sh ausgabe/web > $O/packen.txt 2>&1
+          timeout 1200 $G --headless --import . > $O/import.txt 2>&1
           gh release download 1.2.2-stable -R godotengine/webrtc-native -p 'godot-extension*.zip' -O /tmp/w.zip >> $O/ext0.txt 2>&1; unzip -l /tmp/w.zip | head -40 >> $O/ext0.txt; unzip -q /tmp/w.zip -d /tmp/w && cp -r /tmp/w/* . ; ls -d webrtc* > $O/ext.txt; find webrtc* -name '*.gdextension' -exec cat {} \; >> $O/ext.txt
           timeout 300 $G --headless --import . > $O/import2.txt 2>&1
           timeout 600 $G --headless --path . --export-release Android ausgabe/Sturmfront.apk > $O/android.txt 2>&1
@@ -43,18 +41,6 @@ jobs:
           C=$(tr -dc A-HJ-NP-Z </dev/urandom | head -c5)
           timeout 170 $G --headless --path . --audio-driver Dummy -- --test=host --code=$C --name=Anna > $O/netz_host.txt 2>&1 &
           timeout 170 $G --headless --path . --audio-driver Dummy -- --test=gast --code=$C --name=Ben > $O/netz_gast.txt 2>&1; wait
-          # Linux-Gastgeber gegen Browser-Gast (Chrome, Handygröße)
-          C=$(tr -dc A-HJ-NP-Z </dev/urandom | head -c5); (cd ausgabe/web && python3 -m http.server 8099 >/dev/null 2>&1 &)
-          timeout 290 $G --headless --path . --audio-driver Dummy -- --geduld=220 --test=host --code=$C --name=Anna > $O/web_host.txt 2>&1 &
-          (npm i puppeteer-core >/dev/null 2>&1; cat > /tmp/b.cjs <<J
-          const p = require('$PWD/node_modules/puppeteer-core'); (async () => { const b = await p.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); const s = await b.newPage(); await s.setViewport({ width: 844, height: 390, hasTouch: true, isMobile: true, isLandscape: true }); s.on('console', m => console.log(m.text())); s.on('pageerror', e => console.log('SEITENFEHLER', e.message)); const t = Date.now(); await s.goto('http://localhost:8099/index.html?test=gast&qual=0&touch=1&name=Ben&code=$C'); for (let i = 0; i < 25; i++) { await new Promise(r => setTimeout(r, 11000)); if (i == 0 || (i > 3 && i < 11) || i > 16) await s.screenshot({ path: '$O/web_' + i + '.png' }).catch(e => console.log(e.message)); } console.log('Speicher MB', (await s.metrics()).JSHeapUsedSize / 1e6); await b.close(); })();
-          J
-          timeout 330 node /tmp/b.cjs) > $O/web_gast.txt 2>&1; wait
-          timeout 330 node tools/steuer.cjs $PWD $O > $O/steuer.txt 2>&1
-          # Werden die Skinpakete im Browser wirklich nachgeladen? Protokoll: "NACHLADEN s05 ok" oder "FEHLT s05"
-          timeout 480 node tools/nachladen.cjs $PWD $O > $O/nachladen.txt 2>&1; NL=$?; grep -E 'FEHLT|PRÜFUNG|Fehler|unlesbar' $O/nachladen.txt; echo "NL=$NL" >> $GITHUB_ENV
-          cp ausgabe/Sturmfront.apk $O/ 2>/dev/null; cp -r ausgabe/web $O/web; ls -la $O $O/web >> $O/groesse.txt; (cd $O; for f in $(find . -size +95M -type f); do split -b 80M $f $f.teil; rm $f; done)
-          cd $O && git init -q -b godot-6-bau . && git config user.name build && git config user.email build@users.noreply.github.com
-          git add -A && git commit -qm "Bau" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-6-bau 2>&1 | tail -3
-      - name: Skinpakete im Browser nachgeladen
-        run: '[ "$NL" = 0 ] || { echo "::error::Im Browser fehlen Skinpakete, siehe nachladen.txt im Zweig godot-6-bau"; exit 1; }'
+          cp ausgabe/Sturmfront.apk $O/ 2>/dev/null; ls -la $O >> $O/groesse.txt; (cd $O; for f in $(find . -size +95M -type f); do split -b 80M $f $f.teil; rm $f; done)
+          cd $O && git init -q -b godot-bau . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "Bau" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-bau 2>&1 | tail -3

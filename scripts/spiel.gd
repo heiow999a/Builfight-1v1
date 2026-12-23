@@ -50,7 +50,7 @@ func beginnen(m: String, s: int) -> void:
 			ich.global_position = Vector3(8, .3, 40); _voll(ich); ich.gier = 0; zr = 9999; hud.hinweis("Übung: frei bauen, unbegrenzt Material", 4)
 	if m != "duell": _fahrzeuge_setzen()
 	if m == "bau": _fz_neu(901, "quad", Vector3(12, 0, 47), .4); _fz_neu(902, "kopter", Vector3(-150, 0, 46), .2)
-	kpos = ich.kopf(); hud.start(self)
+	_feuer_bauen(); kpos = ich.kopf(); hud.start(self)
 func _voll(a: Akteur) -> void:
 	a.slots = [{art = "gewehr", st = 2, mag = 30}, {art = "flinte", st = 2, mag = 5}, {art = "smg", st = 1, mag = 32}, {art = "praezision", st = 2, mag = 1}, {art = "platte", n = 3}]; a.vorrat = {leicht = 160, mittel = 180, schwer = 20, schrot = 40}; a.platz = 1; a.waffe = "gewehr"; a.stufe = 2; a.mat = {holz = 500, ziegel = 300, metall = 300}; a.hp = 100; a.sch = 50; a.lebt = true; a.collision_layer = FIGUR; a.ducken = false; a.zielen = false; a.heilzeit = 0; a.ladezeit = 0; a.takt = 0 # nach dem Ausscheiden war die Figur für Treffer unsichtbar
 	if a.bot: a.waffe = a.get_meta("w"); a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki.feind = 0; a.ki.wt = 0.0; a.ki.ziel = Vector3.ZERO
@@ -562,7 +562,17 @@ func _hieb_trifft() -> void:
 	var art: String = l[2]; var n: int = 9 + int(minf(9, l[1] / 40.0)); n += 12 if l[0] <= 50 else 0; ich.mat[art] = mini(999, ich.mat[art] + n); hud.plus("+%d %s" % [n, {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}[art]])
 func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
 	if not akt.has(id): return
-	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
+	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _feuer(a, m); _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
+var huelsen: Array[RigidBody3D] = []; var hu_i := 0; var flamme: MeshInstance3D; var flamme_t := 0.0
+func _feuer_bauen() -> void: # beim Rundenstart, damit der erste Schuss nicht ruckelt
+	flamme = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(.42, .42); var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(.96, .5); g.width = 64; g.height = 64; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .18, .45, 1.0]); gr.colors = PackedColorArray([Color(1, .96, .82, 1), Color(1, .78, .36, .85), Color(1, .42, .10, .22), Color(1, .3, .05, 0)]); g.gradient = gr
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.albedo_texture = g; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; q.material = mt; flamme.mesh = q; flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(flamme)
+	var hm := CylinderMesh.new(); hm.top_radius = .0055; hm.bottom_radius = .0065; hm.height = .036; hm.radial_segments = 8; hm.rings = 1; var ms := StandardMaterial3D.new(); ms.albedo_color = Color(.80, .60, .27); ms.metallic = .9; ms.roughness = .32; hm.material = ms; var form := SphereShape3D.new(); form.radius = .012
+	for i in 16: var k := RigidBody3D.new(); k.mass = .02; k.collision_layer = 0; k.collision_mask = 1; k.freeze = true; k.visible = false; k.continuous_cd = true; var mi := MeshInstance3D.new(); mi.mesh = hm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(mi); var c := CollisionShape3D.new(); c.shape = form; k.add_child(c); add_child(k); huelsen.append(k)
+func _feuer(a: Akteur, m: Vector3) -> void: # Mündungsfeuer und ausgeworfene Hülse, die mit echter Physik zu Boden fällt
+	if flamme == null or m.distance_squared_to(kam.global_position) > 900: return
+	flamme.global_position = m + a.blick() * .06; flamme.scale = Vector3.ONE * randf_range(.7, 1.25); flamme.visible = true; flamme_t = .045
+	var h := huelsen[hu_i]; hu_i = (hu_i + 1) % huelsen.size(); var b := Basis(Vector3.UP, a.gier); h.freeze = false; h.global_transform = Transform3D(b * Basis(Vector3.RIGHT, PI / 2), m - a.blick() * .38 + b * Vector3(.04, .03, 0)); h.linear_velocity = a.velocity + b * Vector3(randf_range(1.4, 2.3), randf_range(1.5, 2.3), randf_range(-.1, .6)); h.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20)); h.visible = true; h.sleeping = false
 func _spur(a: Vector3, b: Vector3) -> void:
 	var l := a.distance_to(b); if l < 1.5: return
 	var s := spuren[spur_i]; spur_i = (spur_i + 1) % spuren.size(); s.visible = true; s.global_position = a.lerp(b, .5); s.look_at(b, Vector3.UP if absf((b - a).normalized().y) < .98 else Vector3.RIGHT); s.scale = Vector3(1, 1, l); s.set_meta("t", .05)
@@ -922,7 +932,7 @@ func im_sturm(p: Vector3) -> bool: return modus != "bau" and Vector2(p.x, p.z).d
 # ---------- Bots
 func _bot_neu(id: int, n: String, team: int, bew := true) -> Akteur:
 	if id == Profi.ID: n = Profi.NAME; bew = true
-	var f := [Color(.75, .78, .85), Color(.62, .6, .56), Color(.95, .85, .7), Color(.7, .8, .62)][absi(id) % 4] as Color; var ks := absi(id * 7919) % 23; var a := Akteur.new(f if ks == 0 or ks > 20 else Color.WHITE, [Nachlader.skin("s11" if id == Profi.ID else "s%02d" % ks) if id == Profi.ID or (ks > 0 and ks <= 20) else "", "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; if id == Profi.ID: a.set_meta("w", "flinte"); a.waffe = "flinte"; a.stufe = 4; a.sch = 100
+	var a := Akteur.new(Color.WHITE, ["s24" if id == Profi.ID else ["", "s21", "s22", "s23", "", "s22", "s21"][absi(id * 7919) % 7], "", ""]); a.id = id; a.bot = true; a.anzeige = n; a.team = team; a.set_meta("w", ["gewehr", "smg", "flinte", "pistole", "gewehr", "praezision", "smg"][absi(id) % 7]); a.waffe = a.get_meta("w") if bew else "hacke"; a.stufe = [0, 0, 1, 0, 1, 2, 0, 3][absi(id) % 8]; a.magazin = {gewehr = 30, flinte = 5, pistole = 16, smg = 32, praezision = 1}; a.ki = {ziel = Vector3.ZERO, zt = 0.0, sicht = 0.0, feind = 0, wut = 0, wt = 0.0, seite = 1.0, klemm = 0.0, bt = 0.0, reak = 0.0, sal = 0, suche = 0.0 if bew else rng.randf_range(4, 11)}; add_child(a); akt[id] = a; if id == Profi.ID: a.set_meta("w", "flinte"); a.waffe = "flinte"; a.stufe = 4; a.sch = 100
 	return a
 func _bot_beute(a: Akteur) -> Array: # voller Rucksack: Waffen, passende Munition, Heilung, Material
 	var li := []; var w: String = a.get_meta("w"); var id := absi(a.id); if modus != "br": return li
@@ -1129,6 +1139,7 @@ func _physics_process(dt: float) -> void:
 	if Netz.sendbar() and send_t == 0: if Netz.host and Engine.get_physics_frames() % 2 == 0: _bots_senden()
 func _process(dt: float) -> void:
 	if ich == null: return
+	if flamme_t > 0: flamme_t -= dt; if flamme_t <= 0: flamme.visible = false
 	if rk_k != "": rk_t -= dt; if rk_t <= 0: _raster_weg()
 	ld_takt += 1; blitz.light_energy = maxf(0, blitz.light_energy - dt * 60)
 	for s in spuren: if s.visible: var z: float = s.get_meta("t") - dt; s.set_meta("t", z); if z < 0: s.visible = false
@@ -1176,5 +1187,5 @@ func kamera(dt: float) -> void:
 	var ziel := seit + bs.z * kdist; var best := kdist
 	for e: Vector3 in [Vector3.ZERO, bs.x * .16, -bs.x * .16, bs.y * .14, -bs.y * .14]: q = PhysicsRayQueryParameters3D.create(seit + e * .5, ziel + e + bs.z * .2, 1, ohne); h = raum.intersect_ray(q); if h: best = minf(best, maxf(.15, seit.distance_to(h.position) - .28))
 	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fov = lerpf(fov, (20.0 if pra else 46.0) if z else G.E.sicht + (7.0 if luft else (5.0 if a.sprint and a.velocity.length() > 5 else 0.0)), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
-	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) else (.0008 if ich.modus != "boden" else .0014), dt * 2)
+	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) and ich.modus in ["boden", "fahr"] else lerpf(.0013, .00042, clampf((kam.global_position.y - 25.0) / 150.0, 0, 1)), dt * 2)
 var ld_x := .6; var ld_y := .1; var nahe := 2.3

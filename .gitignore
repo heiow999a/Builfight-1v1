@@ -9,3 +9,8 @@ __pycache__/
 !himmel/*.import
 !bilder/*.import
 requisiten/*.jpg
+!teile/s0[0].*import
+!teile/s00_*.import
+!teile/s2[1-4]_*.import
+!tex/*_c.jpg.import
+!tex/*_n.jpg.import
