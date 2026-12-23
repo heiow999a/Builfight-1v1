@@ -197,6 +197,7 @@ func darauf(k: String) -> Array[String]: # Gegenstände, die auf diesem Boden od
 	for o: String in in_der_naehe(s.p):
 		if o == k: continue
 		var q: Dictionary = st[o]; if q.weg: continue
-		if s.typ == "b": if q.p.x > s.i * G.T and q.p.x < (s.i + 1) * G.T and q.p.z > s.j * G.T and q.p.z < (s.j + 1) * G.T and q.p.y > y - .2 and q.p.y < y + 2.6: a.append(o)
+		if s.typ == "b": # zweizeilig, sonst gehört das elif darunter zum inneren if
+			if q.p.x > s.i * G.T and q.p.x < (s.i + 1) * G.T and q.p.z > s.j * G.T and q.p.z < (s.j + 1) * G.T and q.p.y > y - .2 and q.p.y < y + 2.6: a.append(o)
 		elif not s.netz and q.p.y > y + .08 and q.p.y < y + 1.6 and Vector2(q.p.x - s.p.x, q.p.z - s.p.z).length() < .75: a.append(o)
 	return a

@@ -86,7 +86,7 @@ func _tat(k: String) -> void:
 		G.sichern(); bauen(); return
 	if k == "royals": Profil.laden(); Profil.royals += 5000; Profil.sichern(); m.ton.hier("kauf"); if m.lobby: m.lobby.stand()
 	if k == "royals": return
-	if s == null: fehler = ""; m.st.text = "Erst eine Runde starten."; zu(); return
+	if s == null: fehler = ""; m.meldung("Erst eine Runde starten."); zu(); return
 	match k:
 		"heilen": s.ich.hp = 100; s.ich.sch = 100
 		"gegner": s.adm_zu_gegner(); zu()

@@ -93,8 +93,20 @@ func _knopf(p: Vector2) -> String:
 		if ok and d < bd: bd = d; b = n
 	return b
 func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) and sp.ich != null and (adm == null or not adm.visible and adm.m.opt == null) and not gk.visible
+func _notification(w: int) -> void: # Fenster oder Tab gewechselt: die Loslass-Ereignisse kommen nie an
+	if w in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]: loslassen()
+func loslassen() -> void: # alles Gedrückte beenden, sonst läuft oder schießt die Figur von allein weiter
+	stick_an = false; edit_an = false; schau = {}; gedr = {}; halt_s = {}; zieh = -1; zieh_an = false
+	if sp == null or not is_instance_valid(sp) or sp.ich == null: return
+	sp.tasten = {}; sp.feuer = false; sp.bau_halt.clear(); sp.ich.hoch_ = false; sp.ich.runter_ = false; sp.ich.sprint = false
+	if sp.edit.size(): sp.edit_an_aus(false)
+	if not G.touch: sp.ich.zielen = false
+var _war_bereit := false
 func _input(e: InputEvent) -> void:
-	if not _bereit(): return
+	if not _bereit():
+		if _war_bereit and visible: loslassen() # Karte, Optionen oder Admin haben sich gerade darübergelegt
+		_war_bereit = false; return
+	_war_bereit = true
 	if e is InputEventScreenTouch: _finger(e)
 	elif e is InputEventScreenDrag: _wisch(e)
 	elif e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED: G.pad = false; _drehen(e.relative * .0022)

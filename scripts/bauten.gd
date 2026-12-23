@@ -5,7 +5,7 @@ const S := .64
 const ARTEN := ["holz", "ziegel", "metall"]
 const LEBEN := {holz = 150.0, ziegel = 300.0, metall = 450.0}
 var teile := {}          # Schlüssel -> {typ, i, j, y, r, art, form, hp, max, node}
-var netze := {}
+static var netze := {} # fertige Netze und Formen bleiben über Runden hinweg erhalten
 var kx := {}             # Kante -> {Schlüssel: 1}
 var zelle := {}          # Zelle -> {Schlüssel: 1}
 var welt: Welt; var fest: Fest

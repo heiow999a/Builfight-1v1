@@ -67,7 +67,7 @@ func _nachricht(t: String) -> void:
 			if not host or namen.size() >= 4 or von.has(src) or not p.get("sdp") is Dictionary: return
 			var i := int((p.get("metadata", {}) as Dictionary).get("nr", 0)); if i < 2 or fern.has(i): return
 			von[src] = i; var c := _verb(i, src, str(p.get("connectionId", ""))); fern[i] = c; mp.add_peer(c, i); c.set_remote_description("offer", p.sdp.sdp)
-		"ANSWER": if not host and fern.has(1): status.emit("Raum gefunden, verbinde …"); (fern[1] as WebRTCPeerConnection).set_remote_description("answer", p.sdp.sdp)
+		"ANSWER": if not host and fern.has(1) and p.get("sdp") is Dictionary: status.emit("Raum gefunden, verbinde …"); (fern[1] as WebRTCPeerConnection).set_remote_description("answer", p.sdp.sdp)
 		"CANDIDATE":
 			var k: int = von.get(src, 0) if host else 1
 			if fern.has(k) and p.get("candidate") is Dictionary: (fern[k] as WebRTCPeerConnection).add_ice_candidate(str(p.candidate.sdpMid), int(p.candidate.sdpMLineIndex), str(p.candidate.candidate))

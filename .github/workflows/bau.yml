@@ -9,7 +9,7 @@ concurrency: { group: bau6, cancel-in-progress: true }
 jobs:
   bau:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     env:
       GH_TOKEN: ${{ github.token }}
       V: 4.6.3-stable
@@ -51,6 +51,10 @@ jobs:
           J
           timeout 330 node /tmp/b.cjs) > $O/web_gast.txt 2>&1; wait
           timeout 330 node tools/steuer.cjs $PWD $O > $O/steuer.txt 2>&1
+          # Werden die Skinpakete im Browser wirklich nachgeladen? Protokoll: "NACHLADEN s05 ok" oder "FEHLT s05"
+          timeout 480 node tools/nachladen.cjs $PWD $O > $O/nachladen.txt 2>&1; NL=$?; grep -E 'FEHLT|PRÜFUNG|Fehler|unlesbar' $O/nachladen.txt; echo "NL=$NL" >> $GITHUB_ENV
           cp ausgabe/Sturmfront.apk $O/ 2>/dev/null; cp -r ausgabe/web $O/web; ls -la $O $O/web >> $O/groesse.txt; (cd $O; for f in $(find . -size +95M -type f); do split -b 80M $f $f.teil; rm $f; done)
           cd $O && git init -q -b godot-6-bau . && git config user.name build && git config user.email build@users.noreply.github.com
           git add -A && git commit -qm "Bau" && git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-6-bau 2>&1 | tail -3
+      - name: Skinpakete im Browser nachgeladen
+        run: '[ "$NL" = 0 ] || { echo "::error::Im Browser fehlen Skinpakete, siehe nachladen.txt im Zweig godot-6-bau"; exit 1; }'

@@ -3,7 +3,13 @@ extends Node3D
 # Große Holztruhe mit Goldbeschlägen. Vorn ist +Z, der Deckel klappt nach hinten auf.
 const B := 1.44; const T := .86; const H := .54; const DH := .30
 static var _rumpf: Mesh; static var _deckel: Mesh; static var _gold: ShaderMaterial; static var _licht: StandardMaterial3D
-var deckel := MeshInstance3D.new(); var rumpf := MeshInstance3D.new(); var glanz: Array[Node] = []; var strahl: MeshInstance3D
+var deckel := MeshInstance3D.new(); var rumpf := MeshInstance3D.new(); var glanz: Array[Node] = []; var innen: Array[Node3D] = []; var kante: MeshInstance3D
+enum {ZU, OEFFNEND, OFFEN} # Zustände: nur vorwärts, deshalb gibt es kein doppeltes Öffnen
+var zustand := ZU; var zt := 0.0
+const OFFENW := -1.95 # Deckelwinkel
+const WURF := .34 # Sekunden vom Öffnen, bis das erste Stück herausfliegt
+const DAUER := 2.4 # danach ist sie leer und wird nicht mehr bewegt
+static var _saeule: Mesh; static var _funke: Mesh
 static func bauen() -> void:
 	if _rumpf: return
 	var b := Bauer.new(); b.ton = Color(1, 1, 1); var w := .05
@@ -30,9 +36,40 @@ func _ready() -> void:
 	bauen(); rumpf.mesh = _rumpf; deckel.mesh = _deckel; deckel.position = Vector3(0, H, -T * .5)
 	for m: MeshInstance3D in [rumpf, deckel]: m.visibility_range_end = 90; m.material_overlay = _gold; add_child(m)
 	var g := MeshInstance3D.new(); g.mesh = Spiel._ring(4); g.scale = Vector3(1.9, 1, 1.9); g.position.y = .02; g.visibility_range_end = 45; add_child(g); glanz.append(g)
-	var f := CPUParticles3D.new(); f.amount = 9; f.lifetime = 1.8; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.8, .4, .5); f.position.y = .5; f.direction = Vector3.UP; f.gravity = Vector3(0, .25, 0); f.initial_velocity_max = .35; f.scale_amount_min = .4; var fm := SphereMesh.new(); fm.radius = .016; fm.height = .032; fm.radial_segments = 5; fm.rings = 3; fm.material = _licht; f.mesh = fm; f.visibility_range_end = 30; add_child(f); glanz.append(f)
-	var k := StaticBody3D.new(); var c := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(B, H + DH * .7, T); c.shape = bx; c.position.y = bx.size.y * .5; k.add_child(c); add_child(k)
-func auf() -> void: # Deckel schlägt auf, Licht aus dem Inneren
+	var f := CPUParticles3D.new(); f.amount = 9; f.lifetime = 1.8; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.8, .4, .5); f.position.y = .5; f.direction = Vector3.UP; f.gravity = Vector3(0, .25, 0); f.initial_velocity_max = .35; f.scale_amount_min = .4; f.mesh = _funkennetz(); f.visibility_range_end = 30; add_child(f); glanz.append(f)
+	var k := StaticBody3D.new(); var c := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(B, H + DH * .7, T); c.shape = bx; c.position.y = bx.size.y * .5; k.add_child(c); add_child(k); set_process(false)
+static func _funkennetz() -> Mesh:
+	if _funke == null: var fm := SphereMesh.new(); fm.radius = .016; fm.height = .032; fm.radial_segments = 5; fm.rings = 3; fm.material = _licht; _funke = fm
+	return _funke
+static func _lichtsaeule() -> Mesh: # weicher Lichtkegel aus dem Inneren, addiert sich zum Bild
+	if _saeule: return _saeule
+	var z := CylinderMesh.new(); z.top_radius = .95; z.bottom_radius = .5; z.height = 1.0; z.radial_segments = 20; z.rings = 1; z.cap_top = false; z.cap_bottom = false; var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;\nuniform float st = 0.;\nvarying float ho;\nvoid vertex(){ ho = VERTEX.y + .5; }\nvoid fragment(){ float k = pow(abs(dot(NORMAL, VIEW)), 1.5); float r = .75 + .25 * sin(UV.x * 44. + TIME * 1.6) * sin(UV.x * 17. - TIME); ALBEDO = vec3(1., .74, .30) * st * r * k * pow(1. - ho, 1.7) * smoothstep(0., .04, ho); }"
+	var m := ShaderMaterial.new(); m.shader = sh; z.material = m; _saeule = z; return z
+func _nur_offen() -> void: # Schimmer, Ring und Funken gehören nur zur geschlossenen Truhe
 	for n in glanz: n.queue_free()
-	glanz.clear(); rumpf.material_overlay = null; deckel.material_overlay = null; var tw := deckel.create_tween(); tw.tween_property(deckel, "rotation:x", -1.95, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var l := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(B - .14, T - .14); l.mesh = pm; l.material_override = _licht; l.position.y = H - .16; add_child(l); var o := OmniLight3D.new(); o.light_color = Color(1, .78, .35); o.omni_range = 4; o.light_energy = 2.2; o.position = Vector3(0, .9, .3); o.shadow_enabled = false; add_child(o); var t2 := create_tween(); t2.tween_property(o, "light_energy", 0.0, 1.6); t2.tween_callback(func() -> void: o.queue_free(); l.queue_free())
+	glanz.clear(); rumpf.material_overlay = null; deckel.material_overlay = null
+func leer() -> void: # jemand weit weg hat sie schon geplündert: ohne Schau gleich offen
+	if zustand != ZU: return
+	zustand = OFFEN; _nur_offen(); deckel.rotation.x = OFFENW
+
+func auf() -> void: # Riegel klackt, Deckel schlägt auf, Licht und Funken steigen aus dem Inneren
+	if zustand != ZU: return
+	zustand = OEFFNEND; zt = 0; _nur_offen(); set_process(true)
+	var l := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(B - .14, T - .14); l.mesh = pm; l.material_override = _licht.duplicate(); l.position.y = H - .16; add_child(l)
+	kante = MeshInstance3D.new(); kante.mesh = _lichtsaeule(); kante.material_override = _saeule.surface_get_material(0).duplicate(); kante.scale = Vector3(1, .01, .62); kante.position.y = H - .1; kante.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(kante)
+	var o := OmniLight3D.new(); o.light_color = Color(1, .78, .35); o.omni_range = 4.5; o.light_energy = 0; o.position = Vector3(0, .95, .35); o.shadow_enabled = false; add_child(o)
+	var f := CPUParticles3D.new(); f.emitting = false; f.one_shot = true; f.amount = [14, 24, 34][G.qual]; f.lifetime = 1.1; f.explosiveness = .85; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.55, .05, .28); f.position.y = H; f.direction = Vector3(0, 1, .25); f.spread = 24; f.initial_velocity_min = 1.8; f.initial_velocity_max = 4.2; f.gravity = Vector3(0, -5.5, 0); f.scale_amount_min = .5; f.scale_amount_max = 1.6; f.mesh = _funkennetz(); add_child(f)
+	innen = [l, kante, o, f]
+static func _deckelweg(z: float) -> float: # 0 zu, 1 offen: kurz am Riegel rucken, aufschlagen, überschwingen, ausfedern
+	if z < .13: return sin(z / .13 * PI) * .05
+	var u := z - .13; return 1.0 - exp(-u * 9.0) * cos(u * 13.0)
+func _process(dt: float) -> void:
+	zt += dt; deckel.rotation.x = OFFENW * _deckelweg(zt); rumpf.rotation.z = sin(zt * 52.0) * .014 * maxf(0.0, 1.0 - zt / .3)
+	var an := smoothstep(.13, .34, zt) * (1.0 - smoothstep(1.1, DAUER, zt))
+	if zt > .2 and innen.size() and not innen[3].has_meta("los"): innen[3].set_meta("los", 1); (innen[3] as CPUParticles3D).emitting = true
+	(innen[2] as OmniLight3D).light_energy = an * 2.4; ((innen[0] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(.10, .07, .04).lerp(Color(1, .80, .34), an); (kante.material_override as ShaderMaterial).set_shader_parameter("st", an * 1.15); kante.scale.y = lerpf(.2, 1.9, smoothstep(.13, .5, zt)); kante.position.y = H - .1 + kante.scale.y * .5
+	if zt >= DAUER: # leer: alles Leuchtende weg, Rechnen aus
+		zustand = OFFEN; deckel.rotation.x = OFFENW; rumpf.rotation.z = 0
+		for n in innen: n.queue_free()
+		innen.clear(); kante = null; set_process(false)
