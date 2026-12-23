@@ -8,7 +8,7 @@ const ZE := 4.0
 const N := 385
 var hoehe := PackedFloat32Array()
 var haeuser: Array[Haus] = []
-var karte: Image
+var karte: Image; var karte_tex: ImageTexture
 var beute: Array = []        # [Ort, Haus?]
 var kisten: Array = []       # [Ort, Drehung] in den Häusern
 var baum_netze: Array = []
@@ -160,7 +160,7 @@ func gelaende() -> void:
 func gelaende_netz() -> void:
 	var m := ShaderMaterial.new(); m.shader = Mats.shader("gelaende")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
-	m.set_shader_parameter("groesse", GR); m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("karte", ImageTexture.create_from_image(karte))
+	m.set_shader_parameter("groesse", GR); m.set_shader_parameter("rausch", Mats.rausch()); karte_tex = ImageTexture.create_from_image(karte); m.set_shader_parameter("karte", karte_tex)
 	var kc := 48 # 8 x 8 Kacheln zu 192 m: nah in voller Dichte, fern jeder vierte Punkt, Schürzen verdecken die Fugen
 	for cj in (N - 1) / kc:
 		for ci in (N - 1) / kc:

@@ -1,0 +1,29 @@
+class_name PruefZiel
+extends RefCounted
+# Vergleichsbilder zu den Zielbildern (Karte, Spawninsel, Hubschrauber, Wald, Gebiete): --test=ziel --nur=insel,heli,...
+var p: Pruef; var m: Node3D; var s: Spiel
+func _init(q: Pruef) -> void: p = q; m = q.m
+func steh(o: Vector3, zu: Vector3, neig := -.05) -> void: # Spieler an Ort o, Blick auf zu
+	p.hin(o, atan2(-(zu.x - o.x), -(zu.z - o.z)), neig); s.kpos = s.ich.kopf(); await p.warte(5); p.gras(); await p.warte(5)
+func frei(n: String, o: Vector3, zu: Vector3, fov := 62.0) -> void: # freie Kamera, Höhe über Grund
+	s.set_process(false); m.hud.visible = false; s.ich.visible = false; s.ich.global_position = Vector3(o.x, m.welt.hoch(o.x, o.z), o.z); o.y += m.welt.hoch(o.x, o.z); zu.y += m.welt.hoch(zu.x, zu.z); m.kam.global_position = o; m.kam.look_at(zu); m.kam.fov = fov; await p.warte(3); p.gras(); await p.warte(3); await p.bild(n)
+	s.set_process(true); m.hud.visible = true; s.ich.visible = true
+func lauf() -> void:
+	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false); var w := func(n: String) -> bool: return nur.is_empty() or n in nur
+	G.touch = true; G.E.fps_an = 0.0; m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".8"))
+	if w.call("insel"):
+		G.args["auftakt"] = "1"; m.beginnen("br", 77); s = m.spiel; await p.warte(4); s.auftakt.t = 6.0
+		s.ich.global_position = Auftakt.ORT + Vector3(17, .1, 13); s.ich.gier = .72; s.ich.neig = .06; s.kpos = s.ich.kopf(); await p.warte(6); s.auftakt.t = 7.6; await p.warte(2); await p.bild("z_insel"); m._raus(); await p.warte(3); G.args.erase("auftakt")
+	m.beginnen("bau", 5); s = m.spiel; s._voll(s.ich); s.waehlen(1, true)
+	if w.call("karte"):
+		p.hin(Vector3(-150, 0, 330), 0); s.modus = "br"; s.zone = Vector2(20, -20); s.zr = 700; s.ziel_z = Vector2(20, -90); s.ziel_r = 330; await p.warte(4); m.hud._tat("karte", true); await p.warte(4); await p.bild("z_karte"); m.hud.gk.sicht.zurueck(Vector2(20, -20), 3.0); s.marken[Netz.ich()] = Vector2(60, -40); await p.warte(3); await p.bild("z_karte2"); s.marken.clear(); m.hud.gk.zu(); m.hud._tat("pause", true); await p.warte(3); await p.bild("z_pause"); m.hud._tat("weiter", true); s.modus = "bau"
+	if w.call("heli"):
+		var lp := Welt.landeplatz("Seebrück"); var f: Fahrzeug = s.fahrz[902]; f.global_position = Vector3(lp.x, m.welt.hoch(lp.x, lp.y) + .3, lp.y); f.gier = -1.75; f.velocity = Vector3.ZERO; f.ruhe = 0; await p.phys(60); await steh(Vector3(lp.x + 1.0, 0, lp.y + 9.5), Vector3(lp.x + .2, 0, lp.y), -.10); await p.bild("z_heli")
+	if w.call("wald"): await steh(Vector3(-78, 0, 40), Vector3(-30, 0, 14)); await p.bild("z_wald"); await steh(Vector3(-190, 0, -178), Vector3(-172, 0, -140)); await p.bild("z_wald2")
+	if w.call("haus"): await steh(Vector3(-11, 0, -4.5), Vector3(-4, 0, -14), .02); await p.bild("z_haus")
+	for o: Array in Welt.ORTE:
+		if not (w.call("orte") or w.call(o[0])): continue
+		await frei("o_" + o[0], Vector3(o[1] + o[3] * .75, 26, o[2] + o[4] + 34), Vector3(o[1], 0, o[2]))
+	for n: String in ["Nordhafen", "Funkturm", "Kiesgrube", "Altmarkt", "Tannberg", "Südstadt", "Bergwacht"]:
+		if not w.call("boden"): continue
+		for o: Array in Welt.ORTE: if o[0] == n: await frei("b_" + n, Vector3(o[1] - 30, 1.8, o[2] + 3), Vector3(o[1] + 20, 3, o[2] - 4), 66)
