@@ -1,0 +1,34 @@
+name: iOS
+on:
+  push:
+    branches: [godot-ios]
+permissions:
+  contents: write
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      V: 4.6.3-stable
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e; O=$RUNNER_TEMP/out; mkdir -p $O ausgabe/ios; T="$HOME/Library/Application Support/Godot/export_templates/4.6.3.stable"; mkdir -p "$T"
+          curl -sfL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_macos.universal.zip; unzip -q /tmp/g.zip -d /tmp
+          curl -sfL -o /tmp/t.zip https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_export_templates.tpz; unzip -qj /tmp/t.zip 'templates/ios.zip' 'templates/version.txt' -d "$T"
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1); [ -n "$X" ] && sudo xcode-select -s "$X"; (xcodebuild -version; xcodebuild -showsdks | grep ios; ls "$T"; sips -g hasAlpha bilder/icon_gross.png) > $O/umgebung.txt 2>&1
+          G=/tmp/Godot.app/Contents/MacOS/Godot
+          lauf() { local s=$1; shift; "$@" & local p=$!; ( sleep $s; kill -9 $p 2>/dev/null ) & local w=$!; wait $p; local r=$?; kill $w 2>/dev/null; return $r; }
+          gh release download 1.2.2-stable -R godotengine/webrtc-native -p 'godot-extension*.zip' -O /tmp/w.zip; unzip -q /tmp/w.zip -d /tmp/w && cp -R /tmp/w/* .
+          lauf 1200 $G --headless --import . > $O/import.txt 2>&1; lauf 300 $G --headless --import . > $O/import2.txt 2>&1
+          lauf 600 $G --headless --path . --export-release iOS ausgabe/ios/BuildRoyale.xcodeproj > $O/export.txt 2>&1
+          ls -la ausgabe/ios > $O/projekt.txt; cd ausgabe/ios
+          xcodebuild -project BuildRoyale.xcodeproj -scheme BuildRoyale -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build > $O/xcode.txt 2>&1; echo "Ende $?" >> $O/xcode.txt
+          A=$(ls -d /tmp/dd/Build/Products/Release-iphoneos/*.app | head -1); mkdir -p /tmp/ipa/Payload; [ -n "$A" ] && cp -R "$A" /tmp/ipa/Payload/ && (cd /tmp/ipa && zip -qry $O/BuildRoyale.ipa Payload); (find "$A" -maxdepth 2 | head -40; plutil -p "$A/Info.plist"; lipo -info "$A"/BuildRoyale; du -sh "$A") > $O/app.txt 2>&1
+          cd $GITHUB_WORKSPACE; mkdir -p $O/metal; lauf 600 $G --path . --rendering-method forward_plus --rendering-driver metal --resolution 1280x720 --audio-driver Dummy -- --aus=$O/metal --test=bilder --qual=2 --fein=1 --touch=1 --nur=lobby,dorf,figur,strasse,haus > $O/metal.txt 2>&1
+          lauf 420 $G --path . --rendering-method forward_plus --rendering-driver metal --resolution 1280x720 --audio-driver Dummy -- --aus=$O/metal --test=schau --qual=2 --fein=1 --nur=auftakt > $O/metal2.txt 2>&1
+          cd $O; for f in $(find . -type f -size +95M); do split -b 80m $f $f.teil; rm $f; done; ls -la > groesse.txt
+          git init -q -b godot-ios-bau . && git config user.name build && git config user.email build@users.noreply.github.com
+          git add -A && git commit -qm "iOS" && git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" godot-ios-bau
