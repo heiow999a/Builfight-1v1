@@ -6,7 +6,7 @@ static var BI := {}; static var PAR := PackedInt32Array(); static var RP0: Array
 var sk := Skeleton3D.new(); var waffe := MeshInstance3D.new(); var m1 := MeshInstance3D.new(); var m2 := MeshInstance3D.new(); var schirm: MeshInstance3D
 var tempo := Vector3.ZERO      # Geschwindigkeit in Weltachsen
 var neig := 0.0; var ducken := 0.0; var zielen := 0.0; var gleit := 0.0; var am_boden := true; var phase := 0.0; var geh := 0.0; var renn := 0.0; var rueck := 0.0; var schlag := 0.0; var laden := 0.0; var anlegen := 1.0; var tot := 0.0; var ax := 0.0; var az := 0.0
-var w_art := ""; var lr: Array[Quaternion] = []; var gp: Array[Vector3] = []; var gq: Array[Quaternion] = []; var _takt := 0; var _hist := 0.0; var licht := 1.0; var haut1: ShaderMaterial; var haut2: ShaderMaterial
+var w_art := ""; var lr: Array[Quaternion] = []; var gp: Array[Vector3] = []; var gq: Array[Quaternion] = []; var _takt := randi() % 12; var _hist := 0.0; var licht := 1.0; var haut1: ShaderMaterial; var haut2: ShaderMaterial
 static func bin(n: String) -> ArrayMesh:
 	var f := FileAccess.open("res://modelle/%s.bin" % n, FileAccess.READ); var nv := f.get_32(); var ni := f.get_32(); var hs := f.get_32(); var a := []; a.resize(Mesh.ARRAY_MAX)
 	var v3 := func(c: int) -> PackedVector3Array:
@@ -37,8 +37,8 @@ static func waffennetz(n: String) -> Mesh:
 func netz_fuer(n: String) -> Mesh: return teil(hacke_id) if n == "hacke" and hacke_id != "" else waffennetz(n)
 static func skelett() -> void:
 	if BI.size(): return
-	SK = (load("res://modelle/skelett.json") as JSON).data; var i := 0
-	for b: Array in SK.bones: BI[b[0]] = i; PAR.append(int(b[1])); RP0.append(Vector3(b[2][0], b[2][1], b[2][2])); RQ.append(Quaternion(b[3][0], b[3][1], b[3][2], b[3][3]).normalized()); i += 1
+	_ruhig.clear(); SK = (load("res://modelle/skelett.json") as JSON).data; var i := 0
+	for b: Array in SK.bones: BI[b[0]] = i; PAR.append(int(b[1])); _ruhig.append(b[0] in ["Spine", "Spine1", "Spine2", "Neck", "Head", "LeftShoulder", "RightShoulder"]); RP0.append(Vector3(b[2][0], b[2][1], b[2][2])); RQ.append(Quaternion(b[3][0], b[3][1], b[3][2], b[3][3]).normalized()); i += 1
 	for c: String in SK.clips:
 		var t := {}; var kl: Dictionary = SK.clips[c].t
 		for b: String in kl:
@@ -110,6 +110,8 @@ func _ziehen(tr: Transform3D) -> Transform3D:
 func _tragen(_sichtbar: bool) -> void: ruecken.visible = false # nur die Waffe in der Hand ist zu sehen
 func hell(l: float) -> void: # Raumlicht auf die Figur
 	licht = lerpf(licht, l, .12); Skins.beleuchten(self, licht)
+func fk_ab(a: int, b: int) -> void: # nur die Knochen a bis b nachrechnen (Eltern stehen immer davor)
+	for i in range(a, b): var p := PAR[i]; gq[i] = gq[p] * lr[i]; gp[i] = gp[p] + gq[p] * RP[i]
 func fk() -> void:
 	for i in PAR.size():
 		var p := PAR[i]
@@ -138,8 +140,8 @@ func schritt(dt: float) -> void:
 	if e > 90 and kam and not kam.is_position_in_frustum(global_position + Vector3(0, 1, 0)): alle = maxi(alle, 6) # hinter der Kamera bleibt nur der Schatten
 	if not _neu and _takt % alle: return # die allererste Haltung wird immer gerechnet, sonst steht die Figur einige Bilder lang in der T-Pose
 	dt = _hist; _hist = 0; _dt = dt; if e > 62500 and not _neu: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3) * (1.0 - .8 * sprung); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.62, .34, renn) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER); bereit = maxf(.8 if rueck > .55 else 0.0, bereit - dt)
-	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; landung = maxf(0, landung - dt * 2.4)
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); phase += dt * sp * lerpf(.68, .335, renn) * (1.0 - .85 * sprung) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER); bereit = maxf(.8 if rueck > .55 else 0.0, bereit - dt)
+	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; _federn(dt)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
 	elif gleit > .9: hal = Tanz.haengen(_uhr, (pend - kurve) * .9, pendv, clampf(-v.z / 14.0, 0, 1), _uhr - luft_ab)
 	elif not am_boden: hal = Tanz.fallen(_uhr, sturz, kurve, _uhr - luft_ab)
@@ -154,7 +156,7 @@ func schritt(dt: float) -> void:
 	if hal.size():
 		_frei = true
 		_haltung(hal); waffe.visible = false; ruecken.visible = false; _setzen(); return
-	var dk := ducken; ducken = maxf(ducken, sin(minf(1, landung * 1.15) * PI) * 1.15 if landung > 0 else 0.0); var hl: Array = _hieb_lage() if w_art == "hacke" else RUHE; ducken = maxf(ducken, float(hl[4]))
+	var dk := ducken; ducken = maxf(ducken, _feder); var hl: Array = _hieb_lage() if w_art == "hacke" else RUHE; ducken = maxf(ducken, float(hl[4]))
 	var I: Dictionary = KL.Idle; var W: Dictionary = KL.Walk; var R: Dictionary = KL.Run; var ti: float = Time.get_ticks_msec() * .001 / float(I.d) + float(get_instance_id() % 97) * .1
 	for i in PAR.size(): # nur die Abläufe abtasten, die gerade zählen
 		var q := RQ[i]
@@ -163,21 +165,26 @@ func schritt(dt: float) -> void:
 			var l := probe(R, phase, i) if renn > .99 else probe(W, phase, i)
 			if renn > .01 and renn <= .99: l = l.slerp(probe(R, phase, i), renn)
 			q = q.slerp(l, geh) if geh < .99 else l
+		if _ruhig[i] and geh > .01: q = q.slerp(RQ[i].slerp(q, .24), geh) # beide Hände halten die Waffe: Rumpf und Kopf bleiben ruhig, nur die Beine rennen
+		if i == 0 and sprung > .01: q = q.slerp(RQ[0], sprung * .85) # im Sprung zeigt die Hüfte nach vorn
 		lr[i] = q
-	var hoc := ducken * .40; _wurzel = Vector3(0, -hoc - .03 * geh * renn, -.04 * renn * geh + .05 * ducken); var h: int = BI.Hips
+	var hoc := ducken * .40; _wurzel = Vector3(0, -hoc - _hub, -.04 * renn * geh + .05 * ducken); var h: int = BI.Hips
 	# Hüfte folgt der Laufrichtung, Oberkörper bleibt am Ziel
 	var lauf := 0.0
 	if sp > .4: var vv := v if v.z < .3 else -v; lauf = clampf(atan2(-vv.x, -vv.z), -1.0, 1.0)
-	ax = lerpf(ax, lauf * geh, minf(1, dt * 9)); var stand := (1 - geh) * anlegen * (1 - gleit) * .38; fk(); dreh(h, Quaternion(Vector3.UP, ax - stand)); fk()
+	ax = lerpf(ax, lauf * geh, minf(1, dt * 9)); var stand := (1 - geh) * anlegen * (1 - gleit) * .38 * (1 - sprung); fk(); dreh(h, Quaternion(Vector3.UP, ax - stand)); fk()
+	if geh > .3 and renn > .3: _ausgreifen(renn * geh * (1 - sprung))
 	if ducken > .01 or gleit > .01 or stand > .05: _beine(stand)
+	_aufsetzen(dt)
 	abs_t += dt; if sprung > .01: _sprungbeine()
 	var dy := -.52 * anlegen * (1 - schlag * .5) - ax + stand if w_art != "hacke" else -ax + stand; var s1: int = BI.Spine; var s2: int = BI.Spine1; var s3: int = BI.Spine2
 	if gleit > .5: dy = 0
+	var kd := dy + ax - stand # nur die Drehung zum Anschlag gleicht der Kopf aus, sonst schaut er beim Seitwärtslaufen weg
 	var beuge := 0.0
-	if w_art == "hacke" and schlag > 0: dy += hl[2]; beuge = hl[3]
-	for i: int in [s1, s2, s3]: dreh(i, Quaternion(Vector3.UP, dy / 3.0)); fk()
-	var nq := Quaternion(Vector3.RIGHT, (neig * .85 - .10 * anlegen - .22 * renn * geh - .24 * ducken * (1 - zielen * .6) - .12 * sprung + beuge) / 3.0 * (1 - gleit)); for i: int in [s1, s2, s3]: dreh(i, nq); fk()
-	dreh(BI.Neck, Quaternion(Vector3.UP, -dy * .45)); fk(); dreh(BI.Head, Quaternion(Vector3.UP, -dy * .5) * Quaternion(Vector3.RIGHT, .16 * anlegen * zielen)); fk()
+	if w_art == "hacke" and schlag > 0: dy += hl[2]; kd += hl[2]; beuge = hl[3]
+	for i: int in [s1, s2, s3]: dreh(i, Quaternion(Vector3.UP, dy / 3.0)); fk_ab(i, 7)
+	var nq := Quaternion(Vector3.RIGHT, (neig * .85 - .10 * anlegen - .20 * renn * geh - .05 * geh - .24 * ducken * (1 - zielen * .6) - .12 * sprung + beuge) / 3.0 * (1 - gleit)); for i: int in [s1, s2, s3]: dreh(i, nq); fk_ab(i, 7)
+	dreh(BI.Neck, Quaternion(Vector3.UP, -kd * .45) * Quaternion(Vector3.RIGHT, .09 * renn * geh)); fk_ab(4, 7); dreh(BI.Head, Quaternion(Vector3.UP, -kd * .5) * Quaternion(Vector3.RIGHT, .16 * anlegen * zielen + .10 * renn * geh)); fk_ab(1, 15); _kopf_gerade()
 	if gleit > .5: _haengen()
 	elif w_art == "hacke": _hacke()
 	elif w_art != "": _halten()
@@ -228,17 +235,34 @@ func _stangengriff(S: String) -> Array: # [Ort, Fingerrichtung, Handrücken]: Ob
 func _bein(p: Dictionary, S: String, li: bool, R: Transform3D, rq: Quaternion, W: Transform3D) -> void:
 	var fz: Vector3 = p.lf if li else p.rf; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var gi: float = p.ly if li else p.ry; var ti: float = p.get("lt" if li else "rt", 0.0); var yq := Quaternion(Vector3.UP, deg_to_rad(gi)); var kipp := deg_to_rad(ti)
 	var kn := R * (fz + Vector3(0, .1525, 0) + yq * Vector3(0, .125 * sin(maxf(kipp, 0)), -.10 * (1 - cos(kipp)))); ik(o, u, fu, kn, W.basis * (yq * Vector3(0, .25, -1))); gq[fu] = rq * yq * Quaternion(Vector3.RIGHT, -kipp) * GR[fu]; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
-func _sprungbeine() -> void: # Absprung: ein Knie zieht hoch, das andere Bein streckt nach; im Fallen kommen beide Füße nach vorn unten
-	var f := smoothstep(2.5, -5.0, vy); var z := sin(_uhr * 6.0) * .02
+static var _ruhig: Array[bool] = []
+func _kopf_gerade() -> void: # Blick zum Ziel, ohne seitlich zu kippen
+	_ruhe(); var i: int = BI.Head; var q := Quaternion(Vector3.RIGHT, neig * .75 - .06 * renn * geh - .10 * _feder) * GR[i]; gq[i] = gq[i].slerp(q, .85); lr[i] = (gq[PAR[i]].inverse() * gq[i]).normalized()
+var _hub := 0.0; var _feder := 0.0; var _fkraft := 0.0; var _fzeit := 9.0; var _land_alt := 0.0
+func _federn(dt: float) -> void: # Aufsetzen: in 70 ms in die Knie, dann weich wieder hoch. Normaler Sprung nur leicht, hoher Fall tief
+	if landung > _land_alt: _fkraft = landung; _fzeit = 0
+	landung = maxf(0, landung - dt * 2.4); _land_alt = landung; _fzeit += dt; if _fzeit > .6: _feder = 0; return
+	_feder = _fkraft * _fkraft * (1.0 - .35 * geh) * (sin(_fzeit / .07 * PI * .5) if _fzeit < .07 else smoothstep(.42, .07, _fzeit))
+func _ausgreifen(f: float) -> void: # Sprint: längere Schritte statt schnellerem Trippeln
+	for S: String in ["Left", "Right"]: var o: int = BI[S + "UpLeg"]; var v: Vector3 = gp[BI[S + "Leg"]] - gp[o]; var ri := Vector3(-sin(ax), 0, -cos(ax)); dreh(o, Quaternion(ri.cross(Vector3.UP).normalized(), .16 * f * atan2(v.dot(ri), -v.y)))
+	fk_ab(15, PAR.size())
+func _aufsetzen(dt: float) -> void: # der tiefere Fuß steht auf dem Boden; die Hüfte wippt dadurch von selbst im Schritt
+	var t := 9.0; for S: String in ["Left", "Right"]: t = minf(t, minf(gp[BI[S + "ToeBase"]].y - .035, gp[BI[S + "Foot"]].y - .152))
+	var soll := clampf(_hub + t, -.06, .24) * geh * (1.0 - sprung); var d := (soll - _hub) * minf(1, dt * 22); _hub += d; _wurzel.y -= d; for i in gp.size(): gp[i].y -= d
+func _sprungbeine() -> void: # Absprung: aus dem Lauf zieht ein Knie hoch und das andere Bein streckt nach, aus dem Stand beide leicht an; im Fallen greifen die Füße nach dem Boden
+	_ruhe(); var f := smoothstep(2.0, -6.0, vy); var w := Quaternion(Vector3.UP, ax)
 	for s: float in [-1.0, 1.0]:
-		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var vorn := s == bein; var auf := Vector3(s * .13, .46, -.20) if vorn else Vector3(s * .12, .17, .34); var ab := Vector3(s * .16, .20 if vorn else .27, -.17 if vorn else .10); var ziel := auf.lerp(ab, f) + Vector3(0, z * s, 0); var qf := gq[fu]; ik(o, u, fu, gp[fu].lerp(ziel, sprung), Vector3(s * .2, .1, -1)); gq[fu] = Quaternion(Vector3.RIGHT, (lerpf(-.35 if vorn else -.75, .12, f)) * sprung) * qf; lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
-	fk()
+		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var fu: int = BI[S + "Foot"]; var vorn := s == bein
+		var auf := Vector3(s * .12, .32 if vorn else .24, -.04 if vorn else .16).lerp(Vector3(s * .11, .50, -.24) if vorn else Vector3(s * .11, .30, .42), geh); var ab := Vector3(s * .14, .20, -.10 if vorn else .06).lerp(Vector3(s * .12, .20, -.26) if vorn else Vector3(s * .12, .32, .20), geh)
+		var ziel := w * auf.lerp(ab, f); var qf := gq[fu]; ik(o, u, fu, gp[fu].lerp(ziel, sprung), w * Vector3(s * .10, .1, -1)); var fw := lerpf(-.10 if vorn else lerpf(-.45, -.95, geh), .10 if vorn else -.25, f)
+		gq[fu] = qf.slerp(w * Quaternion(Vector3.RIGHT, fw) * GR[fu], sprung); lr[fu] = (gq[u].inverse() * gq[fu]).normalized()
+	fk_ab(15, PAR.size())
 func _beine(stand: float) -> void: # Füße auf den Boden, Knie nach vorn
 	for s: float in [-1.0, 1.0]:
 		var S := "Left" if s < 0 else "Right"; var o: int = BI[S + "UpLeg"]; var u: int = BI[S + "Leg"]; var f: int = BI[S + "Foot"]; var z := gp[f] + Vector3(0, ducken * .40, 0)
 		z = z.lerp(Vector3(s * .17, .15, .20 * s - .02 + ducken * (.12 * s)), (1 - geh) * maxf(ducken, stand * 2.4) * (1 - gleit)); if gleit > .5: z = Vector3(s * .13, .34, .30 + s * .05)
 		var qf := gq[f]; ik(o, u, f, z, Vector3(s * .25, 0, -1)); var dq := Quaternion(Vector3.UP, -s * .22 - stand * .4) * Quaternion(Vector3.RIGHT, .5 * gleit); gq[f] = dq * qf; lr[f] = gq[u].inverse() * gq[f]
-	fk()
+	fk_ab(15, PAR.size())
 func _hand(S: String, finger: Vector3, ruecken: Vector3) -> void: # Handachsen ausrichten
 	var i: int = BI[S + "Hand"]; var s := -1.0 if S == "Left" else 1.0; var z := (Vector3(s, 0, 0)).cross(Vector3.UP); var y := (ruecken - finger * ruecken.dot(finger)).normalized(); var q := Basis(finger, y, finger.cross(y)) * Basis(Vector3(s, 0, 0), Vector3.UP, z).inverse(); gq[i] = q.get_rotation_quaternion() * GR[i]; lr[i] = gq[PAR[i]].inverse() * gq[i]
 static var GR: Array[Quaternion] = []

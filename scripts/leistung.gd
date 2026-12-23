@@ -1,20 +1,21 @@
 class_name Leistung
 extends Node
 # Hält die Bildrate: misst Bildzeiten, regelt zuerst die 3D-Auflösung, dann Kantenglättung, Gras, Schatten und Sichtweite. Das HUD bleibt immer scharf.
-# Regeln: langsam hoch (4 s stabil), schnell runter (0,8 s), nie zwei Dinge zugleich. Reicht alles nicht für 90/120, wird sauber auf 60 begrenzt,
-# denn gleichmäßige 60 Bilder fühlen sich besser an als 80 bis 110 schwankende. Keine Puffer, also keine zusätzliche Eingabeverzögerung.
+# Regeln: langsam hoch (4 s stabil), schnell runter (0,8 s), nie zwei Dinge zugleich. Erst wenn selbst mit allen Sparstufen keine 66 Bilder möglich sind,
+# wird auf gleichmäßige 60 begrenzt; dazwischen läuft es frei, so schnell das Gerät kann. Keine Puffer, also keine zusätzliche Eingabeverzögerung.
 # Wärme: Android meldet seinen Zustand selbst. Ab "mäßig" sinkt die Last, bevor das System den Takt drosselt; ab "stark" gilt eine feste niedrigere Bildrate.
 const FENSTER := 30
 var m: Node3D; var z := PackedFloat32Array(); var n := 0; var gut := 0.0; var schlecht := 0.0; var ruhe := 2.0; var gedeckelt := false; var decke_t := 0.0; var letzte := {}
 var warm := 0; var _warm_t := 5.0; var _strom: Object; var _sperre := 20.0; var _seit := 0.0 # _sperre: so lange muss es stabil laufen, bis eine Sparstufe zurückgenommen wird; verdoppelt sich nach jedem Fehlversuch
 func _init(main: Node3D) -> void: m = main; z.resize(FENSTER)
 func neu() -> void: gut = 0; schlecht = 0; ruhe = 1.5; n = 0; gedeckelt = false; decke_t = 0; _sperre = 20.0; _seit = 0
-func ziel() -> float: return minf(60.0 if gedeckelt else m.ziel_fps(), [999.0, 999.0, 60.0, 45.0, 30.0][warm])
+func ziel() -> float: return minf(60.0 if gedeckelt else m.ziel_fps(), [999.0, 999.0, 999.0, 60.0, 30.0][warm])
 func deckel() -> int: # Obergrenze für die Engine; 0 heißt frei bis zur Bildwiederholrate
 	var x := int(G.E.fps) if G.E.fps < 119 else 0
 	if gedeckelt: x = 60 if x == 0 else mini(x, 60)
-	if warm > 1: x = int(ziel()) if x == 0 else mini(x, int(ziel()))
+	if warm > 2: x = int(ziel()) if x == 0 else mini(x, int(ziel()))
 	return x
+func grund() -> String: return "  Handy zu warm" if warm > 2 else ("  auf 60 begrenzt" if gedeckelt else "") # steht neben der FPS-Zahl
 func setze_deckel() -> void: if Engine.max_fps != deckel(): Engine.max_fps = deckel()
 func waerme() -> int: # 0 kühl, 1 leicht, 2 mäßig, 3 stark, 4 kritisch (Android 10 oder neuer, sonst 0)
 	if G.args.has("warm"): return int(G.args["warm"])
@@ -44,14 +45,14 @@ func _process(dt: float) -> void:
 	elif gut > 4.0: _seit += gut; gut = 0; _hoch()
 	if gedeckelt:
 		decke_t += dauer
-		if decke_t > 90 and warm < 2 and schlecht <= 0: gedeckelt = false; decke_t = 0; ruhe = 2; setze_deckel() # nach eineinhalb Minuten noch einmal versuchen
+		if decke_t > 25 and warm < 2 and schlecht <= 0: gedeckelt = false; decke_t = 0; ruhe = 2; setze_deckel() # nach 25 Sekunden noch einmal versuchen
 func boden() -> float: return minf([.60, .66, .72][G.qual], m.grenze()) # tiefer wird es sichtbar grob, dann lieber andere Effekte sparen
 func _runter(last: float) -> void:
 	var vp := m.get_viewport(); var u := boden(); var x := vp.scaling_3d_scale; ruhe = .5; n = 0
 	if x > u + .01: m.aufl(maxf(u, x / sqrt(clampf(last, 1.06, 1.5)))); return # Bildpunkte wachsen quadratisch
 	if _probe > 0: _sperre = minf(_sperre * 2.0, 320.0); _probe = 0 # der letzte Versuch nach oben war zu früh
 	if G.sparen < 3: stufe(G.sparen + 1); return
-	if ziel() > 75: gedeckelt = true; decke_t = 0; stufe(1); m.aufl(lerpf(u, m.grenze(), .5)); ruhe = 1.5
+	if ziel() > 75 and last / ziel() > 1.0 / 66.0: gedeckelt = true; decke_t = 0; stufe(1); m.aufl(lerpf(u, m.grenze(), .5)); ruhe = 1.5
 var _probe := 0
 func _hoch() -> void:
 	var vp := m.get_viewport(); var o: float = m.grenze()

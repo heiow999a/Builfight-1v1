@@ -1009,7 +1009,12 @@ func _bots(dt: float) -> void:
 			var a: Akteur = akt[id]
 			if a.bot and not a.lebt: a.ki.zt = maxf(0, a.ki.zt) + dt
 			if a.bot and not a.lebt and a.ki.zt > 5: a.queue_free(); akt.erase(id)
-	for id: int in akt.keys(): var a: Akteur = akt.get(id); if a and a.bot and a.lebt: _bot(a, dt)
+	var ko := kam.global_position; var t0 := Time.get_ticks_usec()
+	for id: int in akt.keys():
+		var a: Akteur = akt.get(id); if a == null or not a.bot or not a.lebt: continue
+		var e := a.global_position.distance_squared_to(ko); var n := 1 if id == Profi.ID or e < 256 else (2 if e < 1600 else (3 if e < 4900 else 4)); a.offen += 1 # ab 16 m genügt jeder zweite Schritt, weiter weg noch weniger; dazwischen wird für jedes Bild gemittelt
+		if a.offen < n or n > 1 and a.offen < n + 3 and Time.get_ticks_usec() - t0 > 1800: a.pausiert = true; continue # Zeit für diesen Schritt ist aufgebraucht: ferne Bots kommen im nächsten dran
+		a.mal = mini(a.offen, 6); a.offen = 0; _bot(a, dt * a.mal)
 func tat_meld(a: String, b: String) -> void: if rng.randf() < .35: hud.meldung("%s  >  %s" % [a, b])
 func _frei(p: Vector3) -> Vector3:
 	var q := Vector3(p.x, 0, p.z); for i in 8: if welt.bei_haus(q.x, q.z, .8): q += Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-9, 9))
@@ -1162,8 +1167,10 @@ func _process(dt: float) -> void:
 	for fn: int in fahrz: if fahrz[fn].global_position.distance_squared_to(kam.global_position) < 180000: fahrz[fn].zeigen(dt)
 	for id: int in akt:
 		var a: Akteur = akt[id]; if (ld_takt + absi(id)) % 12 == 0: var h := welt.haus_an(a.global_position + Vector3(0, .5, 0)); a.set_meta("l", h.raum(a.global_position + Vector3(0, 1, 0)) * 1.5 if h else 1.0)
-		a.zeigen(dt, a.get_meta("l", 1.0)); _schritte(a)
+		a.wartet += dt; if a.bot and (ld_takt + absi(id)) % 4 and a.global_position.distance_squared_to(kam.global_position) > 150 and not kam.is_position_in_frustum(a.global_position + Vector3(0, 1, 0)): continue # hinter der Kamera genügt jedes vierte Bild
+		a.zeigen(a.wartet, a.get_meta("l", 1.0)); a.wartet = 0; _schritte(a)
 	sam_t += dt; if sam_t > .12: sam_t = 0; _selbst_sammeln()
+	if ld_takt % 40 == 7: for kn: int in kisten: var kd: Dictionary = kisten[kn]; if kd.node is Truhe: (kd.node as Truhe).nah((kd.p as Vector3).distance_squared_to(kam.global_position) < 700)
 	if ld_takt % 4 == 0: hacke_da = ich.waffe == "hacke" and ich.lebt and ich.modus == "boden" and not baut and edit.is_empty() and _hackbar(hackziel())
 	_luftwirkung(); _aim(dt); _chams(); kamera(dt); if ich.lebt and (dt > .012 or ld_takt % 2 == 0): _geist()
 	if edit.size(): _edit_takt()

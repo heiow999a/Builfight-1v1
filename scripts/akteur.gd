@@ -13,8 +13,14 @@ func _init(f := Color.WHITE, kit: Array = ["", "", ""]) -> void:
 	sol = Soldat.new(f, kit[0], kit[2], kit[1]); add_child(sol); kap.radius = .36; kap.height = 1.82; form.shape = kap; form.position.y = .92; add_child(form); collision_layer = 2; collision_mask = 1; floor_max_angle = deg_to_rad(52); floor_snap_length = .45; up_direction = Vector3.UP; max_slides = 4
 var g0 := Vector3.INF; var g1 := Vector3.ZERO; var gier_a := 0.0; var gier_v := 0.0
 func merk() -> void: # Lage je Rechenschritt merken, dazwischen wird für jedes Bild gemittelt
+	if pausiert and global_position == g1: pausiert = false; seit += 1; return
+	pausiert = false; seit = 0; teile = mal; mal = 1
 	g0 = g1 if g0 != Vector3.INF else global_position; g1 = global_position; if g0.distance_to(g1) > 2.5: g0 = g1
-func glatt() -> Vector3: return g0.lerp(g1, Engine.get_physics_interpolation_fraction()) if g0 != Vector3.INF and g1.distance_to(global_position) < 2.5 else global_position
+var mal := 1; var teile := 1; var seit := 0; var pausiert := false; var offen := randi() % 3; var wartet := 0.0 # entfernte Bots rechnen seltener, dafür größere Schritte
+func _gleiten() -> void:
+	if mal == 1: move_and_slide(); return
+	velocity *= mal; move_and_slide(); velocity /= mal
+func glatt() -> Vector3: return g0.lerp(g1, minf(1.0, (seit + Engine.get_physics_interpolation_fraction()) / teile)) if g0 != Vector3.INF and g1.distance_to(global_position) < 2.5 else global_position
 func kopf() -> Vector3: return global_position + Vector3(0, 1.62 if not ducken else 1.22, 0)
 func blick() -> Vector3: return Basis(Vector3.UP, gier) * (Basis(Vector3.RIGHT, neig) * Vector3.FORWARD)
 const GLEITAB := 78.0 # spätestens in dieser Höhe öffnet der Gleiter: mindestens zehn Sekunden bis zum Boden
@@ -25,12 +31,12 @@ func laufen(dt: float, boden: float) -> void:
 	if modus == "fall" or modus == "gleit":
 		luft_t += dt; var auf := modus == "gleit"; var st := smoothstep(-.45, -1.15, neig); var sink := lerpf(4.8, 7.4, st) if auf else lerpf(24.0, 38.0, st); var vor := lerpf(16.0, 9.0, st) if auf else lerpf(17.0, 9.0, st); var zv := w * vor
 		if auf and wunsch.length() < .1: zv = b * Vector3(0, 0, -6.5)
-		velocity = velocity.lerp(Vector3(zv.x, -sink, zv.z), minf(1, dt * (2.4 if auf else 1.5))); move_and_slide(); var hoehe := global_position.y - boden
+		velocity = velocity.lerp(Vector3(zv.x, -sink, zv.z), minf(1, dt * (2.4 if auf else 1.5))); _gleiten(); var hoehe := global_position.y - boden
 		if not auf and (hoehe < GLEITAB or spr and hoehe < 400 and luft_t > .8): modus = "gleit"; velocity.y *= .35; sol.schirm_auf(true)
 		if is_on_floor() or hoehe < .15: modus = "boden"; sol.landung = 1.0; sol.schirm_auf(false); velocity.y = 0; luft_t = 0
 		return
 	if flug: # Admin: Fliegen, Springen hoch, Ducken runter
-		var z3 := w * 13.0 * tempo_f * (1.35 if sprint else 1.0) + Vector3(0, ((1.0 if hoch_ else 0.0) - (1.0 if ducken else 0.0)) * 10.0, 0); velocity = velocity.lerp(z3, minf(1, dt * 10)); collision_mask = 0 if geist else 1; move_and_slide(); global_position.y = maxf(global_position.y, boden - (3.0 if geist else 0.0)); return
+		var z3 := w * 13.0 * tempo_f * (1.35 if sprint else 1.0) + Vector3(0, ((1.0 if hoch_ else 0.0) - (1.0 if ducken else 0.0)) * 10.0, 0); velocity = velocity.lerp(z3, minf(1, dt * 10)); collision_mask = 0 if geist else 1; _gleiten(); global_position.y = maxf(global_position.y, boden - (3.0 if geist else 0.0)); return
 	collision_mask = 1; var bod := is_on_floor(); var renn := sprint and wunsch.y < -.3 and not ducken and not zielen
 	if ducken: v = 2.4
 	elif zielen: v = 2.8
@@ -51,7 +57,7 @@ func laufen(dt: float, boden: float) -> void:
 	if eng > 0:
 		eng -= dt
 		if eng <= 0 and not _passt(global_position + Vector3(0, .12, 0), 1.80): eng = .08
-	var vor := global_position; var am := is_on_floor(); var soll := Vector3(velocity.x, 0, velocity.z) * dt; move_and_slide()
+	var vor := global_position; var am := is_on_floor(); var soll := Vector3(velocity.x, 0, velocity.z) * dt; _gleiten()
 	if am and velocity.y <= .5 and wunsch.length() > .1:
 		var zs := soll if soll.length() > .02 else w * .04
 		if _stufe(vor, zs): velocity.x = h.x; velocity.z = h.z # Schwung an Kanten und Stufen behalten

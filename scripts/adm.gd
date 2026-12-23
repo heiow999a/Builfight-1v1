@@ -57,7 +57,7 @@ func _menue(v: VBoxContainer, _sy: int) -> void:
 	for s: Array in SCHNELL: var b := _kn(s[1], _um.bind(s[0]), Color(.12, .42, .30, .95) if G.adm[s[0]] else Color(.12, .14, .14, .95), 15); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.set_meta("id", "q" + s[0]); q.add_child(b)
 	var h := HBoxContainer.new(); h.size_flags_vertical = SIZE_EXPAND_FILL; h.add_theme_constant_override("separation", 14); v.add_child(h); var n := VBoxContainer.new(); n.custom_minimum_size.x = 210; n.add_theme_constant_override("separation", 6); h.add_child(n)
 	for i in TABS.size(): var b := _kn(TABS[i][0], _reiter.bind(i), Color(.24, .30, .28, .95) if i == tab else Color(.09, .11, .11, .8)); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.set_meta("id", "t%d" % i); n.add_child(b)
-	var sc := ScrollContainer.new(); sc.name = "rolle"; sc.follow_focus = true; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_horizontal = SIZE_EXPAND_FILL; sc.size_flags_vertical = SIZE_EXPAND_FILL; h.add_child(sc); var l := VBoxContainer.new(); l.size_flags_horizontal = SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 7); sc.add_child(l)
+	var sc := ScrollContainer.new(); sc.scroll_deadzone = 26; sc.name = "rolle"; sc.follow_focus = true; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_horizontal = SIZE_EXPAND_FILL; sc.size_flags_vertical = SIZE_EXPAND_FILL; h.add_child(sc); var l := VBoxContainer.new(); l.size_flags_horizontal = SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 7); sc.add_child(l)
 	for e: Array in TABS[tab][1]:
 		match e[0]:
 			"h": l.add_child(m._lb(e[1], 18, Color(.40, .86, .62)))

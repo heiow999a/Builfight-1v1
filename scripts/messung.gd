@@ -8,7 +8,8 @@ func _process(_dt: float) -> void:
 	var jetzt := Time.get_ticks_usec(); var ms := (jetzt - alt) / 1000.0; alt = jetzt; visible = G.E.fps_an > 0; if not visible: ring.clear(); return
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), G.E.fps_an > 1); ring.append(ms); skript += Performance.get_monitor(Performance.TIME_PROCESS) * 1000; phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000; n += 1; t += ms; if t < 500: return
 	t = 0; var s := ring.duplicate(); s.sort(); var sum := 0.0; for x in s: sum += x
-	var mittel := sum / s.size(); var schlecht := s[int((s.size() - 1) * .99)]; text = "%d FPS" % roundi(1000 / mittel)
+	var mittel := sum / s.size(); var schlecht := s[int((s.size() - 1) * .99)]; text = "%d FPS" % roundi(1000 / mittel); var ma := get_node_or_null("/root/Main"); if ma == null: ma = get_tree().current_scene
+	if ma and ma.get("leistung"): text += ma.leistung.grund()
 	if G.E.fps_an > 1:
 		var v := get_viewport().get_viewport_rid(); var gpu := RenderingServer.viewport_get_measured_render_time_gpu(v); var cpu := RenderingServer.viewport_get_measured_render_time_cpu(v) + RenderingServer.get_frame_setup_time_cpu()
 		text += "   %.1f ms   schlechteste 1 %%: %.1f ms\nSpiellogik %.1f   Physik %.1f   Zeichnen CPU %.1f   Grafikchip %s\n%d Aufrufe   %dk Dreiecke   Auflösung %d %%   Sparstufe %d" % [mittel, schlecht, skript / n, phys / n, cpu, "%.1f" % gpu if gpu > .01 else "nicht messbar", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000, roundi(get_viewport().scaling_3d_scale * 100), G.sparen]

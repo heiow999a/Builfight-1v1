@@ -36,8 +36,12 @@ func _ready() -> void:
 	bauen(); rumpf.mesh = _rumpf; deckel.mesh = _deckel; deckel.position = Vector3(0, H, -T * .5)
 	for m: MeshInstance3D in [rumpf, deckel]: m.visibility_range_end = 90; m.material_overlay = _gold; add_child(m)
 	var g := MeshInstance3D.new(); g.mesh = Spiel._ring(4); g.scale = Vector3(1.9, 1, 1.9); g.position.y = .02; g.visibility_range_end = 45; add_child(g); glanz.append(g)
-	var f := CPUParticles3D.new(); f.amount = 9; f.lifetime = 1.8; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.8, .4, .5); f.position.y = .5; f.direction = Vector3.UP; f.gravity = Vector3(0, .25, 0); f.initial_velocity_max = .35; f.scale_amount_min = .4; f.mesh = _funkennetz(); f.visibility_range_end = 30; add_child(f); glanz.append(f)
 	var k := StaticBody3D.new(); var c := CollisionShape3D.new(); var bx := BoxShape3D.new(); bx.size = Vector3(B, H + DH * .7, T); c.shape = bx; c.position.y = bx.size.y * .5; k.add_child(c); add_child(k); set_process(false)
+var funken: CPUParticles3D
+func nah(an: bool) -> void: # Funken gibt es nur an Truhen in der Nähe: fast 300 auf der Karte rechneten sonst jedes Bild mit
+	if an == (funken != null): return
+	if not an: funken.queue_free(); funken = null; return
+	if zustand == ZU: funken = CPUParticles3D.new(); var f := funken; f.amount = 9; f.lifetime = 1.8; f.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX; f.emission_box_extents = Vector3(.8, .4, .5); f.position.y = .5; f.direction = Vector3.UP; f.gravity = Vector3(0, .25, 0); f.initial_velocity_max = .35; f.scale_amount_min = .4; f.mesh = _funkennetz(); add_child(f)
 static func _funkennetz() -> Mesh:
 	if _funke == null: var fm := SphereMesh.new(); fm.radius = .016; fm.height = .032; fm.radial_segments = 5; fm.rings = 3; fm.material = _licht; _funke = fm
 	return _funke
@@ -48,7 +52,7 @@ static func _lichtsaeule() -> Mesh: # weicher Lichtkegel aus dem Inneren, addier
 	var m := ShaderMaterial.new(); m.shader = sh; z.material = m; _saeule = z; return z
 func _nur_offen() -> void: # Schimmer, Ring und Funken gehören nur zur geschlossenen Truhe
 	for n in glanz: n.queue_free()
-	glanz.clear(); rumpf.material_overlay = null; deckel.material_overlay = null
+	nah(false); glanz.clear(); rumpf.material_overlay = null; deckel.material_overlay = null
 func leer() -> void: # jemand weit weg hat sie schon geplündert: ohne Schau gleich offen
 	if zustand != ZU: return
 	zustand = OFFEN; _nur_offen(); deckel.rotation.x = OFFENW

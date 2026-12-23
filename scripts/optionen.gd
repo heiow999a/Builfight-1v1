@@ -8,14 +8,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); z_index = 30; theme = _gross(L.theme.duplicate()); var d := ColorRect.new(); d.color = Color(.02, .03, .05, .78); d.set_anchors_and_offsets_preset(PRESET_FULL_RECT); d.offset_left = -300; d.offset_right = 300; add_child(d); tafel = PanelContainer.new(); tafel.add_theme_stylebox_override("panel", L.flaeche(Color(.07, .095, .12, .98), 10, Color(1, 1, 1, .12), 24, 18)); tafel.set_anchors_and_offsets_preset(PRESET_FULL_RECT); tafel.offset_left = 40; tafel.offset_right = -40; tafel.offset_top = 22; tafel.offset_bottom = -18; add_child(tafel)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 14); tafel.add_child(v); var h := HBoxContainer.new(); v.add_child(h); var t := L.text("Optionen", 30, Lobby.HELL, true); t.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(t); x_b = L.knopf("Schließen", zu, Color(.62, .18, .15), 24); x_b.custom_minimum_size = Vector2(230, 72); h.add_child(x_b); var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 8); v.add_child(r)
 	for i in SEITEN.size(): var b := L.knopf(SEITEN[i], zeige.bind(i), Lobby.FELD, 22); b.size_flags_horizontal = SIZE_EXPAND_FILL; b.custom_minimum_size.y = 68; r.add_child(b); reiter.append(b)
-	var sc := ScrollContainer.new(); sc.follow_focus = true; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(sc); inhalt = VBoxContainer.new(); inhalt.size_flags_horizontal = SIZE_EXPAND_FILL; inhalt.add_theme_constant_override("separation", 10); sc.add_child(inhalt); zeige(1 if G.pad else 0)
+	var sc := ScrollContainer.new(); sc.scroll_deadzone = 26; sc.follow_focus = true; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.size_flags_vertical = SIZE_EXPAND_FILL; v.add_child(sc); inhalt = VBoxContainer.new(); inhalt.size_flags_horizontal = SIZE_EXPAND_FILL; inhalt.add_theme_constant_override("separation", 10); sc.add_child(inhalt); zeige(1 if G.pad else 0)
 func zu() -> void: G.sichern(); m.opt = null; queue_free()
 func _gross(c: Theme) -> Theme: # große Schieberegler zum Anfassen
 	var g := GradientTexture2D.new(); var gr := Gradient.new(); gr.colors = PackedColorArray([Color(1, 1, 1), Color(1, 1, 1), Color(1, 1, 1, 0)]); gr.offsets = PackedFloat32Array([0, .86, 1]); g.gradient = gr; g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(1, .5); g.width = 40; g.height = 40
 	for n: String in ["grabber", "grabber_highlight", "grabber_disabled"]: c.set_icon(n, "HSlider", g)
 	c.set_stylebox("slider", "HSlider", L.flaeche(Color(.02, .03, .05), 6, Color(0, 0, 0, 0), 0, 6)); c.set_stylebox("grabber_area", "HSlider", L.flaeche(Lobby.GOLD, 6, Color(0, 0, 0, 0), 0, 6)); c.set_stylebox("grabber_area_highlight", "HSlider", L.flaeche(Lobby.GOLD, 6, Color(0, 0, 0, 0), 0, 6)); return c
 func zeige(i: int) -> void:
-	tab = i; for c in inhalt.get_children(): inhalt.remove_child(c); c.queue_free()
+	tab = i; for c in inhalt.get_children(): (c as CanvasItem).hide(); c.queue_free()
 	for k in reiter.size(): L.farbe(reiter[k], Lobby.BLAU if k == i else Lobby.FELD)
 	match i:
 		0:
