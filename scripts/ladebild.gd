@@ -1,7 +1,7 @@
 class_name Ladebild
 extends Control
 # Ladebildschirm: Logo, darunter mittig der Balken mit Prozentzahl
-var wert := 0.0; var soll := 0.0; var was := "Starte"; var tf: Font = load("res://bilder/titel.ttf"); var f: Font = load("res://bilder/text.ttf"); var bg: Texture2D = load("res://bilder/m_br_h.jpg"); var t := 0.0; var aus := -1.0
+var wert := 0.0; var soll := 0.0; var was := "Starte"; var tf: Font = load("res://bilder/titel.ttf"); var f: Font = load("res://bilder/text.ttf"); var bg: Texture2D = load("res://bilder/lade.jpg"); var t := 0.0; var aus := -1.0
 const TEXTE := {Boden = "Gelände wird geformt"}
 func _ready() -> void: set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; z_index = 50
 func stand(x: float, s: String) -> void: soll = x; wert = maxf(wert, x - .04); was = s; queue_redraw()

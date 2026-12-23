@@ -25,14 +25,14 @@ static func anwenden(s: Soldat, id: String) -> void: # überall derselbe Weg; Ru
 	s.skin_id = id; s.ersatz = ""
 	if not Nachlader.da(id): Nachlader.anfordern(id); Nachlader.warten(s); id = Nachlader.skin(id); s.ersatz = id
 	if id == "": id = "s00"
-	var echt := id in ECHT; s.knochen(id); s.m1.mesh = Soldat.teil(id); s.m2.mesh = null if echt else Soldat.teil(id + "f"); s.m1.visibility_range_end = 260.0 if echt else 22.0
+	s.knochen(id); s.m1.mesh = Soldat.teil(id); s.m2.mesh = Soldat.teil(id + "f")
 	s.haut1 = material(id).duplicate(); s.haut2 = s.haut1; s.m1.material_override = s.haut1; s.m2.material_override = s.haut2; beleuchten(s, s.licht)
 static func beleuchten(s: Soldat, l: float) -> void: # Raumhelligkeit und Teamtönung des Rekruten
 	var k := lerpf(.62, 1.0, l); var t := Vector3(s.farbe.r * .90, s.farbe.g * .88, s.farbe.b * .84) if s.skin_id == "" and s.farbe != Color.WHITE else Vector3.ONE
 	for m: ShaderMaterial in [s.haut1, s.haut2]: m.set_shader_parameter("licht", k); m.set_shader_parameter("toenung", t)
 static func vorladen(id: String) -> void:
 	if id == "": id = "s00"
-	material(id); Soldat.teil(id); if not id in ECHT: Soldat.teil(id + "f")
+	material(id); Soldat.teil(id); Soldat.teil(id + "f")
 static func gleich(a: Soldat, b: Soldat) -> String: # Prüfung: tragen zwei Figuren wirklich dasselbe? "" = ja
 	if a.m1.mesh != b.m1.mesh or a.m2.mesh != b.m2.mesh: return "anderes Netz"
 	if a.haut1.shader != b.haut1.shader: return "anderer Shader"

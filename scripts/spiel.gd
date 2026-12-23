@@ -50,7 +50,7 @@ func beginnen(m: String, s: int) -> void:
 			ich.global_position = Vector3(8, .3, 40); _voll(ich); ich.gier = 0; zr = 9999; hud.hinweis("Übung: frei bauen, unbegrenzt Material", 4)
 	if m != "duell": _fahrzeuge_setzen()
 	if m == "bau": _fz_neu(901, "quad", Vector3(12, 0, 47), .4); _fz_neu(902, "kopter", Vector3(-150, 0, 46), .2)
-	kpos = ich.kopf(); hud.start(self)
+	_feuer_bauen(); kpos = ich.kopf(); hud.start(self)
 func _voll(a: Akteur) -> void:
 	a.slots = [{art = "gewehr", st = 2, mag = 30}, {art = "flinte", st = 2, mag = 5}, {art = "smg", st = 1, mag = 32}, {art = "praezision", st = 2, mag = 1}, {art = "platte", n = 3}]; a.vorrat = {leicht = 160, mittel = 180, schwer = 20, schrot = 40}; a.platz = 1; a.waffe = "gewehr"; a.stufe = 2; a.mat = {holz = 500, ziegel = 300, metall = 300}; a.hp = 100; a.sch = 50; a.lebt = true
 func _br_start(ids: Array) -> void:
@@ -483,13 +483,13 @@ func schuss_zeigen(id: int, e: Vector3, w: String) -> void:
 	if not akt.has(id): return
 	var a: Akteur = akt[id]; var m := a.muendung(); a.sol.rueck = 1.0; ton.da(w, m, 6 if a == ich else 4); blitz.global_position = m; blitz.light_energy = 2.6; _feuer(a, m); _spur(m, e); staub(e, .35); hud.laut_da(a, m, "schuss")
 var huelsen: Array[RigidBody3D] = []; var hu_i := 0; var flamme: MeshInstance3D; var flamme_t := 0.0
+func _feuer_bauen() -> void: # beim Rundenstart, damit der erste Schuss nicht ruckelt
+	flamme = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(.42, .42); var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(.96, .5); g.width = 64; g.height = 64; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .18, .45, 1.0]); gr.colors = PackedColorArray([Color(1, .96, .82, 1), Color(1, .78, .36, .85), Color(1, .42, .10, .22), Color(1, .3, .05, 0)]); g.gradient = gr
+	var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.albedo_texture = g; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; q.material = mt; flamme.mesh = q; flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(flamme)
+	var hm := CylinderMesh.new(); hm.top_radius = .0055; hm.bottom_radius = .0065; hm.height = .036; hm.radial_segments = 8; hm.rings = 1; var ms := StandardMaterial3D.new(); ms.albedo_color = Color(.80, .60, .27); ms.metallic = .9; ms.roughness = .32; hm.material = ms; var form := SphereShape3D.new(); form.radius = .012
+	for i in 16: var k := RigidBody3D.new(); k.mass = .02; k.collision_layer = 0; k.collision_mask = 1; k.freeze = true; k.visible = false; k.continuous_cd = true; var mi := MeshInstance3D.new(); mi.mesh = hm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(mi); var c := CollisionShape3D.new(); c.shape = form; k.add_child(c); add_child(k); huelsen.append(k)
 func _feuer(a: Akteur, m: Vector3) -> void: # Mündungsfeuer und ausgeworfene Hülse, die mit echter Physik zu Boden fällt
-	if m.distance_squared_to(kam.global_position) > 900: return
-	if flamme == null:
-		flamme = MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(.42, .42); var g := GradientTexture2D.new(); g.fill = GradientTexture2D.FILL_RADIAL; g.fill_from = Vector2(.5, .5); g.fill_to = Vector2(.96, .5); g.width = 64; g.height = 64; var gr := Gradient.new(); gr.offsets = PackedFloat32Array([0.0, .18, .45, 1.0]); gr.colors = PackedColorArray([Color(1, .96, .82, 1), Color(1, .78, .36, .85), Color(1, .42, .10, .22), Color(1, .3, .05, 0)]); g.gradient = gr
-		var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; mt.albedo_texture = g; mt.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; mt.billboard_keep_scale = true; mt.cull_mode = BaseMaterial3D.CULL_DISABLED; q.material = mt; flamme.mesh = q; flamme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(flamme)
-		var hm := CylinderMesh.new(); hm.top_radius = .0055; hm.bottom_radius = .0065; hm.height = .036; hm.radial_segments = 8; hm.rings = 1; var ms := StandardMaterial3D.new(); ms.albedo_color = Color(.80, .60, .27); ms.metallic = .9; ms.roughness = .32; hm.material = ms; var form := SphereShape3D.new(); form.radius = .012
-		for i in 16: var k := RigidBody3D.new(); k.mass = .02; k.collision_layer = 0; k.collision_mask = 1; k.freeze = true; k.visible = false; k.continuous_cd = true; var mi := MeshInstance3D.new(); mi.mesh = hm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; k.add_child(mi); var c := CollisionShape3D.new(); c.shape = form; k.add_child(c); add_child(k); huelsen.append(k)
+	if flamme == null or m.distance_squared_to(kam.global_position) > 900: return
 	flamme.global_position = m + a.blick() * .06; flamme.scale = Vector3.ONE * randf_range(.7, 1.25); flamme.visible = true; flamme_t = .045
 	var h := huelsen[hu_i]; hu_i = (hu_i + 1) % huelsen.size(); var b := Basis(Vector3.UP, a.gier); h.freeze = false; h.global_transform = Transform3D(b * Basis(Vector3.RIGHT, PI / 2), m - a.blick() * .38 + b * Vector3(.04, .03, 0)); h.linear_velocity = a.velocity + b * Vector3(randf_range(1.4, 2.3), randf_range(1.5, 2.3), randf_range(-.1, .6)); h.angular_velocity = Vector3(randf_range(-20, 20), randf_range(-20, 20), randf_range(-20, 20)); h.visible = true; h.sleeping = false
 func _spur(a: Vector3, b: Vector3) -> void:

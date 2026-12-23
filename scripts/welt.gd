@@ -542,7 +542,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
-	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 1500][G.qual], x0 = x0, z0 = z0}
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 2100][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
