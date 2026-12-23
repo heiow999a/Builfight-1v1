@@ -129,7 +129,9 @@ func _linien() -> void: # alles im Kartenausschnitt, scharf in jeder Vergrößer
 	if s.auftakt and s.auftakt.phase in ["insel", "flug"]: # Flugbahn
 		var p1: Vector2 = B.call(Vector2(s.auftakt.a.x, s.auftakt.a.z)); var p2: Vector2 = B.call(Vector2(s.auftakt.b.x, s.auftakt.b.z)); L.draw_line(p1, p2, Color(1, .80, .28), 4 * S, true); var d := (p2 - p1).normalized() * 17 * S
 		for i in 3: var e := p1.lerp(p2, .3 + .2 * i); L.draw_colored_polygon(PackedVector2Array([e, e - d + d.orthogonal() * .6, e - d - d.orthogonal() * .6]), Color(1, .80, .28))
-	for x: Array in Welt.ORTE: _txt(L, B.call(Vector2(x[1], x[2] - x[4] - 5)), x[0], (19 if x[3] >= 70 else 15) * S * lerpf(1.0, 1.25, clampf((sicht.zoom - 1) / 3, 0, 1)), Color(1, .95, .74) if x[3] >= 70 else Color(1, .99, .94))
+	for x: Array in Welt.ORTE: # Namen am Rand rücken nach innen, solange der Ort im Bild ist
+		var g := (19 if x[3] >= 70 else 15) * S * lerpf(1.0, 1.25, clampf((sicht.zoom - 1) / 3, 0, 1)); var hb := f.get_string_size(x[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(g)).x * .5 + 5 * S; var q: Vector2 = B.call(Vector2(x[1], x[2] - x[4] - 5)); var m: Vector2 = B.call(Vector2(x[1], x[2])); if Rect2(Vector2.ZERO, sicht.feld.size).has_point(m): q = q.clamp(Vector2(hb, g + 2 * S), sicht.feld.size - Vector2(hb, 4 * S))
+		_txt(L, q, x[0], g, Color(1, .95, .74) if x[3] >= 70 else Color(1, .99, .94))
 	var n := 0
 	for id: int in s.akt:
 		var a: Akteur = s.akt[id]; if a.bot or a.team != s.ich.team and a != s.ich: continue

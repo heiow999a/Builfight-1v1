@@ -67,7 +67,7 @@ static func kiefer(h: float, seed_: int, kahl := .50) -> ArrayMesh: # hoher kahl
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .0165 + .07], [Vector3(0, .6, 0), h * .0130 + .04]]; var x := Vector3.ZERO; var bie := r.randf_range(-.016, .016) * h
 	for k in range(1, 6): x = Vector3(sin(k * .55) * bie + r.randfn(0, .035), h * k / 5.0 * .96, r.randfn(0, .035) + cos(k * .5) * bie * .5); p.append([x, lerpf(h * .0130 + .04, .03, k / 5.0)])
 	var an := func(f: float) -> Vector3: return _kurve(p, 1.0 + f / .965 * 5.0)[0]
-	var kt := Karten.new(); kt.tn = Color(.80, .92, .70); var ae := []; var kern := Vector3(x.x, h * lerpf(kahl, 1, .35), x.z); var na := 13
+	var kt := Karten.new(); kt.tn = Color(.62, .78, .64); var ae := []; var kern := Vector3(x.x, h * lerpf(kahl, 1, .35), x.z); var na := 13
 	for a in na:
 		var f := lerpf(kahl, .97, pow((a + .5 * r.randf()) / na, .92)); var st: Vector3 = an.call(f); var o := (f - kahl) / (1 - kahl); var w := a * 2.39996 + r.randfn(0, .3); var lang := h * lerpf(.205, .075, o) * r.randf_range(.66, 1.25); var ri := Vector3(cos(w), lerpf(.10, .95, o) + r.randfn(0, .10), sin(w)).normalized(); var en := st + ri * lang; ae.append([st, en, h * lerpf(.0060, .003, o), .012])
 		for z in (5 if o < .6 else 4): # benadelte Zweige am Ast, außen dichter
@@ -80,7 +80,7 @@ static func birke(h: float, seed_: int) -> ArrayMesh: # schlank, feine Äste, h�
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .0105 + .055], [Vector3(0, .5, 0), h * .0085 + .035]]; var x := Vector3.ZERO; var bie := r.randf_range(-.03, .03) * h
 	for k in range(1, 6): x = Vector3(sin(k * .5) * bie + r.randfn(0, .04), h * k / 5.0 * .97, r.randfn(0, .04) - sin(k * .4) * bie * .6); p.append([x, lerpf(h * .0085 + .035, .014, k / 5.0)])
 	var an := func(f: float) -> Vector3: return _kurve(p, 1.0 + f / .965 * 5.0)[0]
-	var kt := Karten.new(); kt.tn = Color(.92, 1.0, .74); var ae := []; var kern := Vector3(x.x * .5, h * .60, x.z * .5); var na := 17
+	var kt := Karten.new(); kt.tn = Color(.76, .90, .64); var ae := []; var kern := Vector3(x.x * .5, h * .60, x.z * .5); var na := 17
 	for a in na:
 		var o := (a + .6 * r.randf()) / na; var f := lerpf(.24, .95, o); var st: Vector3 = an.call(f); var w := a * 2.39996 + r.randfn(0, .3); var lang := h * (.055 + .15 * sin(PI * pow(1.0 - o, .75) * .86)) * r.randf_range(.75, 1.2); var ri := Vector3(cos(w), lerpf(.75, 1.5, o), sin(w)).normalized(); var en := st + ri * lang; ae.append([st, en, h * lerpf(.0042, .002, o), .008])
 		for z in 6:
@@ -92,7 +92,7 @@ static func birke(h: float, seed_: int) -> ArrayMesh: # schlank, feine Äste, h�
 static func laubbaum(h: float, seed_: int) -> ArrayMesh: # Ahorn oder Linde: gerader Stamm, durchgehende eiförmige Krone mit unruhigem Rand
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .017 + .07], [Vector3(0, .5, 0), h * .0135 + .04]]
 	for k in range(1, 6): p.append([Vector3(r.randfn(0, .05), h * k / 5.0 * .92, r.randfn(0, .05)), lerpf(h * .0135 + .04, .02, k / 5.0)])
-	var kt := Karten.new(); kt.tn = Color(.88, .98, .76); var ae := []; var kern := Vector3(0, h * .60, 0); var ry := h * .385; var rx := h * .27; var N := 58; var beul := r.randf() * TAU
+	var kt := Karten.new(); kt.tn = Color(.76, .90, .70); var ae := []; var kern := Vector3(0, h * .60, 0); var ry := h * .385; var rx := h * .27; var N := 58; var beul := r.randf() * TAU
 	for k in N: # gleichmäßig über das Ei verteilte Laubballen, einige innen, damit nichts durchscheint
 		var yy := 1.0 - 2.0 * (k + .5) / N; var ph := k * 2.39996; var ra := sqrt(1 - yy * yy); var inn := k % 4 == 3; var u := (r.randf_range(.38, .62) if inn else r.randf_range(.80, 1.0)) * (1.0 + .10 * sin(ph * 2.0 + beul) + .07 * sin(yy * 7.0 + beul)); var pos := kern + Vector3(cos(ph) * ra * rx * lerpf(1.08, .80, clampf(yy * .5 + .5, 0, 1)), yy * ry, sin(ph) * ra * rx * lerpf(1.08, .80, clampf(yy * .5 + .5, 0, 1))) * u
 		if k % 5 == 0 and yy < .75: var st: Vector3 = _kurve(p, 1.0 + clampf((pos.y - h * .16) / (h * .92), .24, .8) * 5.0)[0]; ae.append([st, st.lerp(pos, .9), h * .0045, .012])

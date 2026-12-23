@@ -9,7 +9,7 @@ void sky() {
 	float gl = dot(a, vec3(.3, .5, .2)); a = mix(a, vec3(gl) * vec3(.94, 1., 1.05), .34) * 1.12 + vec3(.035, .045, .055); // weniger sattes Blau, leichter Dunst
 	vec3 dunst = vec3(.60, .68, .76); a = mix(a, dunst, smoothstep(.075, .0, h) * .75); if (!AT_CUBEMAP_PASS) { // zwei bewaldete Hügelketten im Dunst
 		float el = h * PI, az = atan(EYEDIR.x, -EYEDIR.z); float k1 = .045 + .085 * kamm(az, 1.3) + .0022 * wipfel(az, 900.), k2 = .022 + .055 * kamm(az, 4.7) + .0045 * wipfel(az, 620.);
-		a = mix(a, vec3(.40, .485, .54), smoothstep(k1 + .0010, k1 - .0010, el) * .93); a = mix(a, vec3(.235, .305, .285) * (.92 + .16 * wipfel(az, 210.)), smoothstep(k2 + .0008, k2 - .0008, el) * .95); a = mix(a, dunst, smoothstep(.030, -.004, el) * .55);
+		a = mix(a, vec3(.47, .555, .62), smoothstep(k1 + .0010, k1 - .0010, el) * .93); a = mix(a, vec3(.375, .455, .475) * (.92 + .16 * wipfel(az, 210.)), smoothstep(k2 + .0008, k2 - .0008, el) * .95); a = mix(a, dunst, smoothstep(.030, -.004, el) * .55);
 	}
 	COLOR = mix(a, AT_CUBEMAP_PASS ? boden * 1.7 : boden, smoothstep(.0, -.03, h)) * kraft;
 }

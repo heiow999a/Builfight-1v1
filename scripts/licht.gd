@@ -5,7 +5,7 @@ static func aufbauen(p: Node3D) -> Array:
 	var we := WorldEnvironment.new(); var e := Environment.new(); var sk := Sky.new(); var pm := ShaderMaterial.new(); pm.shader = load("res://shaders/himmel.gdshader"); pm.set_shader_parameter("b", load("res://himmel/himmel.jpg")); pm.set_shader_parameter("dreh", DREH); sk.sky_material = pm; sk.radiance_size = Sky.RADIANCE_SIZE_128 if G.qual else Sky.RADIANCE_SIZE_64; sk.process_mode = Sky.PROCESS_MODE_QUALITY
 	e.background_mode = Environment.BG_SKY; e.sky = sk; e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY; e.ambient_light_energy = 2.7; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; e.background_energy_multiplier = .92
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES; e.tonemap_exposure = .70; e.tonemap_white = 7.0
-	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_light_color = Color(.60, .68, .76); e.fog_density = .0011; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = .2; e.fog_sun_scatter = .06
+	e.fog_enabled = true; e.fog_mode = Environment.FOG_MODE_EXPONENTIAL; e.fog_light_color = Color(.60, .68, .76); e.fog_density = .0011; e.fog_light_energy = .82; e.fog_sky_affect = 0.0; e.fog_aerial_perspective = .2; e.fog_sun_scatter = .06
 	e.adjustment_enabled = true; e.adjustment_contrast = .95; e.adjustment_saturation = .88
 	e.glow_enabled = G.qual == 2; e.glow_intensity = .35; e.glow_strength = .9; e.glow_bloom = .02; e.glow_hdr_threshold = 1.1; e.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT # dezent, nur Quality
 	we.environment = e; p.add_child(we)

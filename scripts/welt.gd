@@ -161,7 +161,7 @@ func gelaende() -> void:
 		for z in range(-488, -260):
 			var d := Gebiete.see(x, z); if absf(d) < 5: var c := karte.get_pixel(x + HK, z + HK); c.g = maxf(c.g, 1.0 - absf(d) / 5.0); karte.set_pixel(x + HK, z + HK, c)
 	for f: Array in Gebiete.FELD: # Äcker: Erde mit Furchen
-		for x in int(f[2]): for z in int(f[3]): var c := karte.get_pixel(int(f[0]) + x + HK, int(f[1]) + z + HK); c.g = .95 if (f[4] == "brach" and x % 2 == 0) else .72; karte.set_pixel(int(f[0]) + x + HK, int(f[1]) + z + HK, c)
+		for x in int(f[2]): for z in int(f[3]): var c := karte.get_pixel(int(f[0]) + x + HK, int(f[1]) + z + HK); c.g = .95 if f[4] == "brach" and x % 2 == 0 else .72; c.b = {weizen = .6, mais = 1.0, sonne = 1.0}.get(f[4], 0.0); karte.set_pixel(int(f[0]) + x + HK, int(f[1]) + z + HK, c)
 	for h: Array in plan(): # Höfe und Trampelpfade um Häuser
 		var sp := {halle = [3, 5], lager = [3, 4], kontor = [3, 3], kate = [2, 2], huette = [2, 1], schuppen = [1, 2]}.get(h[0], [3, 2]) as Array; var x0: float = h[1] * G.T; var z0: float = h[2] * G.T; var w: float = sp[0] * G.T; var l: float = sp[1] * G.T; var werk: bool = x0 > 75 and z0 < -70
 		for x in range(int(x0) - 6, int(x0 + w) + 7):
@@ -618,7 +618,7 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 		elif c.g > .25: g *= .78; if u > .60: continue
 		elif fl < -.28 and u > .6: continue
 		var w := .5 + .5 * nk.get_noise_2d(x * 3.1 + 70, z * 3.1); if G.qual == 2 and c.g < .2: g *= 1.0 + .55 * smoothstep(.45, .8, .5 + .5 * nk.get_noise_2d(x * 5.3 + 210, z * 5.3)) # hohe Wiesenstücke
-		var ton := Color(.82, .92, .80).lerp(Color(1.06, .98, .80), clampf(w * 1.3 - .25, 0, 1)) * (.86 + .24 * v)
+		var ton := Color(.82, .92, .80).lerp(Color(.92, .88, .70), clampf(w * 1.3 - .25, 0, 1)) * (.86 + .24 * v)
 		_job.li.append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(g * 1.05, g * r.randf_range(.62, .95), g * 1.05)), Vector3(x, hoch(x, z), z))); _job.fa.append(ton); _job.cu.append(Color(r.randi() % 2, r.randi() % 2, 0, 0))
 	if (_job.li as Array).size():
 		var li: Array = _job.li; var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = _gras_n[0]; mm.instance_count = li.size(); var mi := Vector3(x0 + GK * .5, (li[0] as Transform3D).origin.y, z0 + GK * .5)
