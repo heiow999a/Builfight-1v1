@@ -1,0 +1,89 @@
+ausgabe:
+total 12
+drwxr-xr-x  3 runner runner 4096 Dec 23 02:04 .
+drwxr-xr-x 18 runner runner 4096 Dec 23 02:04 ..
+drwxr-xr-x  3 runner runner 4096 Dec 23 02:04 web
+
+ausgabe/web:
+total 69660
+drwxr-xr-x 3 runner runner     4096 Dec 23 02:04 .
+drwxr-xr-x 3 runner runner     4096 Dec 23 02:04 ..
+-rw-r--r-- 1 runner runner    57996 Dec 23 02:04 index.apple-touch-icon.png
+-rw-r--r-- 1 runner runner     1242 Dec 23 02:04 index.apple-touch-icon.png.import
+-rw-r--r-- 1 runner runner     2973 Dec 23 02:04 index.audio.position.worklet.js
+-rw-r--r-- 1 runner runner     7298 Dec 23 02:04 index.audio.worklet.js
+-rw-r--r-- 1 runner runner     8203 Dec 23 02:04 index.html
+-rw-r--r-- 1 runner runner    50694 Dec 23 02:04 index.icon.png
+-rw-r--r-- 1 runner runner     1182 Dec 23 02:04 index.icon.png.import
+-rw-r--r-- 1 runner runner   315759 Dec 23 02:04 index.js
+-rw-r--r-- 1 runner runner 61317773 Dec 23 02:04 index.pck.gz
+-rw-r--r-- 1 runner runner   126381 Dec 23 02:04 index.png
+-rw-r--r-- 1 runner runner     1156 Dec 23 02:04 index.png.import
+-rw-r--r-- 1 runner runner  9396523 Dec 23 02:04 index.wasm.gz
+drwxr-xr-x 2 runner runner     4096 Dec 23 02:04 paket
+/tmp/out:
+total 8724
+drwxr-xr-x  3 runner runner   4096 Dec 23 02:22 .
+drwxrwxrwt 18 root   root     4096 Dec 23 02:21 ..
+-rw-r--r--  1 runner runner      0 Dec 23 02:04 ext.txt
+-rw-r--r--  1 runner runner   3944 Dec 23 02:04 ext0.txt
+-rw-r--r--  1 runner runner    105 Dec 23 02:04 extra.txt
+-rw-r--r--  1 runner runner   1164 Dec 23 02:04 groesse.txt
+-rw-r--r--  1 runner runner  80392 Dec 23 02:04 import.txt
+-rw-r--r--  1 runner runner   2263 Dec 23 02:04 import2.txt
+-rw-r--r--  1 runner runner   1923 Dec 23 02:05 netz_gast.txt
+-rw-r--r--  1 runner runner   1932 Dec 23 02:05 netz_host.txt
+-rw-r--r--  1 runner runner   3013 Dec 23 02:04 packen.txt
+-rw-r--r--  1 runner runner   1152 Dec 23 02:22 schau.txt
+-rw-r--r--  1 runner runner 441409 Dec 23 02:15 schau_1.png
+-rw-r--r--  1 runner runner 357690 Dec 23 02:19 schau_11.png
+-rw-r--r--  1 runner runner 292756 Dec 23 02:19 schau_13.png
+-rw-r--r--  1 runner runner 306414 Dec 23 02:20 schau_15.png
+-rw-r--r--  1 runner runner 301444 Dec 23 02:21 schau_17.png
+-rw-r--r--  1 runner runner 303958 Dec 23 02:21 schau_19.png
+-rw-r--r--  1 runner runner 443934 Dec 23 02:16 schau_3.png
+-rw-r--r--  1 runner runner 438669 Dec 23 02:17 schau_5.png
+-rw-r--r--  1 runner runner 381514 Dec 23 02:17 schau_7.png
+-rw-r--r--  1 runner runner 359482 Dec 23 02:18 schau_9.png
+-rw-r--r--  1 runner runner   3766 Dec 23 02:14 steuer.txt
+-rw-r--r--  1 runner runner  62302 Dec 23 02:14 steuer_admin.png
+-rw-r--r--  1 runner runner  53758 Dec 23 02:14 steuer_code.png
+-rw-r--r--  1 runner runner 215643 Dec 23 02:12 steuer_karte.png
+-rw-r--r--  1 runner runner 235046 Dec 23 02:13 steuer_pad.png
+-rw-r--r--  1 runner runner 307252 Dec 23 02:12 steuer_touch.png
+drwxr-xr-x  3 runner runner   4096 Dec 23 02:22 web
+-rw-r--r--  1 runner runner  86592 Dec 23 02:04 web.txt
+-rw-r--r--  1 runner runner 442929 Dec 23 02:06 web_0.png
+-rw-r--r--  1 runner runner 272355 Dec 23 02:08 web_10.png
+-rw-r--r--  1 runner runner 355314 Dec 23 02:09 web_17.png
+-rw-r--r--  1 runner runner 355369 Dec 23 02:10 web_18.png
+-rw-r--r--  1 runner runner 354113 Dec 23 02:10 web_19.png
+-rw-r--r--  1 runner runner 355708 Dec 23 02:10 web_20.png
+-rw-r--r--  1 runner runner 357628 Dec 23 02:10 web_21.png
+-rw-r--r--  1 runner runner 358205 Dec 23 02:11 web_22.png
+-rw-r--r--  1 runner runner 373697 Dec 23 02:07 web_4.png
+-rw-r--r--  1 runner runner 383650 Dec 23 02:07 web_5.png
+-rw-r--r--  1 runner runner 126311 Dec 23 02:07 web_6.png
+-rw-r--r--  1 runner runner 112947 Dec 23 02:07 web_7.png
+-rw-r--r--  1 runner runner  91830 Dec 23 02:08 web_8.png
+-rw-r--r--  1 runner runner 197295 Dec 23 02:08 web_9.png
+-rw-r--r--  1 runner runner   2875 Dec 23 02:11 web_gast.txt
+-rw-r--r--  1 runner runner   1806 Dec 23 02:09 web_host.txt
+
+/tmp/out/web:
+total 69660
+drwxr-xr-x 3 runner runner     4096 Dec 23 02:22 .
+drwxr-xr-x 3 runner runner     4096 Dec 23 02:22 ..
+-rw-r--r-- 1 runner runner    57996 Dec 23 02:22 index.apple-touch-icon.png
+-rw-r--r-- 1 runner runner     1242 Dec 23 02:22 index.apple-touch-icon.png.import
+-rw-r--r-- 1 runner runner     2973 Dec 23 02:22 index.audio.position.worklet.js
+-rw-r--r-- 1 runner runner     7298 Dec 23 02:22 index.audio.worklet.js
+-rw-r--r-- 1 runner runner     8203 Dec 23 02:22 index.html
+-rw-r--r-- 1 runner runner    50694 Dec 23 02:22 index.icon.png
+-rw-r--r-- 1 runner runner     1182 Dec 23 02:22 index.icon.png.import
+-rw-r--r-- 1 runner runner   315759 Dec 23 02:22 index.js
+-rw-r--r-- 1 runner runner 61317773 Dec 23 02:22 index.pck.gz
+-rw-r--r-- 1 runner runner   126381 Dec 23 02:22 index.png
+-rw-r--r-- 1 runner runner     1156 Dec 23 02:22 index.png.import
+-rw-r--r-- 1 runner runner  9396523 Dec 23 02:22 index.wasm.gz
+drwxr-xr-x 2 runner runner     4096 Dec 23 02:22 paket

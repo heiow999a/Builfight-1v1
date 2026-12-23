@@ -1,0 +1,64 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+  LADEZEIT Gelände 1853 ms
+  LADEZEIT Geländenetz 1905 ms
+  BAUARTEN 57 für 227 Häuser
+  LADEZEIT Häuser 6637 ms
+  LADEZEIT Straßen, Städte, Flüsse 540 ms
+  LADEZEIT Wald 1773 ms
+  LADEZEIT Requisiten 207 ms
+  LADEZEIT Gras 52 ms
+Welt fertig nach 12994 ms
+NACHLADEN s05 ok
+NACHLADEN s06 ok
+Netz: Suche Raum RUZPD …
+NACHLADEN s07 ok
+  WS< {"type":"OPEN"}
+  WS< {"dst":"sturmfront-g2-g-2qjvcw58ewtz","payload":{"connectionId":"dc_hey2v4zk39","sdp":{"sdp":"v=0\r\no=rtc 1611403576 0 
+Netz: Raum gefunden, verbinde …
+  WS< {"dst":"sturmfront-g2-g-2qjvcw58ewtz","payload":{"candidate":{"candidate":"candidate:1 1 UDP 2114977791 10.1.0.107 50340
+  WS< {"dst":"sturmfront-g2-g-2qjvcw58ewtz","payload":{"candidate":{"candidate":"candidate:2 1 UDP 1678769919 20.106.23.82 317
+Netz: Verbunden
+gast namen={ 1: "Anna", 1612728360: "Ben" } nach 2.0 s
+NACHLADEN s08 ok
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+gast SPIEL schon beendet
+PRUEFUNG FERTIG
+NACHLADEN s09 ok
+NACHLADEN s10 ok
+WEITER 0 Bild 364 im Raum=false
+NACHLADEN s11 ok
+NACHLADEN s12 ok
+NACHLADEN s13 ok
+WEITER 1 Bild 402 im Raum=false
+NACHLADEN s14 ok
+NACHLADEN s15 ok
+NACHLADEN s16 ok
+NACHLADEN s17 ok
+WEITER 2 Bild 440 im Raum=false
+NACHLADEN s18 ok
+NACHLADEN s19 ok
+WEITER 3 Bild 478 im Raum=false
+NACHLADEN s20 ok
+NACHLADEN g01 ok
+NACHLADEN g02 ok
+WEITER 4 Bild 516 im Raum=false
+NACHLADEN g03 ok
+NACHLADEN g04 ok
+NACHLADEN g05 ok
+Protocol error (Page.captureScreenshot): Session closed. Most likely the page has been closed.
+Protocol error (Page.captureScreenshot): Session closed. Most likely the page has been closed.
+file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:69
+            return Promise.reject(new TargetCloseError(`Protocol error (${method}): Session closed. Most likely the ${this.#targetType} has been closed.`));
+                                  ^
+
+TargetCloseError: Protocol error (Performance.getMetrics): Session closed. Most likely the page has been closed.
+    at CdpCDPSession.send (file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/CdpSession.js:69:35)
+    at CdpPage.metrics (file:///home/runner/work/Builfight-1v1/Builfight-1v1/node_modules/puppeteer-core/lib/puppeteer/cdp/Page.js:774:58)
+    at /tmp/b.cjs:1:964
+
+Node.js v24.24.0
