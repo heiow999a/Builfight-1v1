@@ -332,7 +332,9 @@ func netz_tat(von: int, a: Array) -> void:
 				if wer and wer == ich: ton.hier("nimm", -8); _einstecken([b.art, b.n, b.st])
 		"tasche": _tasche(a[1], a[2], a[3])
 		"twill":
-			if Netz.meister() and taschen.has(a[1]) and akt.has(von) and akt[von].lebt and a[2] < taschen[a[1]].li.size() and taschen[a[1]].li[a[2]][0] == a[3]: tat_alle(["tnimm", a[1], a[2], a[3], von])
+			if Netz.meister() and taschen.has(a[1]) and akt.has(von) and akt[von].lebt:
+				var tl: Array = taschen[a[1]].li; var ti: int = a[2] if a[2] < tl.size() and tl[a[2]][0] == a[3] else tl.find_custom(func(x: Array) -> bool: return x[0] == a[3]) # hat jemand davor etwas genommen, ist die Stelle verrutscht
+				if ti >= 0: tat_alle(["tnimm", a[1], ti, a[3], von])
 		"tnimm":
 			if taschen.has(a[1]):
 				var tl: Array = taschen[a[1]].li; var ti: int = a[2] if a[2] < tl.size() and tl[a[2]][0] == a[3] else -1; var d := []
