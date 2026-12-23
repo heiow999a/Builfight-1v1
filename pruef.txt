@@ -1,1 +1,1 @@
-KOPFLOS=1; ZEIT=100; ARGS="--test=leer --qual=0"
+KOPFLOS=1; MOTOR="--fixed-fps 60"; ZEIT=480; ARGS="--test=profi"
