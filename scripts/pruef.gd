@@ -281,7 +281,7 @@ func spielen() -> void: # Battle Royale im Zeitraffer, Bauen, Duell, Neustarts
 	print("LOOT Kisten offen ", vk, " -> ", pr.kisten.values().filter(func(x: Dictionary) -> bool: return x.auf).size()); pr.ich.team = 0; G.adm.unl = false; G.adm.god = false; Engine.time_scale = 4.0
 	print("AUFTAKT fertig ", pr.auftakt.phase, " ", pr.ich.modus, " t=%.1f" % pr.t); var kn := 0; var wn := 0
 	for kk: int in pr.kisten.keys().filter(func(x: int) -> bool: return not pr.kisten[x].auf and not pr.kisten[x].get("klein", false)).slice(0, 6):
-		pr.ich.global_position = pr.kisten[kk].p + Vector3(0, .1, 0); pr.ich.modus = "boden"; await phys(2); pr.nehmen(); kn += int(pr.kisten[kk].auf)
+		pr.ich.global_position = pr.kisten[kk].p + Vector3(0, .1, 0); pr.ich.modus = "boden"; await phys(2); pr.nehmen(); kn += int(pr.kisten[kk].auf); await m.get_tree().create_timer(2.0).timeout
 		for bb: int in pr.beute.keys(): if pr.beute.has(bb) and Waffen.ist_waffe(pr.beute[bb].art) and pr.beute[bb].p.distance_to(pr.kisten[kk].p) < 1.5: pr.ich.global_position = pr.beute[bb].p; pr.nehmen()
 	for sl: Dictionary in pr.ich.slots: wn += int(sl.size() > 0)
 	print("KISTEN geöffnet=", kn, " von 6, Plätze belegt=", wn, " ", pr.ich.slots); G.args.erase("auftakt")

@@ -1025,6 +1025,7 @@ func _loot(a: Akteur, dt: float) -> bool: # wahr, solange der Bot auf Beutezug i
 		if Waffen.ist_waffe(b.art) and (a.waffe == "hacke" or b.st > a.stufe): _bot_nimmt(a, b.art, b.st); tat_alle(["weg", n]); return true
 		if b.art == "verband" and a.hp < 100: a.hp = minf(100, a.hp + 35); tat_alle(["weg", n]); return true
 		if b.art == "platte" and a.sch < 100: a.sch = minf(100, a.sch + 50); tat_alle(["weg", n]); return true
+	if k.get("warte", 0.0) > 0: k.warte -= dt; a.wunsch = Vector2.ZERO; return true # eben geöffnet: warten, bis die Beute gelandet ist
 	var nr: int = k.get("kiste", 0)
 	if nr == 0 or not kisten.has(nr) or kisten[nr].auf or k.get("kt", 0.0) > 24: # neues Ziel: nächste geschlossene Kiste im Erdgeschoss
 		if k.get("kt", 0.0) > 24: k.aus = k.get("aus", {}); k.aus[nr] = 1
@@ -1039,7 +1040,7 @@ func _loot(a: Akteur, dt: float) -> bool: # wahr, solange der Bot auf Beutezug i
 		k.weg.append(vorn)
 	k.kt = k.get("kt", 0.0) + dt
 	if p.distance_to(kisten[nr].p) < 2.1 and absf(p.y - kisten[nr].p.y) < 1.5:
-		k.oeffnen = k.get("oeffnen", 0.0) + dt; a.wunsch = Vector2.ZERO; if k.oeffnen > .7: k.oeffnen = 0.0; k.satt = k.get("satt", 0) + 1; tat_alle(["kiste", nr, rng.randi() % 100000])
+		k.oeffnen = k.get("oeffnen", 0.0) + dt; a.wunsch = Vector2.ZERO; if k.oeffnen > .7: k.oeffnen = 0.0; k.warte = 1.9; k.satt = k.get("satt", 0) + 1; tat_alle(["kiste", nr, rng.randi() % 100000])
 		var z: Vector3 = kisten[nr].p - p; a.gier = lerp_angle(a.gier, atan2(-z.x, -z.z), minf(1, dt * 8)); return true
 	var w: Array = k.weg; while w.size() > 1 and Vector2(w[0].x - p.x, w[0].z - p.z).length() < .75: w.pop_front()
 	var d2: Vector3 = w[0] - p; a.gier = lerp_angle(a.gier, atan2(-d2.x, -d2.z) + k.get("umweg", 0.0), minf(1, dt * 9)); a.wunsch = Vector2(0, -1); a.sprint = d2.length() > 9; return true
