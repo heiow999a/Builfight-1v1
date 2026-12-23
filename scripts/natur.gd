@@ -116,7 +116,7 @@ static func arten() -> Array:
 static func fernnetz() -> ArrayMesh: # ein gekreuztes Baumbild für alle Arten, Größe und Bild kommen je Baum
 	var am := ArrayMesh.new(); var k := Karten.new()
 	for w: float in [0.3, 0.3 + PI / 2]: k.karte(Vector3(0, -.006, 0), Vector3(cos(w), 0, sin(w)), Vector3(0, 1, 0), Rect2(0, 0, 1, 1), Vector3(0, .45, 0), 0, .003, .6, 1.0, 0.0, 1.0, .5)
-	var m := mat(true, .4, .70, .3); m.set_shader_parameter("art", 1.0); k.in_netz(am, m); return am
+	var m := mat(true, .4, .92, .3); m.set_shader_parameter("art", 1.0); k.in_netz(am, m); return am
 static func krautnetz() -> ArrayMesh: # Farn und Kraut: drei Karten, Bild je Pflanze über INSTANCE_CUSTOM
 	var am := ArrayMesh.new(); var k := Karten.new(); for j in 3: var w := PI * j / 3.0; var d := Vector3(cos(w), 0, sin(w)); k.karte(Vector3(0, -.05, 0), d * 1.25, Vector3(-d.z * .12, .78, d.x * .12), Rect2(0, 0, 1, 1), Vector3(0, -.6, 0), 0, .05, .55, 1.0)
 	var m := mat(true, 1.0, .99, .4); m.set_shader_parameter("art", 1.0); m.set_shader_parameter("von", 0.0); k.in_netz(am, m); return am

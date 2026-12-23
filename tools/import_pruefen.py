@@ -23,6 +23,14 @@ for f in sorted(glob.glob('**/*.import', recursive=True)):
     b, h = groesse(q); lim = int(w('process/size_limit', '0') or 0); g = max(b, h) if not lim else min(lim, max(b, h))
     if g > kante: fehler.append(f'{q}: {b}x{h} ist größer als {kante}')
     if mo == 2 and (b % 4 or h % 4): fehler.append(f'{q}: {b}x{h} ist nicht durch 4 teilbar')
+for q in ('tex/laub.png', 'tex/fern.png', 'tex/gras.png'):  # helle Säume in der Ferne
+    import cv2, json; I = cv2.imread(q, -1).astype('f4'); H, W = I.shape[:2]; J = json.load(open('tex/laub.json')) if 'gras' not in q else {}; fern_ = ('b0', 'b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8', 'b9', 'kraut0', 'kraut1', 'kraut2', 'kraut3', 'farn0', 'farn1')
+    for k, r in (J.items() if J else {'alles': [0, 0, 1, 1]}.items()):
+        if J and ((k in fern_) != ('fern' in q) or k[0] == 'f' and k.startswith(('ff', 'fk', 'fl')) or k.startswith('gras')): continue
+        T = I[int(r[1]*H):int((r[1]+r[3])*H), int(r[0]*W):int((r[0]+r[2])*W)]; a = T[..., 3]
+        if (a < 10).sum() > 50 and (a > 200).sum() > 50:
+            d = abs(T[a < 10][:, :3].mean(0)-T[a > 200][:, :3].mean(0)).max()
+            if d > 40: fehler.append(f'{q} {k}: Farbe hinter durchsichtigen Stellen weicht um {d:.0f} ab, gibt Säume in der Ferne')
 p = open('project.godot').read(); m = re.search(r'anisotropic_filtering_level=(\d)', p)
 if not m or int(m.group(1)) < 2: fehler.append('project.godot: anisotrope Filterung unter 4x')
 if re.search(r'default_texture_filter=0', p): fehler.append('project.godot: 2D-Bilder mit Nearest-Filter')
