@@ -117,3 +117,28 @@ godot --path . -- --test=haeuser --aus=/tmp
 - `--qual=0|1|2` steht für Performance, Balanced, Quality.
 - Budget je Bild auf dem Handy: höchstens 250 Aufrufe und 250.000 Dreiecke, davon Schatten unter 80.000.
 - Bauen: `version.txt` ändern und auf `godot` pushen. Das Ergebnis liegt danach im Zweig `godot-bau`.
+
+## 9. Stand 10.1: Welt, Karte, Rundenbeginn
+
+Gemessen mit `--test=last --qual=1 --touch=1` (Hauptbild ohne Schatten, HUD extra):
+
+| Ort | Aufrufe | Dreiecke |
+|---|---|---|
+| Dorf | 213 | 231.000 |
+| Straße | 214 | 214.000 |
+| Stadt | 219 | 212.000 |
+| Wald | 189 | 211.000 |
+| Innenraum | 189 | 224.000 |
+
+| Was | Wo |
+|---|---|
+| Große Karte: Zoom, Verschieben, Marker | `scripts/karte.gd` (Bild, Eingabe), `scripts/kartensicht.gd` (Rechnung), Test `--test=karte` |
+| Rundenbeginn als Zustandsautomat | `scripts/auftakt.gd`, Kulisse `scripts/insel.gd`, Test `--test=auftakt` (Bilder mit `--bilder=1`) |
+| Flugzeug und Hubschrauber | `tools/modelle/`, geladen von `scripts/modelle.gd` |
+| Gesicht der Orte: Pläne, Landmarken, Felder | `scripts/gebiete.gd`, Fassadenstile in `Haus.STIL` |
+| Baumarten und Gras | `scripts/natur.gd`, Bilder aus `tools/rinde.py`, `tools/gras.py`, `tools/fernbild.py` |
+| Fertige CC0-Modelle einsetzen | `docs/ASSETS.md` |
+| Texturen prüfen (Mipmaps, Kompression, Säume) | `python3 tools/import_pruefen.py` |
+| Vergleichsbilder zu den Zielbildern | `--test=ziel --nur=insel,karte,heli,wald,wald3,haus,luft,orte,boden` |
+
+Nach einer Änderung an den Bäumen `--test=fernbild` und `tools/fernbild.py` laufen lassen, sonst wechselt der Baum in der Ferne die Form.
