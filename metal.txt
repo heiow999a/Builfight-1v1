@@ -1,0 +1,70 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+Metal 3.2 - Forward+ - Using Device #0: Apple - Apple Paravirtual device (Apple5)
+
+  LADEZEIT Gelände 1183 ms
+  LADEZEIT Geländenetz 1771 ms
+  BAUARTEN 57 für 227 Häuser
+  LADEZEIT Häuser 6174 ms
+  LADEZEIT Straßen, Städte, Flüsse 3209 ms
+  LADEZEIT Wald 2867 ms
+  LADEZEIT Requisiten 3038 ms
+  LADEZEIT Gras 1009 ms
+Welt fertig nach 21386 ms
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+ERROR: timeout waiting for fence
+   at: wait (drivers/metal/rendering_device_driver_metal.h:209)
+BILD lobby t=55 s 452379 Dreiecke 291 Aufrufe
+BILD strasse t=63 s 551214 Dreiecke 369 Aufrufe
+BILD dorf t=64 s 569098 Dreiecke 366 Aufrufe
+BILD haus t=64 s 579265 Dreiecke 375 Aufrufe
+BILD figur t=65 s 594236 Dreiecke 362 Aufrufe
+BILD zielen t=65 s 498212 Dreiecke 298 Aufrufe
+PRUEFUNG FERTIG
+
+================================================================
+handle_crash: Program crashed with signal 11
+Engine version: Godot Engine v4.6.3.stable.official (7d41c59c457bd5a245092b4e7eb2d833e3b3f8c3)
+Dumping the backtrace. 
+[1] 1   libsystem_platform.dylib            0x000000019cf516a4 _sigtramp + 56
+[2] std::__1::recursive_mutex::lock()
+[3] std::__1::recursive_mutex::lock()
+[4] GDScriptInstance::~GDScriptInstance() (in Godot) + 56
+[5] Object::_predelete() (in Godot) + 284
+[6] Variant::_clear_internal() (in Godot) + 452
+[7] ObjectDB::cleanup()
+[8] Object::~Object() (in Godot) + 832
+[9] unregister_core_types() (in Godot) + 456
+[10] Main::cleanup(bool) (in Godot) + 2016
+[11] OS_MacOS_NSApp::cleanup() (in Godot) + 64
+[12] DefaultAllocator::alloc(unsigned long)
+[13] 13  CoreFoundation                      0x000000019cff7d3c __CFNOTIFICATIONCENTER_IS_CALLING_OUT_TO_AN_OBSERVER__ + 148
+[14] 14  CoreFoundation                      0x000000019d0873f8 ___CFXRegistrationPost_block_invoke + 92
+[15] 15  CoreFoundation                      0x000000019d08733c _CFXRegistrationPost + 436
+[16] 16  CoreFoundation                      0x000000019cfc718c _CFXNotificationPost + 740
+[17] 17  Foundation                          0x000000019e581690 -[NSNotificationCenter postNotificationName:object:userInfo:] + 88
+[18] 18  AppKit                              0x00000001a112e190 -[NSApplication terminate:] + 1660
+[19] OS_MacOS_NSApp::start_main()
+[20] 20  CoreFoundation                      0x000000019d0027a8 __CFRUNLOOP_IS_CALLING_OUT_TO_AN_OBSERVER_CALLBACK_FUNCTION__ + 36
+[21] 21  CoreFoundation                      0x000000019d002690 __CFRunLoopDoObservers + 536
+[22] 22  CoreFoundation                      0x000000019d001da0 __CFRunLoopRun + 944
+[23] 23  CoreFoundation                      0x000000019d001368 CFRunLoopRunSpecific + 572
+[24] 24  HIToolbox                           0x00000001a8aaf27c RunCurrentEventLoopInMode + 324
+[25] 25  HIToolbox                           0x00000001a8ab24e8 ReceiveNextEventCommon + 676
+[26] 26  HIToolbox                           0x00000001a8c3d484 _BlockUntilNextEventMatchingListInModeWithFilter + 76
+[27] 27  AppKit                              0x00000001a0f27a34 _DPSNextEvent + 684
+[28] 28  AppKit                              0x00000001a18c65cc -[NSApplication(NSEventRouting) _nextEventMatchingEventMask:untilDate:inMode:dequeue:] + 688
+[29] 29  AppKit                              0x00000001a0f1abe4 -[NSApplication run] + 480
+[30] main (in Godot) + 924
+[31] 31  dyld                                0x000000019cb76b98 start + 6076
+-- END OF C++ BACKTRACE --
+================================================================
+/Users/runner/work/_temp/24996406-91ef-49e7-b42f-4f015b992d51.sh: line 6: 21120 Abort trap: 6           "$@"

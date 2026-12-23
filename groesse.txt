@@ -1,0 +1,17 @@
+total 393728
+drwxr-xr-x  16 runner  staff       512 Dec 23 01:37 .
+drwxr-xr-x   6 runner  staff       192 Dec 23 01:19 ..
+-rw-r--r--   1 runner  staff      3902 Dec 23 01:35 app.txt
+-rw-r--r--   1 runner  staff  83886080 Dec 23 01:37 BuildRoyale.ipa.teilaa
+-rw-r--r--   1 runner  staff  83886080 Dec 23 01:37 BuildRoyale.ipa.teilab
+-rw-r--r--   1 runner  staff  33451415 Dec 23 01:37 BuildRoyale.ipa.teilac
+-rw-r--r--   1 runner  staff    120373 Dec 23 01:34 export.txt
+-rw-r--r--   1 runner  staff         0 Dec 23 01:37 groesse.txt
+-rw-r--r--   1 runner  staff     80392 Dec 23 01:34 import.txt
+-rw-r--r--   1 runner  staff      1216 Dec 23 01:34 import2.txt
+drwxr-xr-x  17 runner  staff       544 Dec 23 01:37 metal
+-rw-r--r--   1 runner  staff      4092 Dec 23 01:36 metal.txt
+-rw-r--r--   1 runner  staff      4369 Dec 23 01:37 metal2.txt
+-rw-r--r--   1 runner  staff       559 Dec 23 01:34 projekt.txt
+-rw-r--r--   1 runner  staff       136 Dec 23 01:19 umgebung.txt
+-rw-r--r--   1 runner  staff     64288 Dec 23 01:35 xcode.txt

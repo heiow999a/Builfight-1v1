@@ -1,0 +1,9 @@
+total 518480
+drwxr-xr-x   8 runner  staff        256 Dec 23 01:34 .
+drwxr-xr-x   3 runner  staff         96 Dec 23 01:19 ..
+drwxr-xr-x  12 runner  staff        384 Dec 23 01:34 BuildRoyale
+-rw-r--r--   1 runner  staff  260889356 Dec 23 01:34 BuildRoyale.pck
+drwxr-xr-x   5 runner  staff        160 Dec 23 01:34 BuildRoyale.xcframework
+drwxr-xr-x   5 runner  staff        160 Dec 23 01:34 BuildRoyale.xcodeproj
+drwxr-xr-x   6 runner  staff        192 Dec 23 01:34 MoltenVK.xcframework
+-rw-r--r--   1 runner  staff        990 Dec 23 01:34 PrivacyInfo.xcprivacy

@@ -1,0 +1,6 @@
+Xcode 26.3
+Build version 17C529
+ios.zip
+version.txt
+/Users/runner/work/Builfight-1v1/Builfight-1v1/bilder/icon_gross.png
+  hasAlpha: no

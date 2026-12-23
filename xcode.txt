@@ -1,0 +1,446 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild -project BuildRoyale.xcodeproj -scheme BuildRoyale -configuration Release -sdk iphoneos -destination generic/platform=iOS -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= DEVELOPMENT_TEAM= build
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = 
+    CODE_SIGNING_ALLOWED = NO
+    CODE_SIGNING_REQUIRED = NO
+    DEVELOPMENT_TEAM = 
+    SDKROOT = iphoneos26.2
+
+note: Using codesigning identity override: 
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'BuildRoyale' in project 'BuildRoyale' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -x c++ -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/ibtool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -arch arm64 -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: ff7af2ecc1fa9437d011276e119b9749
+Build description path: /tmp/dd/Build/Intermediates.noindex/XCBuildData/ff7af2ecc1fa9437d011276e119b9749.xcbuilddata
+CreateBuildDirectory /tmp/dd/Build/Products
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex
+
+ClangStatCache /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -o /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale-a20c8bd0bb0d7b9bd15e251d20f4a0d8-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale-a20c8bd0bb0d7b9bd15e251d20f4a0d8-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/dd/Build/Products/Release-iphoneos
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Products/Release-iphoneos
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+ProcessXCFramework /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/MoltenVK.xcframework /tmp/dd/Build/Products/Release-iphoneos/libMoltenVK.a ios
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-process-xcframework --xcframework /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/MoltenVK.xcframework --platform ios --target-path /tmp/dd/Build/Products/Release-iphoneos
+
+ProcessXCFramework /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcframework /tmp/dd/Build/Products/Release-iphoneos/libgodot.a ios
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-process-xcframework --xcframework /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcframework --platform ios --target-path /tmp/dd/Build/Products/Release-iphoneos
+
+CreateBuildDirectory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.xcodeproj
+    builtin-create-build-directory /tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_const_extract_protocols.json (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftConstValuesFileList (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.LinkFileList (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.LinkFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-OutputFileMap.json (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp
+-target arm64-apple-ios16.0 '-std=gnu++11' '-stdlib=libc++' -fmodules -fno-cxx-modules -gmodules '-fmodules-cache-path=/tmp/dd/ModuleCache.noindex' -fpascal-strings -Os -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -g '-fvisibility=hidden' -fvisibility-inlines-hidden -iquote /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap -iquote /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap -I/tmp/dd/Build/Products/Release-iphoneos/include -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources-normal/arm64 -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/arm64 -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources -F/tmp/dd/Build/Products/Release-iphoneos -F. -FBuildRoyale -FBuildRoyale.xcframework -FMoltenVK.xcframework -FBuildRoyale/dylibs -FBuildRoyale.xcframework/ios-arm64 -FBuildRoyale.xcframework/ios-arm64_x86_64-simulator -FMoltenVK.xcframework/ios-arm64 -FMoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -FMoltenVK.xcframework/ios-arm64_x86_64-simulator -FBuildRoyale/dylibs/addons -FBuildRoyale/dylibs/addons/webrtc_native -FBuildRoyale/dylibs/addons/webrtc_native/lib
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyStaticMetadataFileList (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyMetadataFileList (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-non-framework-target-headers.hmap (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    write-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-non-framework-target-headers.hmap
+
+MkDir /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks
+
+MkDir /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /bin/mkdir -p /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app
+
+MkDir /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/unthinned (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/unthinned
+
+MkDir /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /bin/mkdir -p /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets --compile /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_dependencies --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphoneos --bundle-identifier de.sturmfront.buildroyale --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.h
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/PrivacyInfo.xcprivacy /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/PrivacyInfo.xcprivacy (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/PrivacyInfo.xcprivacy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app
+
+CpResource /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale.pck /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.pck (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale.pck /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app
+
+CopyStringsFile /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/en.lproj/InfoPlist.strings /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/en.lproj/InfoPlist.strings (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/en.lproj -- /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/en.lproj/InfoPlist.strings
+/Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/en.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'BuildRoyale' from project 'BuildRoyale')
+
+CompileStoryboard /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Launch\ Screen.storyboard (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/ibtool --errors --warnings --notices --module BuildRoyale --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Launch\ Screen-SBPartialInfo.plist --auto-activate-custom-fonts --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --output-format human-readable-text /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Launch\ Screen.storyboard --compilation-directory /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build
+
+CompileAssetCatalogVariant thinned /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets --compile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --compress-pngs --enable-on-demand-resources YES --development-region en --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --platform iphoneos
+/* com.apple.actool.compilation-results */
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist_thinned
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver BuildRoyale normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-SwiftDriver -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BuildRoyale -O -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -target arm64-apple-ios16.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /tmp/dd/Build/Products/Release-iphoneos -F /tmp/dd/Build/Products/Release-iphoneos -F . -F BuildRoyale -F BuildRoyale.xcframework -F MoltenVK.xcframework -F BuildRoyale/dylibs -F BuildRoyale.xcframework/ios-arm64 -F BuildRoyale.xcframework/ios-arm64_x86_64-simulator -F MoltenVK.xcframework/ios-arm64 -F MoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -F MoltenVK.xcframework/ios-arm64_x86_64-simulator -F BuildRoyale/dylibs/addons -F BuildRoyale/dylibs/addons/webrtc_native -F BuildRoyale/dylibs/addons/webrtc_native/lib -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Release-iphoneos/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-Swift.h -import-objc-header /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.h -working-directory /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ptrcheck-78YH1Y4ENSMBB2BCKZUV1YZY0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_AvailabilityInternal-CW7BHNR0K7E36YRJJUOXG6QNS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftShims-B4HL3XTKXV3KMMKS294LOODEQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation1-36RMVSMM714JEADXQGR86X88F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_float-E0IPCPQZBTZ0VP0IWIXSBOH4N.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_limits-F2E0C0LJVQ0940EH1RQVQ749X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stddef-4JUJP19VS93H339RKNTPOOFU0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_SwiftConcurrencyShims-EAZNJBY1P6PU1DFTEXZKEAPCF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ptrauth-6NJJWV6G7DICUROYE4T8GW1CK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/DeveloperToolsSupport-7OUY2B6793D6SA2BPMU9PVZNW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdarg-1XQ6EIEHZGLFV0LNEA5OIVM59.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdbool-E537KBE03NO4Q3LVGWOWPGXNJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation2-EXEQ3JUQSDWL3NMYF2WCHYP1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/sys_types-EIJC271X61Z09FDYL14CRSWA1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdint-1GRYCVP2Q7JG91A1073CNQEYI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_tgmath-AAU0BX6QKFG12SWY57JMTDM88.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_intrinsics-B6ZF7LQHTW1UGHXV0TA67A5PA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_stdatomic-AA0D7H4V9UAPV5XNOHB78P1SS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_DarwinFoundation3-8248MV7TA8JLDR2L8HYO6YVE7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/simd-26N85QKCUDHEVHRD1TFWL5EXX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/_Builtin_inttypes-3HUVA7QIZBK9UGF6SBFA0V8A5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Spatial-4QVLBTYOO169R3E4BOZN8OAE0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Darwin-7C2V4JGS1ZU3RNRSCFFBEB1D9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ObjectiveC-7W2MKNL4VMF2BR1DGSND5FA8H.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/MachO-28ZD7DDRM7F58LNQ2R22JS4X5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os_object-565FXA75JTF2347FRRHVFFXK7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os_workgroup-3XIVF2UCHHXDSBW60EXIIMIWN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Dispatch-EJ8EPZPC6I2ZUUZQ3CZLX4ZPI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/XPC-84LE5MA1PT9F0VXN40LR13YON.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreFoundation-EDCBGVIIF9UMXIN16KKR2GZN.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/os-CTA723WBXQD09P63FBAZAHJZD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Security-69GT9PI9PXW30JH81SINB7EAR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreGraphics-1UAXIHT4XAVL7VGCCL5AG6Z1C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CFNetwork-3L2NAWF9ZVX43HEM4ZF4Q8W46.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreText-CODBWXU66Q4VZ7YB46J2O4FV5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Foundation-821V5NMEBH9CA9NJBGFV3BMDO.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/ImageIO-6HZTCIW269BYQLDSTPBP02T2Z.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Symbols-52KNGD7KTF94CO1ASQRZ3KSPL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/IOSurface-VCJ29NHZF1IJJAIFNX4T01BC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UniformTypeIdentifiers-5J3TSSCPLAJATHMXO0IITFVAF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/DataDetection-286UJ2I5YTV0S6J54RXU0B5TT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreData-DHVFMOPP81HLTVQ41UQS9CJN4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/OpenGLES-4K020MCS74XA6P72UL6VQGDYR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Metal-406D0FTPUCFLOZ9KIF6JSPS0O.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/OSLog-9WW793B6ZJHVGDP3H1XG0T1I9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreTransferable-3KMQ2VJPWQ1EK0ZFCHNG2KSNQ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreVideo-DEQO2T6ZTN7MFP3UQI56JEINV.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/FileProvider-C1BBDG6Y0X4EVO5VNJC1L2TNR.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/QuartzCore-2NFAZRAH3JKFF5SEZQC5VCTA6.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/CoreImage-5DZITJ4HBFQ7DU60JTIDAJHON.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftUICore-AF36ABCF5M54EP5ELCRXD3VUT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UIUtilities-5YA6EFPNU9OWKDVFVAKPXC61.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/Accessibility-170F10DP29XEJR0JD7BXRNE1K.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UserNotifications-44IBXNACKCARO4M158W8U3R2L.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/UIKit-8533B087261E7RYG9U7N8X72R.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /tmp/dd/ModuleCache.noindex/SwiftUI-C0G0DB6B5DJPSNINLWOCRDG2U.pcm
+
+SwiftGeneratePch normal arm64 Compiling\ bridging\ header (in target 'BuildRoyale' from project 'BuildRoyale')
+1 warning generated.
+/Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.h:31:9: warning: #pragma once in main file
+29 | /**************************************************************************/
+30 | 
+31 | #pragma once
+   |         `- warning: #pragma once in main file
+32 | 
+33 | // #import <Foundation/Foundation.h>
+
+SwiftDriverJobDiscovery normal arm64 Compiling bridging header (in target 'BuildRoyale' from project 'BuildRoyale')
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ BuildRoyale (in target 'BuildRoyale' from project 'BuildRoyale')
+
+EmitSwiftModule normal arm64 (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    
+
+SwiftCompile normal arm64 Compiling\ GeneratedAssetSymbols.swift /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+
+SwiftCompile normal arm64 /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/GeneratedAssetSymbols.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for BuildRoyale (in target 'BuildRoyale' from project 'BuildRoyale')
+
+SwiftDriver\ Compilation\ Requirements BuildRoyale normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BuildRoyale -O -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -target arm64-apple-ios16.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /tmp/dd/Build/Products/Release-iphoneos -F /tmp/dd/Build/Products/Release-iphoneos -F . -F BuildRoyale -F BuildRoyale.xcframework -F MoltenVK.xcframework -F BuildRoyale/dylibs -F BuildRoyale.xcframework/ios-arm64 -F BuildRoyale.xcframework/ios-arm64_x86_64-simulator -F MoltenVK.xcframework/ios-arm64 -F MoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -F MoltenVK.xcframework/ios-arm64_x86_64-simulator -F BuildRoyale/dylibs/addons -F BuildRoyale/dylibs/addons/webrtc_native -F BuildRoyale/dylibs/addons/webrtc_native/lib -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Release-iphoneos/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-Swift.h -import-objc-header /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.h -working-directory /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling GeneratedAssetSymbols.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+
+SwiftCompile normal arm64 Compiling\ dummy.swift /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+
+SwiftCompile normal arm64 /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    
+
+SwiftMergeGeneratedHeaders /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/BuildRoyale-Swift.h /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-Swift.h (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-swiftHeaderTool -arch arm64 /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-Swift.h -o /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/BuildRoyale-Swift.h
+
+SwiftDriverJobDiscovery normal arm64 Compiling dummy.swift (in target 'BuildRoyale' from project 'BuildRoyale')
+
+Copy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.swiftmodule /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.swiftmodule
+
+Copy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.swiftdoc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftdoc (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftdoc /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.swiftdoc
+
+Copy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.abi.json /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.abi.json (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.abi.json /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/arm64-apple-ios.abi.json
+
+Copy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftsourceinfo (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftsourceinfo /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo
+
+SwiftDriver\ Compilation BuildRoyale normal arm64 com.apple.xcode.tools.swift.compiler (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name BuildRoyale -O -enforce-exclusivity\=checked @/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -target arm64-apple-ios16.0 -g -module-cache-path /tmp/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /tmp/dd/Build/Products/Release-iphoneos -F /tmp/dd/Build/Products/Release-iphoneos -F . -F BuildRoyale -F BuildRoyale.xcframework -F MoltenVK.xcframework -F BuildRoyale/dylibs -F BuildRoyale.xcframework/ios-arm64 -F BuildRoyale.xcframework/ios-arm64_x86_64-simulator -F MoltenVK.xcframework/ios-arm64 -F MoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -F MoltenVK.xcframework/ios-arm64_x86_64-simulator -F BuildRoyale/dylibs/addons -F BuildRoyale/dylibs/addons/webrtc_native -F BuildRoyale/dylibs/addons/webrtc_native/lib -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache -output-file-map /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /tmp/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /tmp/dd/ModuleCache.noindex -sdk-module-cache-path /tmp/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule -validate-clang-modules-once -clang-build-session-file /tmp/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_const_extract_protocols.json -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-generated-files.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-own-target-headers.hmap -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-all-target-headers.hmap -Xcc -iquote -Xcc /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale-project-headers.hmap -Xcc -I/tmp/dd/Build/Products/Release-iphoneos/include -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources-normal/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources/arm64 -Xcc -I/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/DerivedSources -emit-objc-header -emit-objc-header-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-Swift.h -import-objc-header /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.h -working-directory /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios -experimental-emit-module-separately -disable-cmo
+
+CompileC /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/dummy-6a0aeb84864c70e81de99f0dea5f79de.o /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.cpp normal arm64 c++ com.apple.compilers.llvm.clang.1_0.compiler (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    
+    Using response file: /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp
+    
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -x c++ -ivfsstatcache /tmp/dd/SDKStatCaches.noindex/iphoneos26.2-23C57-dc75598d0054f22ec865fa860f139d722dd23b4ebda140f7210d155ff1243552.sdkstatcache -fmessage-length\=0 -fdiagnostics-show-note-include-stack -fmacro-backtrace-limit\=0 -fno-color-diagnostics -fmodules-prune-interval\=86400 -fmodules-prune-after\=345600 -fbuild-session-file\=/tmp/dd/ModuleCache.noindex/Session.modulevalidation -fmodules-validate-once-per-build-session -Wnon-modular-include-in-framework-module -Werror\=non-modular-include-in-framework-module -Wno-trigraphs -Wno-missing-field-initializers -Wno-missing-prototypes -Werror\=return-type -Werror\=deprecated-objc-isa-usage -Werror\=objc-root-class -Wno-non-virtual-dtor -Wno-overloaded-virtual -Wno-exit-time-destructors -Wno-missing-braces -Wparentheses -Wswitch -Wunused-function -Wno-unused-label -Wno-unused-parameter -Wunused-variable -Wunused-value -Wempty-body -Wuninitialized -Wno-unknown-pragmas -Wno-shadow -Wno-four-char-constants -Wno-conversion -Wconstant-conversion -Wint-conversion -Wbool-conversion -Wenum-conversion -Wno-float-conversion -Wno-non-literal-null-conversion -Wno-objc-literal-conversion -Wshorten-64-to-32 -Wno-newline-eof -Wno-c++11-extensions -Wno-implicit-fallthrough -fstrict-aliasing -Wdeprecated-declarations -Winvalid-offsetof -Wno-sign-conversion -Wno-infinite-recursion -Wno-move -Wno-comma -Wno-block-capture-autoreleasing -Wno-strict-prototypes -Wno-range-loop-analysis -Wno-semicolon-before-method-body @/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/82b82416624d2658e5098eb0a28c15c5-common-args.resp -MMD -MT dependencies -MF /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/dummy-6a0aeb84864c70e81de99f0dea5f79de.d --serialize-diagnostics /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/dummy-6a0aeb84864c70e81de99f0dea5f79de.dia -c /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dummy.cpp -o /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/dummy-6a0aeb84864c70e81de99f0dea5f79de.o
+
+Ld /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale normal (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++ -Xlinker -reproducible -target arm64-apple-ios16.0 -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk -Os -L/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -L/tmp/dd/Build/Products/Release-iphoneos -L. -LBuildRoyale -LBuildRoyale.xcframework -LMoltenVK.xcframework -LBuildRoyale/dylibs -LBuildRoyale.xcframework/ios-arm64 -LBuildRoyale.xcframework/ios-arm64_x86_64-simulator -LMoltenVK.xcframework/ios-arm64 -LMoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -LMoltenVK.xcframework/ios-arm64_x86_64-simulator -LBuildRoyale/dylibs/addons -LBuildRoyale/dylibs/addons/webrtc_native -LBuildRoyale/dylibs/addons/webrtc_native/lib -F/tmp/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -F/tmp/dd/Build/Products/Release-iphoneos -F. -FBuildRoyale -FBuildRoyale.xcframework -FMoltenVK.xcframework -FBuildRoyale/dylibs -FBuildRoyale.xcframework/ios-arm64 -FBuildRoyale.xcframework/ios-arm64_x86_64-simulator -FMoltenVK.xcframework/ios-arm64 -FMoltenVK.xcframework/ios-arm64_x86_64-maccatalyst -FMoltenVK.xcframework/ios-arm64_x86_64-simulator -FBuildRoyale/dylibs/addons -FBuildRoyale/dylibs/addons/webrtc_native -FBuildRoyale/dylibs/addons/webrtc_native/lib -filelist /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_lto.o -Xlinker -dependency_info -Xlinker /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_dependency_info.dat -stdlib\=libc++ -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.swiftmodule @/tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale-linker-args.resp -lMoltenVK -lgodot -framework libwebrtc_native.ios.template_release.arm64 -o /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale
+
+LinkStoryboards (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/ibtool --errors --warnings --notices --module BuildRoyale --target-device iphone --target-device ipad --minimum-deployment-target 16.0 --output-format human-readable-text --link /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Launch\ Screen.storyboardc
+
+LinkAssetCatalog /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/Images.xcassets (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-linkAssetCatalog --thinned /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/thinned --thinned-dependencies /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist_thinned --unthinned /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_output/unthinned --unthinned-dependencies /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist_unthinned --output /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app --plist-output /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist
+note: Emplaced /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/AppIcon76x76@2x~ipad.png (in target 'BuildRoyale' from project 'BuildRoyale')
+note: Emplaced /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/AppIcon60x60@2x.png (in target 'BuildRoyale' from project 'BuildRoyale')
+note: Emplaced /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Assets.car (in target 'BuildRoyale' from project 'BuildRoyale')
+
+Copy /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks/libwebrtc_native.ios.template_release.arm64.framework /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dylibs/addons/webrtc_native/lib/libwebrtc_native.ios.template_release.arm64.framework (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -bitcode-strip all -bitcode-strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -remove-static-executable /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dylibs/addons/webrtc_native/lib/libwebrtc_native.ios.template_release.arm64.framework /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks
+/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -D -S -no_atom_info /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dylibs/addons/webrtc_native/lib/libwebrtc_native.ios.template_release.arm64.framework/libwebrtc_native.ios.template_release.arm64 -o /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks/libwebrtc_native.ios.template_release.arm64.framework/libwebrtc_native.ios.template_release.arm64/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks/libwebrtc_native.ios.template_release.arm64.framework/libwebrtc_native.ios.template_release.arm64 -r -o /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks/libwebrtc_native.ios.template_release.arm64.framework/libwebrtc_native.ios.template_release.arm64
+ProcessInfoPlistFile /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Info.plist /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/BuildRoyale-Info.plist (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-infoPlistUtility /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/BuildRoyale-Info.plist -producttype com.apple.product-type.application -genpkginfo /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/PkgInfo -expandbuildsettings -format binary -platform iphoneos -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Launch\ Screen-SBPartialInfo.plist -additionalcontentfile /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/assetcatalog_generated_info.plist -scanforprivacyfile /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks/libwebrtc_native.ios.template_release.arm64.framework -requiredArchitecture arm64 -o /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Info.plist
+warning: The value for NSCameraUsageDescription must be a non-empty string. (in target 'BuildRoyale' from project 'BuildRoyale')
+warning: The value for NSMicrophoneUsageDescription must be a non-empty string. (in target 'BuildRoyale' from project 'BuildRoyale')
+warning: The value for NSPhotoLibraryUsageDescription must be a non-empty string. (in target 'BuildRoyale' from project 'BuildRoyale')
+
+ExtractAppIntentsMetadata (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.SL64Rw/Metal.xctoolchain --module-name BuildRoyale --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 16.0 --bundle-identifier de.sturmfront.buildroyale --output /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app --target-triple arm64-apple-ios16.0 --binary-file /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale --dependency-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale_dependency_info.dat --stringsdata-file /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftFileList --metadata-file-list /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyMetadataFileList --static-metadata-file-list /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyStaticMetadataFileList --swift-const-vals-list /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/Objects-normal/arm64/BuildRoyale.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-23 01:35:14.732 appintentsmetadataprocessor[20366:55687] Starting appintentsmetadataprocessor export
+2026-12-23 01:35:14.744 appintentsmetadataprocessor[20366:55687] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale --scan-folder /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks --scan-folder /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/PlugIns --scan-folder /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/SystemExtensions --scan-folder /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Extensions --scan-folder /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios/BuildRoyale/dylibs/addons/webrtc_native/lib/libwebrtc_native.ios.template_release.arm64.framework --platform iphoneos --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.SL64Rw/Metal.xctoolchain --toolchain /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+GenerateDSYMFile /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app.dSYM /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/BuildRoyale -o /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app.dSYM
+
+AppIntentsSSUTraining (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Info.plist --temp-dir-path /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/ssu --bundle-id de.sturmfront.buildroyale --product-path /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app --extracted-metadata-path /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app/Metadata.appintents --metadata-file-list /tmp/dd/Build/Intermediates.noindex/BuildRoyale.build/Release-iphoneos/BuildRoyale.build/BuildRoyale.DependencyMetadataFileList --archive-ssu-assets
+2026-12-23 01:35:14.814 appintentsnltrainingprocessor[20368:55691] Parsing options for appintentsnltrainingprocessor
+2026-12-23 01:35:14.818 appintentsnltrainingprocessor[20368:55691] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-RegisterExecutionPolicyException /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app
+
+Validate /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    builtin-validationUtility /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app (in target 'BuildRoyale' from project 'BuildRoyale')
+    cd /Users/runner/work/Builfight-1v1/Builfight-1v1/ausgabe/ios
+    /usr/bin/touch -c /tmp/dd/Build/Products/Release-iphoneos/BuildRoyale.app
+
+** BUILD SUCCEEDED **
+
+Ende 0
