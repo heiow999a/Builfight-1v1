@@ -174,7 +174,7 @@ func gelaende_netz() -> void:
 	var m := ShaderMaterial.new(); m.shader = Mats.shader("gelaende")
 	for k: Array in [["gc", "gras_c"], ["gn", "gras_n"], ["wc", "wald_c"], ["wn", "wald_n"], ["ec", "erde_c"], ["en", "erde_n"], ["tc", "asphalt_c"], ["tn", "asphalt_n"]]: m.set_shader_parameter(k[0], Mats.tex(k[1]))
 	m.set_shader_parameter("groesse", GR); m.set_shader_parameter("rausch", Mats.rausch()); m.set_shader_parameter("fl", load("res://tex/flaechen_c.jpg")); karte_tex = ImageTexture.create_from_image(karte); m.set_shader_parameter("karte", karte_tex)
-	var kc := 48 # 8 x 8 Kacheln zu 192 m: nah in voller Dichte, fern jeder vierte Punkt, Schürzen verdecken die Fugen
+	var kc := 48 # 10 x 10 Kacheln zu 192 m: nah in voller Dichte, fern jeder vierte Punkt, Schürzen verdecken die Fugen
 	for cj in (N - 1) / kc:
 		for ci in (N - 1) / kc:
 			var mitte := Vector3((ci + .5) * kc * ZE - GR * .5, 0, (cj + .5) * kc * ZE - GR * .5); var grenze_: float = [150.0, 190.0, 260.0][G.qual]
@@ -467,7 +467,7 @@ func _wald() -> void:
 	var ka := {}; var fe := {}; var baeume: Array = []; var wn := FastNoiseLite.new(); wn.seed = 3; wn.frequency = .011
 	var lege := func(art: int, x: float, z: float, k: float) -> void:
 		var y := hoch(x, z); var tr := Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randfn(0, .02)) * k, Vector3(x, y - .1, z)); var key := Vector3i(floori(x / 56.0), art, floori(z / 56.0)); if not ka.has(key): ka[key] = []
-		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector2i(floori(x / 192.0), floori(z / 192.0))
+		(ka[key] as Array).append(tr); var nr: int = ka[key].size() - 1; var fk := Vector2i(floori(x / 240.0), floori(z / 240.0))
 		if art < 100:
 			if not fe.has(fk): fe[fk] = []
 			(fe[fk] as Array).append([tr * Transform3D(Basis.from_scale(Vector3(arten[art][2], arten[art][3], arten[art][2])), Vector3.ZERO), arten[art][1]])
@@ -511,7 +511,7 @@ func _wald() -> void:
 	var mf := {}; var fn := Natur.fernnetz()
 	for k: Vector2i in fe:
 		var li := []; var cu := []; for q: Array in fe[k]: li.append(q[0]); var u := Natur.uv(q[1]); cu.append(Color(u.position.x, u.position.y, u.size.x, u.size.y))
-		mf[k] = _mm(fn, li, Vector3((k.x + .5) * 192, 0, (k.y + .5) * 192), 0, 0, false, true, [], cu)
+		mf[k] = _mm(fn, li, Vector3((k.x + .5) * 240, 0, (k.y + .5) * 240), 0, 0, false, true, [], cu)
 	for k in mk: mk[k].set_meta("gr", "baum_nah")
 	for k in mf: mf[k].set_meta("gr", "baum_fern")
 	for b: Array in baeume:

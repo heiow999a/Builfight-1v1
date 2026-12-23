@@ -11,5 +11,5 @@ void sky() {
 		float el = h * PI, az = atan(EYEDIR.x, -EYEDIR.z); float k1 = .045 + .085 * kamm(az, 1.3) + .0022 * wipfel(az, 900.), k2 = .022 + .055 * kamm(az, 4.7) + .0045 * wipfel(az, 620.);
 		a = mix(a, vec3(.47, .555, .62), smoothstep(k1 + .0010, k1 - .0010, el) * .93); a = mix(a, vec3(.375, .455, .475) * (.92 + .16 * wipfel(az, 210.)), smoothstep(k2 + .0008, k2 - .0008, el) * .95); a = mix(a, dunst, smoothstep(.030, -.004, el) * .55);
 	}
-	COLOR = mix(a, AT_CUBEMAP_PASS ? boden * 1.7 : boden, smoothstep(.0, -.03, h)) * kraft;
+	COLOR = mix(a, AT_CUBEMAP_PASS ? boden * 1.7 : dunst * vec3(.80, .84, .86), smoothstep(.0, -.03, h)) * kraft; // unter dem Horizont Dunst statt Boden, sonst liegt beim Flug ein braunes Band um die Karte
 }

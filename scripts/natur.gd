@@ -67,14 +67,14 @@ static func kiefer(h: float, seed_: int, kahl := .50) -> ArrayMesh: # hoher kahl
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .0165 + .07], [Vector3(0, .6, 0), h * .0130 + .04]]; var x := Vector3.ZERO; var bie := r.randf_range(-.016, .016) * h
 	for k in range(1, 6): x = Vector3(sin(k * .55) * bie + r.randfn(0, .035), h * k / 5.0 * .96, r.randfn(0, .035) + cos(k * .5) * bie * .5); p.append([x, lerpf(h * .0130 + .04, .03, k / 5.0)])
 	var an := func(f: float) -> Vector3: return _kurve(p, 1.0 + f / .965 * 5.0)[0]
-	var kt := Karten.new(); kt.tn = Color(.62, .78, .64); var ae := []; var kern := Vector3(x.x, h * lerpf(kahl, 1, .35), x.z); var na := 13
+	var kt := Karten.new(); kt.tn = Color(.62, .78, .64); var ae := []; var kern := Vector3(x.x, h * lerpf(kahl, 1, .35), x.z); var na := 17
 	for a in na:
-		var f := lerpf(kahl, .97, pow((a + .5 * r.randf()) / na, .92)); var st: Vector3 = an.call(f); var o := (f - kahl) / (1 - kahl); var w := a * 2.39996 + r.randfn(0, .3); var lang := h * lerpf(.205, .075, o) * r.randf_range(.66, 1.25); var ri := Vector3(cos(w), lerpf(.10, .95, o) + r.randfn(0, .10), sin(w)).normalized(); var en := st + ri * lang; ae.append([st, en, h * lerpf(.0060, .003, o), .012])
-		for z in (5 if o < .6 else 4): # benadelte Zweige am Ast, außen dichter
-			var fz: float = [.98, .80, .72, .50, .42][z]; var wz: float = [0.0, .75, -.80, 1.05, -1.0][z] + r.randfn(0, .18); var d := ri.rotated(Vector3.UP, wz); d.y += r.randf_range(.05, .40); d = d.normalized(); var ln := h * r.randf_range(.095, .135) * lerpf(1.0, .8, o); var rt := d.cross(Vector3.UP).normalized() * ln * .84; rt = rt.rotated(d, r.randfn(0, .55))
-			kt.karte(st.lerp(en, fz) - d * ln * .22, rt, d * ln * 1.15, uv("kiefer%d" % (r.randi() % 3)), kern - Vector3(0, h * .06, 0), .01, .05, .55 + .2 * o, 1.0, -.12 * ln, r.randf_range(.80, 1.14))
+		var f := lerpf(kahl, .96, pow((a + r.randf()) / na, .90)); var st: Vector3 = an.call(f); var o := (f - kahl) / (1 - kahl); var w := a * 2.39996 + r.randfn(0, .55); var lang := h * lerpf(.135, .055, o * o) * r.randf_range(.50, 1.35); var ri := Vector3(cos(w), lerpf(-.05, .95, o) + r.randfn(0, .22), sin(w)).normalized(); var en := st + ri * lang; ae.append([st, en, h * lerpf(.0052, .003, o), .010])
+		for z in (5 if o < .7 else 4): # benadelte Zweige am Ast: abwechselnd flach und hochkant, damit keine Teller entstehen
+			var fz: float = [1.0, .80, .66, .92, .48][z]; var wz: float = [0.0, .85, -.90, .35, 1.15][z] + r.randfn(0, .35); var d := ri.rotated(Vector3.UP, wz); d.y += r.randf_range(-.18, .62); d = d.normalized(); var ln := h * r.randf_range(.070, .112) * lerpf(1.05, .8, o); var rt := d.cross(Vector3.UP).normalized() * ln * .86; rt = rt.rotated(d, (PI * .5 if (z + a) % 2 else 0.0) + r.randfn(0, .45))
+			kt.karte(st.lerp(en, fz) - d * ln * .22, rt, d * ln * 1.15, uv("kiefer%d" % (r.randi() % 3)), kern - Vector3(0, h * .06, 0), .01, .05, .50 + .25 * o, 1.0, -.10 * ln, r.randf_range(.74, 1.14))
 	for w: float in [0.4, 0.4 + PI / 2]: kt.karte(p[-1][0] - Vector3(0, h * .035, 0), Vector3(cos(w), 0, sin(w)) * h * .12, Vector3(0, h * .12, 0), uv("kiefer1"), kern, .02, .06, .8, 1)
-	for a in 4: var st: Vector3 = an.call(lerpf(kahl * .42, kahl * .95, (a + r.randf()) / 4.0)); var w := r.randf() * TAU; var d := Vector3(cos(w), r.randf_range(-.2, .25), sin(w)).normalized(); var ln := h * r.randf_range(.04, .085); kt.karte(st, d.cross(Vector3.UP).normalized() * ln * .5, d * ln, uv("duerr"), st - d, 0, .01, .6, .8, .0, .9)
+	for a in 5: var st: Vector3 = an.call(lerpf(kahl * .50, kahl * .95, (a + r.randf()) / 4.0)); var w := r.randf() * TAU; var d := Vector3(cos(w), r.randf_range(-.2, .25), sin(w)).normalized(); var ln := h * r.randf_range(.04, .085); kt.karte(st, d.cross(Vector3.UP).normalized() * ln * .5, d * ln, uv("duerr"), st - d, 0, .01, .6, .8, .0, .9)
 	stamm(kt, "kiefer", p, ae, 7); kt.in_netz(am, mat(false, 1.0, 1.0, .22)); return am
 static func birke(h: float, seed_: int) -> ArrayMesh: # schlank, feine Äste, hängendes Laub, Licht scheint durch
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .0105 + .055], [Vector3(0, .5, 0), h * .0085 + .035]]; var x := Vector3.ZERO; var bie := r.randf_range(-.03, .03) * h
@@ -102,7 +102,7 @@ static func laubbaum(h: float, seed_: int) -> ArrayMesh: # Ahorn oder Linde: ger
 static var _arten: Array = []
 static func arten() -> Array:
 	if _arten.is_empty():
-		for q: Array in [["fi", 16.5, .10, .175], ["fi", 21.0, .15, .145], ["fi", 9.5, .04, .22], ["ki", 20.5, .52], ["ki", 16.0, .44], ["bi", 14.5], ["bi", 11.0], ["la", 11.0], ["la", 8.5], ["ju", 3.4]]:
+		for q: Array in [["fi", 16.5, .10, .175], ["fi", 21.0, .15, .145], ["fi", 9.5, .04, .22], ["ki", 21.0, .60], ["ki", 16.5, .52], ["bi", 14.5], ["bi", 11.0], ["la", 11.0], ["la", 8.5], ["ju", 3.4]]:
 			var h: float = q[1]; var i := _arten.size(); var n: ArrayMesh
 			match q[0]:
 				"fi": n = fichte(h, i + 3, q[2], q[3])
@@ -111,11 +111,11 @@ static func arten() -> Array:
 				"la": n = laubbaum(h, i + 5)
 				"ju": n = fichte(h, 41, .03, .27, true)
 			if Modelle.fremd("baum_%d" % i): n = Modelle.netz("baum_%d" % i) as ArrayMesh
-			_arten.append([n, "b%d" % i, h * float([.42, .36, .52, .44, .46, .46, .50, .86, .90, .66][i]), h * 1.0417])
+			_arten.append([n, "b%d" % i, h * float([.42, .36, .52, .44, .46, .46, .50, .86, .90, .66][i]), maxf(h * 1.0417, n.get_aabb().end.y * 1.02)])
 	return _arten
 static func fernnetz() -> ArrayMesh: # ein gekreuztes Baumbild für alle Arten, Größe und Bild kommen je Baum
 	var am := ArrayMesh.new(); var k := Karten.new()
-	for w: float in [0.3, 0.3 + PI / 2]: k.karte(Vector3(0, -.006, 0), Vector3(cos(w), 0, sin(w)), Vector3(0, 1, 0), Rect2(0, 0, 1, 1), Vector3(0, .45, 0), 0, .003, .6, 1.0, .0001, 1.0, .5)
+	for w: float in [0.3, 0.3 + PI / 2]: k.karte(Vector3(0, -.006, 0), Vector3(cos(w), 0, sin(w)), Vector3(0, 1, 0), Rect2(0, 0, 1, 1), Vector3(0, .45, 0), 0, .003, .6, 1.0, 0.0, 1.0, .5)
 	var m := mat(true, .4, .70, .3); m.set_shader_parameter("art", 1.0); k.in_netz(am, m); return am
 static func krautnetz() -> ArrayMesh: # Farn und Kraut: drei Karten, Bild je Pflanze über INSTANCE_CUSTOM
 	var am := ArrayMesh.new(); var k := Karten.new(); for j in 3: var w := PI * j / 3.0; var d := Vector3(cos(w), 0, sin(w)); k.karte(Vector3(0, -.05, 0), d * 1.25, Vector3(-d.z * .12, .78, d.x * .12), Rect2(0, 0, 1, 1), Vector3(0, -.6, 0), 0, .05, .55, 1.0)

@@ -28,6 +28,10 @@ func _init(welt: Welt) -> void: w = welt; r.seed = 4711; weit.ton = Color(1, 1, 
 func hier(x: float, z: float) -> void: # Bauteile landen im Netz des 128-m-Felds
 	var q := Vector2i(floori(x / 128.0), floori(z / 128.0)); if not _fe.has(q): _fe[q] = Bauer.new(); _fe[q].ton = Color(1, 1, 1)
 	b = _fe[q]; b.marke("")
+var _wf := {}
+func dort(o: Vector3) -> void: # Landmarken je 256-m-Feld, weit sichtbar
+	var q := Vector2i(floori(o.x / 256.0), floori(o.z / 256.0)); if not _wf.has(q): _wf[q] = Bauer.new(); _wf[q].ton = Color(1, 1, 1)
+	weit = _wf[q]; weit.marke("")
 func P(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, w.hoch(x, z) + y, z)
 func frei(x: float, z: float, k := 1.5) -> bool: return not w.bei_haus(x, z, minf(k, 5.9)) and w.strasse(x, z) > k * .6 and Welt.fluss(x, z) > 9.5 and not w.ist_kahl(x, z, k * .4)
 func viereck(m: String, p: Vector3, q: Vector3, s: Vector3, t: Vector3, n: Vector3) -> void: var l := p.distance_to(q); var h := p.distance_to(t); b.tri(m, p, q, s, n, Vector2(0, h), Vector2(l, h), Vector2(l, 0)); b.tri(m, p, s, t, n, Vector2(0, h), Vector2(l, 0), Vector2(0, 0))
@@ -46,19 +50,19 @@ func container(x: float, z: float, a: float, farbe: String, y := 0.0) -> void:
 	if y < .5: w.kahl(Rect2(x, z, 0, 0).grow(1.2))
 func silo(x: float, z: float, rr: float, h: float, m := "trapez_hell") -> void:
 	if ersatz("silo", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); weit.rohr("beton", o - Vector3(0, .3, 0), o + Vector3(0, .5, 0), rr + .25, rr + .25, 20, true); weit.rohr(m, o + Vector3(0, .5, 0), o + Vector3(0, h, 0), rr, rr, 22); weit.rohr("dachblech", o + Vector3(0, h, 0), o + Vector3(0, h + rr * .55, 0), rr + .12, .25, 22, true); for k in int(h / 1.6): weit.rohr("metall", o + Vector3(0, 1.4 + k * 1.6, 0), o + Vector3(0, 1.46 + k * 1.6, 0), rr + .03, rr + .03, 22)
+	var o := P(x, z); dort(o); weit.rohr("beton", o - Vector3(0, .3, 0), o + Vector3(0, .5, 0), rr + .25, rr + .25, 20, true); weit.rohr(m, o + Vector3(0, .5, 0), o + Vector3(0, h, 0), rr, rr, 22); weit.rohr("dachblech", o + Vector3(0, h, 0), o + Vector3(0, h + rr * .55, 0), rr + .12, .25, 22, true); for k in int(h / 1.6): weit.rohr("metall", o + Vector3(0, 1.4 + k * 1.6, 0), o + Vector3(0, 1.46 + k * 1.6, 0), rr + .03, rr + .03, 22)
 	for s: float in [-.22, .22]: weit.balken("metall", o + Vector3(s, .5, rr + .16), o + Vector3(s, h + .6, rr + .16), .04)
 	for k in int(h / .45): weit.balken("metall", o + Vector3(-.22, .7 + k * .45, rr + .16), o + Vector3(.22, .7 + k * .45, rr + .16), .025)
 	weit.kbox(o + Vector3(0, h * .5, 0), Vector3(rr * 1.8, h, rr * 1.8)); weit.kbox(o + Vector3(0, h * .5, 0), Vector3(rr * 1.8, h, rr * 1.8), drehb(PI / 4))
 func schornstein(x: float, z: float, h: float, rr := 1.5) -> void:
 	if ersatz("schornstein", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); weit.box("beton", o + Vector3(0, .4, 0), Vector3(rr * 3, 1.2, rr * 3), Basis.IDENTITY, 0, 0, true); var n := 6
+	var o := P(x, z); dort(o); weit.box("beton", o + Vector3(0, .4, 0), Vector3(rr * 3, 1.2, rr * 3), Basis.IDENTITY, 0, 0, true); var n := 6
 	for k in n: var f := float(k) / n; var g := float(k + 1) / n; weit.rohr("klinker" if k < 4 else ("weissholz" if k % 2 == 0 else "lack_rot"), o + Vector3(0, .9 + (h - .9) * f, 0), o + Vector3(0, .9 + (h - .9) * g, 0), lerpf(rr, rr * .62, f), lerpf(rr, rr * .62, g), 18)
 	for k in 3: weit.rohr("metall", o + Vector3(0, h * (.35 + k * .3), 0), o + Vector3(0, h * (.35 + k * .3) + .12, 0), rr * 1.02, rr * 1.0, 18)
 	weit.rohr("beton", o + Vector3(0, h, 0), o + Vector3(0, h + .4, 0), rr * .70, rr * .70, 18, true); weit.kbox(o + Vector3(0, h * .5, 0), Vector3(rr * 1.7, h, rr * 1.7))
 func funkmast(x: float, z: float, h: float) -> void: # Gittermast rot-weiß mit Richtfunk und Abspannung
 	if ersatz("funkmast", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); var n := int(h / 3.4); var hb := func(f: float) -> float: return lerpf(2.1, .42, pow(f, .8))
+	var o := P(x, z); dort(o); var n := int(h / 3.4); var hb := func(f: float) -> float: return lerpf(2.1, .42, pow(f, .8))
 	for q in 4: var e := Vector3(1 if q % 2 else -1, 0, 1 if q / 2 else -1); weit.box("beton", o + e * 2.1 + Vector3(0, .1, 0), Vector3(1.1, .9, 1.1), Basis.IDENTITY, 0, 0, true)
 	for k in n:
 		var y0 := .5 + (h - .5) * k / n; var y1 := .5 + (h - .5) * (k + 1) / n; var a: float = hb.call(float(k) / n); var c: float = hb.call(float(k + 1) / n); var m := "lack_rot" if k / 2 % 2 == 0 else "weissholz"; var E := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
@@ -70,34 +74,34 @@ func funkmast(x: float, z: float, h: float) -> void: # Gittermast rot-weiß mit 
 	for k in 4: var a := TAU * k / 4 + PI / 4; for f: float in [.55, .92]: var e := P(x + cos(a) * 17, z + sin(a) * 17); weit.balken("draht", o + Vector3(cos(a) * .6, h * f, sin(a) * .6), e, .035); if f > .9: weit.box("beton", e, Vector3(.9, .6, .9), drehb(a), 0, 0, true)
 func leuchtturm(x: float, z: float) -> void:
 	if ersatz("leuchtturm", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); weit.rohr("fels", o - Vector3(0, 2.2, 0), o + Vector3(0, .7, 0), 5.2, 4.2, 14, true); weit.kbox(o + Vector3(0, -.6, 0), Vector3(6.8, 2.6, 6.8)); var H := [0.7, 4.4, 8.1, 11.8, 15.5]; for k in 4: weit.rohr("weissholz" if k % 2 == 0 else "lack_rot", o + Vector3(0, H[k], 0), o + Vector3(0, H[k + 1], 0), 2.3 - k * .22, 2.08 - k * .22, 22)
+	var o := P(x, z); dort(o); weit.rohr("fels", o - Vector3(0, 2.2, 0), o + Vector3(0, .7, 0), 5.2, 4.2, 14, true); weit.kbox(o + Vector3(0, -.6, 0), Vector3(6.8, 2.6, 6.8)); var H := [0.7, 4.4, 8.1, 11.8, 15.5]; for k in 4: weit.rohr("weissholz" if k % 2 == 0 else "lack_rot", o + Vector3(0, H[k], 0), o + Vector3(0, H[k + 1], 0), 2.3 - k * .22, 2.08 - k * .22, 22)
 	weit.box("altholz", o + Vector3(0, 1.75, 2.22), Vector3(1.0, 2.1, .2)); for k in 3: weit.box("fenster", o + Vector3(0, 5.6 + k * 3.4, 2.05 - k * .20), Vector3(.5, .8, .2))
 	weit.rohr("beton", o + Vector3(0, 15.5, 0), o + Vector3(0, 15.8, 0), 2.2, 2.2, 22, true); weit.rohr("fenster", o + Vector3(0, 15.8, 0), o + Vector3(0, 17.8, 0), 1.05, 1.05, 12); weit.rohr("lampe", o + Vector3(0, 16.4, 0), o + Vector3(0, 17.3, 0), 1.07, 1.07, 12); weit.rohr("lack_rot", o + Vector3(0, 17.8, 0), o + Vector3(0, 19.0, 0), 1.4, .12, 16, true)
 	for k in 14: var a := TAU * k / 14; var c := TAU * (k + 1) / 14; var A := o + Vector3(cos(a) * 2.1, 15.8, sin(a) * 2.1); var B := o + Vector3(cos(c) * 2.1, 15.8, sin(c) * 2.1); weit.balken("metall", A, A + Vector3(0, 1, 0), .04); weit.balken("metall", A + Vector3(0, 1, 0), B + Vector3(0, 1, 0), .04)
 	weit.kbox(o + Vector3(0, 8, 0), Vector3(3.6, 16, 3.6))
 func turmkirche(x: float, z: float, a: float) -> void: # Kirche: Schiff mit Ziegeldach, Turm mit Uhr und Spitze
 	if ersatz("kirche", P(x, z), a): return
-	var o := P(x, z); var B := drehb(a); weit.marke(""); var q := func(m: String, c: Vector3, g: Vector3, f := false) -> void: weit.box(m, o + B * c, g, B, 1, 0, f)
+	var o := P(x, z); var B := drehb(a); dort(o); var q := func(m: String, c: Vector3, g: Vector3, f := false) -> void: weit.box(m, o + B * c, g, B, 1, 0, f)
 	q.call("putz_warm", Vector3(0, 3.0, 3), Vector3(8.4, 6.6, 15), true); q.call("beton", Vector3(0, .1, 3), Vector3(8.8, .8, 15.4)); q.call("putz_warm", Vector3(0, 7.5, -6.6), Vector3(4.6, 15.6, 4.6), true); q.call("beton", Vector3(0, .1, -6.6), Vector3(5.0, .9, 5.0)); q.call("beton", Vector3(0, 11.4, -6.6), Vector3(4.9, .22, 4.9)); q.call("beton", Vector3(0, 15.3, -6.6), Vector3(5.0, .3, 5.0))
 	for s: float in [-1.0, 1.0]:
 		var n := B * Vector3(s * .80, .60, 0).normalized(); var X := B * Vector3(0, 0, 1); var A := o + B * Vector3(0, 9.6, -4.8); weit.face("ziegeldach", A, X * 15.6, B * Vector3(s * 4.7, -3.55, 0), n); weit.face("altholz", A - n * .12, X * 15.6, B * Vector3(s * 4.7, -3.55, 0), -n)
 		for k in 4: q.call("fenster", Vector3(s * 4.22, 3.3, -1.6 + k * 3.4), Vector3(.1, 3.0, 1.0)); q.call("beton", Vector3(s * 4.25, 1.7, -1.6 + k * 3.4), Vector3(.2, .14, 1.3))
 	for s: float in [-4.5, 10.5]: weit.tri("putz_warm", o + B * Vector3(-4.2, 6.3, s), o + B * Vector3(4.2, 6.3, s), o + B * Vector3(0, 9.5, s), B * Vector3(0, 0, 1 if s > 0 else -1), Vector2(0, 0), Vector2(8.4, 0), Vector2(4.2, -3.2))
 	for k in 4: var c := B * drehb(k * PI / 2); var m := o + B * Vector3(0, 0, -6.6); weit.tri("falz", m + c * Vector3(-2.6, 15.4, 2.6), m + c * Vector3(2.6, 15.4, 2.6), m + Vector3(0, 23.5, 0), (c * Vector3(0, .3, .95)).normalized(), Vector2(0, 0), Vector2(5.2, 0), Vector2(2.6, -8.4)); weit.rohr("weissholz", m + c * Vector3(0, 13.4, 2.31), m + c * Vector3(0, 13.4, 2.36), .95, .95, 20, true); weit.balken("dunkel", m + c * Vector3(0, 13.4, 2.40), m + c * Vector3(.0, 14.1, 2.40), .09); weit.balken("dunkel", m + c * Vector3(0, 13.4, 2.40), m + c * Vector3(.45, 13.2, 2.40), .09); weit.box("dunkel", m + c * Vector3(0, 9.6, 2.31), Vector3(1.3, 2.0, .08), c)
-	q.call("altholz", Vector3(0, 1.5, -8.95), Vector3(1.8, 2.8, .16)); var sp := o + B * Vector3(0, 23.3, -6.6); weit.balken("gold", sp, sp + Vector3(0, 1.7, 0), .08); weit.balken("gold", sp + B * Vector3(-.45, 1.15, 0), sp + B * Vector3(.45, 1.15, 0), .08); w.kahl(Rect2(o.x, o.z, 0, 0).grow(5.0))
+	q.call("altholz", Vector3(0, 1.5, -8.95), Vector3(1.8, 2.8, .16)); var sp := o + B * Vector3(0, 23.3, -6.6); weit.balken("lack_gelb", sp, sp + Vector3(0, 1.7, 0), .08); weit.balken("lack_gelb", sp + B * Vector3(-.45, 1.15, 0), sp + B * Vector3(.45, 1.15, 0), .08); w.kahl(Rect2(o.x, o.z, 0, 0).grow(5.0))
 func uhrturm(x: float, z: float) -> void: # Rathausturm am Stadtplatz
 	if ersatz("uhrturm", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); weit.box("beton", o + Vector3(0, .3, 0), Vector3(5.4, 1.2, 5.4), Basis.IDENTITY, 0, 0, true); weit.box("klinker", o + Vector3(0, 7.5, 0), Vector3(4.2, 14.4, 4.2), Basis.IDENTITY, 1, 0, true); for y: float in [4.6, 9.2, 14.6]: weit.box("beton", o + Vector3(0, y, 0), Vector3(4.5, .3, 4.5))
+	var o := P(x, z); dort(o); weit.box("beton", o + Vector3(0, .3, 0), Vector3(5.4, 1.2, 5.4), Basis.IDENTITY, 0, 0, true); weit.box("klinker", o + Vector3(0, 7.5, 0), Vector3(4.2, 14.4, 4.2), Basis.IDENTITY, 1, 0, true); for y: float in [4.6, 9.2, 14.6]: weit.box("beton", o + Vector3(0, y, 0), Vector3(4.5, .3, 4.5))
 	for k in 4: var c := drehb(k * PI / 2); weit.box("fenster", o + c * Vector3(0, 6.9, 2.1), Vector3(1.1, 2.2, .1), c); weit.rohr("weissholz", o + c * Vector3(0, 12.2, 2.1), o + c * Vector3(0, 12.2, 2.18), 1.25, 1.25, 22, true); weit.balken("dunkel", o + c * Vector3(0, 12.2, 2.22), o + c * Vector3(.55, 12.9, 2.22), .10); weit.balken("dunkel", o + c * Vector3(0, 12.2, 2.22), o + c * Vector3(-.1, 13.2, 2.22), .07); weit.tri("falz", o + c * Vector3(-2.5, 14.7, 2.5), o + c * Vector3(2.5, 14.7, 2.5), o + Vector3(0, 18.6, 0), (c * Vector3(0, .5, .85)).normalized(), Vector2.ZERO, Vector2(5, 0), Vector2(2.5, -4.6)); weit.box("altholz", o + c * Vector3(0, 1.9, 2.1), Vector3(1.4, 2.4, .12), c)
 	weit.rohr("metall", o + Vector3(0, 18.4, 0), o + Vector3(0, 21.5, 0), .06, .03, 6); b.box("lack_rot", o + Vector3(.75, 20.6, 0), Vector3(1.5, .9, .03))
 func windrad(x: float, z: float, h: float) -> void:
 	if ersatz("windrad", P(x, z), 0.0): return
-	var o := P(x, z); weit.marke(""); weit.rohr("beton", o - Vector3(0, .4, 0), o + Vector3(0, .5, 0), 2.6, 2.4, 16, true); weit.rohr("weissholz", o + Vector3(0, .5, 0), o + Vector3(0, h, 0), 1.25, .7, 18); weit.box("weissholz", o + Vector3(0, h + .55, -.6), Vector3(1.7, 1.7, 4.4)); weit.rohr("weissholz", o + Vector3(0, h + .55, 1.6), o + Vector3(0, h + .55, 2.6), .85, .35, 14, true); weit.kbox(o + Vector3(0, h * .5, 0), Vector3(2, h, 2)); weit.box("altholz", o + Vector3(0, 1.6, 1.18), Vector3(.8, 2.0, .12))
+	var o := P(x, z); dort(o); weit.rohr("beton", o - Vector3(0, .4, 0), o + Vector3(0, .5, 0), 2.6, 2.4, 16, true); weit.rohr("weissholz", o + Vector3(0, .5, 0), o + Vector3(0, h, 0), 1.25, .7, 18); weit.box("weissholz", o + Vector3(0, h + .55, -.6), Vector3(1.7, 1.7, 4.4)); weit.rohr("weissholz", o + Vector3(0, h + .55, 1.6), o + Vector3(0, h + .55, 2.6), .85, .35, 14, true); weit.kbox(o + Vector3(0, h * .5, 0), Vector3(2, h, 2)); weit.box("altholz", o + Vector3(0, 1.6, 1.18), Vector3(.8, 2.0, .12))
 	var f := Bauer.new(); f.ton = Color(1, 1, 1); for k in 3: var c := Basis(Vector3.BACK, TAU * k / 3); for e in 4: var y0 := .4 + e * 3.1; var br: float = [1.15, .95, .68, .42][e]; f.box("lack_rot" if e == 3 else "weissholz", c * Vector3(0, y0 + 1.55, 0), Vector3(br, 3.12, .16 - e * .03), c * Basis(Vector3.UP, .30 - e * .06))
 	var m := MeshInstance3D.new(); m.mesh = f.netz(); m.position = o + Vector3(0, h + .55, 2.2); m.visibility_range_end = 700; w.add_child(m); m.create_tween().set_loops().tween_property(m, "rotation:z", -TAU, 9.0).from(0.0)
 func portalkran(x: float, z: float, a: float, sp: float, h: float) -> void:
 	if ersatz("portalkran", P(x, z), a): return
-	var o := P(x, z); var B := drehb(a); weit.marke("")
+	var o := P(x, z); var B := drehb(a); dort(o)
 	for s: float in [-1.0, 1.0]:
 		for t: float in [-2.6, 2.6]: weit.balken("lack_gelb", o + B * Vector3(s * sp * .5, 0, t), o + B * Vector3(s * sp * .5, h, t * .45), .42, .42); weit.box("dunkel", o + B * Vector3(s * sp * .5, .3, t), Vector3(.7, .7, 1.3), B, 0, 0, true)
 		weit.balken("lack_gelb", o + B * Vector3(s * sp * .5, h * .42, -2.0), o + B * Vector3(s * sp * .5, h * .42, 2.0), .26); weit.kbox(o + B * Vector3(s * sp * .5, h * .5, 0), Vector3(.6, h, 4), B)
@@ -153,16 +157,16 @@ func kieshaufen(x: float, z: float, rr: float, h: float, m := "kies") -> void: #
 	var t := o + Vector3(r.randf_range(-.3, .3), h, r.randf_range(-.3, .3)); for k in n: var j := (k + 1) % n; var no := ((A[k] as Vector3) - o + ((A[j] as Vector3) - o)).normalized() * .6 + Vector3(0, .8, 0); viereck(m, A[k], A[j], B[j], B[k], no.normalized()); b.tri(m, B[k], B[j], t, no.normalized(), Vector2(0, 0), Vector2(1, 0), Vector2(.5, 1)); b.kol.append_array(PackedVector3Array([A[k], A[j], B[j], A[k], B[j], B[k], B[k], B[j], t]))
 	w.kahl(Rect2(x, z, 0, 0).grow(rr), true)
 func foerderband(x: float, z: float, a: float, l: float, h: float) -> void:
-	var o := P(x, z); var B := drehb(a); var A := o + B * Vector3(0, .8, 0); var C := o + B * Vector3(0, h, -l); weit.marke(""); for s: float in [-.55, .55]: weit.balken("lack_gelb", A + B * Vector3(s, 0, 0), C + B * Vector3(s, 0, 0), .10, .34)
+	var o := P(x, z); var B := drehb(a); var A := o + B * Vector3(0, .8, 0); var C := o + B * Vector3(0, h, -l); dort(o); for s: float in [-.55, .55]: weit.balken("lack_gelb", A + B * Vector3(s, 0, 0), C + B * Vector3(s, 0, 0), .10, .34)
 	weit.balken("dunkel", A + Vector3(0, .10, 0), C + Vector3(0, .10, 0), .95, .05); for f: float in [.35, .68, .95]: var p := A.lerp(C, f); for s: float in [-.55, .55]: weit.balken("lack_gelb", p + B * Vector3(s, 0, 0), Vector3(p.x, o.y, p.z) + B * Vector3(s * 1.7, 0, 0), .12)
 	weit.box("lack_gelb", A + B * Vector3(0, .5, .6), Vector3(1.9, 1.5, 1.9), B, 1, 0, true); weit.kbox(A.lerp(C, .5), Vector3(1.1, .5, l), B * Basis(Vector3.RIGHT, atan2(h - .8, l)))
 func tank(x: float, z: float, a: float, l: float, rr: float) -> void: var o := P(x, z, rr + .6); var B := drehb(a); b.marke(""); b.rohr("weissholz", o - B.z * l * .5, o + B.z * l * .5, rr, rr, 20); for s: float in [-1.0, 1.0]: b.rohr("weissholz", o + B.z * s * l * .5, o + B.z * s * (l * .5 + rr * .4), rr, rr * .55, 20, true); b.box("beton", o + B.z * s * l * .3 - Vector3(0, rr * .8, 0), Vector3(rr * 1.7, rr * 1.0 + .5, .5), B, 0, 0, true)
 func kugeltank(x: float, z: float, rr: float) -> void:
-	var o := P(x, z, rr + 1.4); weit.marke(""); for k in 8: var a := PI * k / 8 - PI / 2; var c := PI * (k + 1) / 8 - PI / 2; weit.rohr("weissholz", o + Vector3(0, sin(a) * rr, 0), o + Vector3(0, sin(c) * rr, 0), maxf(.02, cos(a) * rr), maxf(.02, cos(c) * rr), 20)
+	var o := P(x, z, rr + 1.4); dort(o); for k in 8: var a := PI * k / 8 - PI / 2; var c := PI * (k + 1) / 8 - PI / 2; weit.rohr("weissholz", o + Vector3(0, sin(a) * rr, 0), o + Vector3(0, sin(c) * rr, 0), maxf(.02, cos(a) * rr), maxf(.02, cos(c) * rr), 20)
 	for k in 6: var a := TAU * k / 6; weit.rohr("metall", o + Vector3(cos(a) * rr * .92, -rr - 1.4, sin(a) * rr * .92), o + Vector3(cos(a) * rr * .92, 0, sin(a) * rr * .92), .14, .14, 8)
 	weit.rohr("lack_rot", o + Vector3(0, -.12, 0), o + Vector3(0, .12, 0), rr * 1.01, rr * 1.01, 20); weit.kbox(o, Vector3(rr * 1.5, rr * 2.6, rr * 1.5))
 func rohrbruecke(x0: float, z0: float, x1: float, z1: float, h := 4.6) -> void:
-	var A := P(x0, z0, h); var C := P(x1, z1, h); var d := (C - A).normalized(); var q := d.cross(Vector3.UP); weit.marke(""); for k in 3: weit.rohr(["weissholz", "lack_gelb", "metall"][k], A + q * (k - 1) * .75, C + q * (k - 1) * .75, [.30, .16, .24][k], [.30, .16, .24][k], 12)
+	var A := P(x0, z0, h); var C := P(x1, z1, h); var d := (C - A).normalized(); var q := d.cross(Vector3.UP); dort(A); for k in 3: weit.rohr(["weissholz", "lack_gelb", "metall"][k], A + q * (k - 1) * .75, C + q * (k - 1) * .75, [.30, .16, .24][k], [.30, .16, .24][k], 12)
 	var n := maxi(1, int(A.distance_to(C) / 7.0)); for k in n + 1: var p := A.lerp(C, float(k) / n); for s: float in [-1.0, 1.0]: weit.balken("rostblech", p + q * s * 1.2 - Vector3(0, h, 0), p + q * s * 1.2, .20); weit.kbox(p + q * s * 1.2 - Vector3(0, h * .5, 0), Vector3(.25, h, .25))
 	for k in n + 1: var p := A.lerp(C, float(k) / n); weit.balken("rostblech", p - q * 1.3 - Vector3(0, .38, 0), p + q * 1.3 - Vector3(0, .38, 0), .20)
 func hochsitz(x: float, z: float, a: float, h := 4.2) -> void: # Jagdkanzel
@@ -172,7 +176,7 @@ func hochsitz(x: float, z: float, a: float, h := 4.2) -> void: # Jagdkanzel
 	b.box("falz", o + Vector3(0, h + 2.1, 0), Vector3(2.7, .08, 2.7), B * Basis(Vector3.RIGHT, .12)); for s: float in [-.25, .25]: b.balken("altholz", o + B * Vector3(s, 0, 2.6), o + B * Vector3(s, h + .1, 1.1), .07); 
 	for k in 10: b.balken("altholz", (o + B * Vector3(-.25, 0, 2.6)).lerp(o + B * Vector3(-.25, h + .1, 1.1), (k + .5) / 10.0), (o + B * Vector3(.25, 0, 2.6)).lerp(o + B * Vector3(.25, h + .1, 1.1), (k + .5) / 10.0), .05)
 func aussichtsturm(x: float, z: float, h: float) -> void: # Holzturm mit drei Ebenen
-	var o := P(x, z); weit.marke(""); var E := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
+	var o := P(x, z); dort(o); var E := [Vector3(-1, 0, -1), Vector3(1, 0, -1), Vector3(1, 0, 1), Vector3(-1, 0, 1)]
 	for k in 3:
 		var y0 := h * k / 3; var y1 := h * (k + 1) / 3; var a := 2.7 - k * .35; var c := 2.7 - (k + 1) * .35
 		for q in 4: var A: Vector3 = o + E[q] * a + Vector3(0, y0, 0); var B: Vector3 = o + E[q] * c + Vector3(0, y1, 0); var D: Vector3 = o + E[(q + 1) % 4] * c + Vector3(0, y1, 0); var C: Vector3 = o + E[(q + 1) % 4] * a + Vector3(0, y0, 0); weit.balken("altholz", A, B, .26); weit.balken("altholz", A, D, .13); weit.balken("altholz", C, B, .13); weit.balken("altholz", B, D, .18); weit.kbox((A + B) * .5, Vector3(.35, y1 - y0, .35))
@@ -210,11 +214,11 @@ func liste(n: String) -> Array: # freie Bauplätze einer Stadt (ohne Landeplatz)
 	return o
 func bagger(x: float, z: float, a: float) -> void: # Raupenbagger
 	if ersatz("bagger", P(x, z), a): return
-	var o := P(x, z); var B := drehb(a); weit.marke(""); for s: float in [-1.05, 1.05]: weit.box("dunkel", o + B * Vector3(s, .42, 0), Vector3(.55, .84, 3.6), B, 2, 0, true)
+	var o := P(x, z); var B := drehb(a); dort(o); for s: float in [-1.05, 1.05]: weit.box("dunkel", o + B * Vector3(s, .42, 0), Vector3(.55, .84, 3.6), B, 2, 0, true)
 	var C := B * drehb(.5); weit.box("lack_gelb", o + C * Vector3(0, 1.45, .4), Vector3(2.4, 1.1, 3.0), C, 0, 0, true); weit.box("fenster", o + C * Vector3(-.65, 2.4, -.5), Vector3(1.0, 1.5, 1.4), C); weit.box("lack_gelb", o + C * Vector3(-.65, 3.2, -.5), Vector3(1.1, .1, 1.5), C)
 	var p1 := o + C * Vector3(.4, 1.6, -1.0); var p2 := o + C * Vector3(.4, 4.6, -3.6); var p3 := o + C * Vector3(.4, 2.6, -6.2); weit.balken("lack_gelb", p1, p2, .38, .55); weit.balken("lack_gelb", p2, p3, .30, .42); weit.box("dunkel", p3 + Vector3(0, -.4, 0), Vector3(1.2, .9, .8), C * Basis(Vector3.RIGHT, .4)); weit.balken("metall", o + C * Vector3(.4, 2.0, -1.3), p1.lerp(p2, .6), .12)
 func kuppel(x: float, z: float, rr: float) -> void: # Radarkuppel auf Sockelbau
-	var o := P(x, z); weit.marke(""); weit.rohr("putz_grau", o - Vector3(0, .3, 0), o + Vector3(0, 3.6, 0), rr * .92, rr * .92, 24, true); weit.box("altholz", o + Vector3(0, 1.3, rr * .92), Vector3(1.4, 2.5, .2)); for k in 7: var a := PI * .5 * k / 7 - .35; var c := PI * .5 * (k + 1) / 7 - .35 + (.35 if k == 6 else 0.0); weit.rohr("weissholz", o + Vector3(0, 5.0 + sin(a) * rr, 0), o + Vector3(0, 5.0 + sin(c) * rr, 0), cos(a) * rr, maxf(.02, cos(c) * rr), 24)
+	var o := P(x, z); dort(o); weit.rohr("putz_grau", o - Vector3(0, .3, 0), o + Vector3(0, 3.6, 0), rr * .92, rr * .92, 24, true); weit.box("altholz", o + Vector3(0, 1.3, rr * .92), Vector3(1.4, 2.5, .2)); for k in 7: var a := PI * .5 * k / 7 - .35; var c := PI * .5 * (k + 1) / 7 - .35 + (.35 if k == 6 else 0.0); weit.rohr("weissholz", o + Vector3(0, 5.0 + sin(a) * rr, 0), o + Vector3(0, 5.0 + sin(c) * rr, 0), cos(a) * rr, maxf(.02, cos(c) * rr), 24)
 	weit.kbox(o + Vector3(0, 3.4, 0), Vector3(rr * 1.6, 7.0, rr * 1.6)); weit.kbox(o + Vector3(0, 3.4, 0), Vector3(rr * 1.6, 7.0, rr * 1.6), drehb(PI / 4))
 func such(x: float, z: float, rr: float) -> Vector2: # nächster freier Fleck; merkt ihn als belegt
 	for k in 18:
@@ -242,7 +246,7 @@ func bauen() -> void:
 	for f: Array in FELD: w.sperre_feld(Rect2(f[0], f[1], f[2], f[3]))
 	stadtkern(); kueste(); industrie(); land(); villen(); wald(); besonderes()
 	for q: Vector2i in _fe: w._setzen(_fe[q], [150.0, 190.0, 300.0][G.qual])
-	weit.marke(""); w._setzen(weit, 0.0)
+	for q: Vector2i in _wf: w._setzen(_wf[q], [480.0, 640.0, 0.0][G.qual])
 func stadtkern() -> void:
 	# Ziegelhausen: Laternen, Bänke, kleiner Platz, Kirche am Rand
 	laternen(-50, 0, 50, 3, 6); an(-16, 17, 5.5, func(x: float, z: float) -> void: brunnenplatz(x, z, 11, 11))
@@ -329,7 +333,7 @@ func wald() -> void:
 	an(L[3].x, L[3].y, 2.4, func(x: float, z: float) -> void: hochsitz(x, z, 0.0)); feuerstelle(L[3].x + 5, L[3].y + 5)
 func besonderes() -> void:
 	# Kaltenbrunn: Kurpark
-	var L := liste("Kaltenbrunn"); brunnenplatz(L[0].x, L[0].y, 15, 14); hier(L[1].x, L[1].y); platz(L[1].x - 7, L[1].y - 7, 14, 14, "platten"); var o := P(L[1].x, L[1].y); weit.marke("")
+	var L := liste("Kaltenbrunn"); brunnenplatz(L[0].x, L[0].y, 15, 14); hier(L[1].x, L[1].y); platz(L[1].x - 7, L[1].y - 7, 14, 14, "platten"); var o := P(L[1].x, L[1].y); dort(o)
 	for k in 8: var a := TAU * k / 8; var q := TAU * (k + 1) / 8; var A := o + Vector3(cos(a) * 3.4, 0, sin(a) * 3.4); var B := o + Vector3(cos(q) * 3.4, 0, sin(q) * 3.4); weit.rohr("weissholz", A, A + Vector3(0, 3.0, 0), .13, .11, 10); weit.kbox(A + Vector3(0, 1.5, 0), Vector3(.26, 3, .26)); weit.balken("weissholz", A + Vector3(0, 3.0, 0), B + Vector3(0, 3.0, 0), .2); weit.tri("falz", o + Vector3(cos(a) * 4.0, 2.95, sin(a) * 4.0), o + Vector3(cos(q) * 4.0, 2.95, sin(q) * 4.0), o + Vector3(0, 5.2, 0), Vector3(cos((a + q) * .5) * .5, .86, sin((a + q) * .5) * .5), Vector2.ZERO, Vector2(3, 0), Vector2(1.5, -4)); if k % 2: beet(o.x + cos(a) * 5.6, o.z + sin(a) * 5.6, 1.6, 1.6)
 	hier(L[2].x, L[2].y); tennis(L[2].x - 6, L[2].y - 13); hier(L[3].x, L[3].y); pool(L[3].x - 6, L[3].y - 3, 12, 6); var c := _c("Kaltenbrunn"); laternen(c.x - 62, c.y, c.x + 62, c.y, 6)
 	# Silberried: Forschung, Solarpark, Windräder

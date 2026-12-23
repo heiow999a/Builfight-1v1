@@ -40,7 +40,7 @@ def laub(C, A, F, W, H):
         for i in range(n):
             w += r.normal(0, .05)+(np.pi-w)*.06; z = q+np.array([np.sin(w), -np.cos(w)])*l/n; z[1] = min(z[1], H-10); cv2.line(C, tuple(np.int32(q*F)), tuple(np.int32(z*F)), (.22, .17, .12), 2, cv2.LINE_AA); cv2.line(A, tuple(np.int32(q*F)), tuple(np.int32(z*F)), 1., 2, cv2.LINE_AA); q = z
             for _ in range(3):
-                g = r.uniform(5.5, 9.5); a = r.uniform(0, 2*np.pi); m = q+np.array([np.sin(a), np.cos(a)])*g*.8+r.normal(0, 2.5, 2); e = np.array([np.sin(a), np.cos(a)]); o = np.array([e[1], -e[0]]); br = r.uniform(.30, .46); poly = np.array([m-e*g*.5, m-e*g*.15+o*g*br, m+e*g*.6, m-e*g*.15-o*g*br])*F; col = np.float32([.35, .45, .20])*r.uniform(.60, 1.30)*np.float32([r.uniform(.9, 1.2), 1, r.uniform(.8, 1.2)]); cv2.fillConvexPoly(C, np.int32(poly*8), col.tolist(), cv2.LINE_AA, 3); cv2.fillConvexPoly(A, np.int32(poly*8), 1., cv2.LINE_AA, 3)
+                g = r.uniform(5.5, 9.5); a = r.uniform(0, 2*np.pi); m = q+np.array([np.sin(a), np.cos(a)])*g*.8+r.normal(0, 2.5, 2); e = np.array([np.sin(a), np.cos(a)]); o = np.array([e[1], -e[0]]); br = r.uniform(.30, .46); poly = np.array([m-e*g*.5, m-e*g*.15+o*g*br, m+e*g*.6, m-e*g*.15-o*g*br])*F; col = np.float32([.35, .41, .22])*r.uniform(.60, 1.30)*np.float32([r.uniform(.9, 1.2), 1, r.uniform(.8, 1.2)]); cv2.fillConvexPoly(C, np.int32(poly*8), col.tolist(), cv2.LINE_AA, 3); cv2.fillConvexPoly(A, np.int32(poly*8), 1., cv2.LINE_AA, 3)
 haeng = karte(laub)
 def setz(x, y, I):
     h, w = I.shape[:2]; B[y:y+h, x:x+w, :3] = np.round(np.clip(I[..., 2::-1] if I.shape[2] == 3 else I[..., [2, 1, 0]], 0, 1)*255); B[y:y+h, x:x+w, 3] = 255 if I.shape[2] == 3 else np.round(np.clip(I[..., 3], 0, 1)*255)
