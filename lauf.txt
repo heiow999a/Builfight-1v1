@@ -1,0 +1,58 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+  LADEZEIT Gelände 1408 ms
+  LADEZEIT Geländenetz 1205 ms
+  BAUARTEN 57 für 227 Häuser
+  LADEZEIT Häuser 4236 ms
+  LADEZEIT Straßen, Städte, Flüsse 406 ms
+  LADEZEIT Wald 1455 ms
+  LADEZEIT Requisiten 95 ms
+  LADEZEIT Gras 44 ms
+Welt fertig nach 8857 ms
+AUFTAKT insel t=0.0 modus=boden y=0.1
+AUFTAKT einstieg t=10.1 modus=boden y=-0.0
+EINSTIEG alle drin t=7.4, Spieler im Laderaum=true, Teilnehmer=10
+AUFTAKT flug t=22.7 modus=flug y=265.0
+  Modus gleit t=46.3 y=77.2 über Grund 76.6
+BOTS sichtbar=18 davon in der Luft=14 fern=81 abgesprungen=67
+LOOT Test0 waffe=gewehr Stufe=0 Kisten=1 lebt=true
+LOOT Test1 waffe=hacke Stufe=2 Kisten=0 lebt=true
+LOOT Test2 waffe=praezision Stufe=2 Kisten=1 lebt=true
+LOOT Test3 waffe=gewehr Stufe=1 Kisten=0 lebt=true
+LOOT Test4 waffe=hacke Stufe=0 Kisten=0 lebt=true
+LOOT Test5 waffe=gewehr Stufe=2 Kisten=1 lebt=true
+LOOT Kisten offen 12 -> 76
+AUFTAKT fertig spiel boden t=93.6
+KISTEN geöffnet=6 von 6, Plätze belegt=5 [{ &"art": "gewehr", &"st": 1, &"mag": 30 }, { &"art": "flinte", &"st": 1, &"mag": 5 }, { &"art": "pistole", &"st": 2, &"mag": 16 }, { &"art": "flinte", &"st": 0, &"mag": 5 }, { &"art": "gewehr", &"st": 0, &"mag": 30 }]
+AIM Ziel 540 m entfernt, Restwinkel 0.05 Grad, dran=true
+AIM Ziel 598 m entfernt, Restwinkel 0.01 Grad, dran=true
+AIM Ziel 595 m entfernt, Restwinkel 0.03 Grad, dran=true
+AIM Ziel 592 m entfernt, Restwinkel 0.02 Grad, dran=true
+AIM Ziel 588 m entfernt, Restwinkel 0.02 Grad, dran=true
+AIM Ziel 585 m entfernt, Restwinkel 0.02 Grad, dran=true
+TAUSCH smg Platz=2
+TASCHE übrig=2 Holz +50
+  leer=true Plätze=["smg", "pistole", "gewehr", "verband", "-"]
+  abgelegt: true
+AIM Abschüsse=82 lebend 92 -> 9
+BEUTE bei Tod: +0
+START lebend=100 beute=785 kisten=611
+t=15 lebend=97 nah=0 fern=96 modus=boden y=-1.0 hp=100 teile=0 zone=930
+t=30 lebend=93 nah=0 fern=92 modus=boden y=-0.7 hp=100 teile=0 zone=930
+t=45 lebend=89 nah=0 fern=88 modus=boden y=-0.5 hp=100 teile=0 zone=930
+t=60 lebend=85 nah=0 fern=84 modus=boden y=-0.4 hp=100 teile=0 zone=930
+t=75 lebend=80 nah=0 fern=79 modus=boden y=-0.2 hp=100 teile=0 zone=930
+t=90 lebend=76 nah=0 fern=75 modus=boden y=-0.1 hp=100 teile=0 zone=930
+t=105 lebend=72 nah=0 fern=71 modus=boden y=-0.0 hp=100 teile=0 zone=930
+t=120 lebend=68 nah=0 fern=67 modus=boden y=0.1 hp=100 teile=0 zone=851
+t=135 lebend=64 nah=0 fern=63 modus=boden y=0.1 hp=100 teile=0 zone=733
+BR ok 149904 ms, lebend=56 fertig=false
+RAMPEN gebaut=5 Höhe gewonnen=16.32
+EINSTURZ übrig=0 (soll 0)
+Böden auf Hausböden erlaubt=0 (soll 0) abgelehnt=1491
+TREPPEN ok=102 von 102
+DUELL runde=2 siege={ 1: 0, -1: 1 } fertig=false hp=100.0
+SPEICHER 585 MB, Knoten 11534, verwaist 0.0
+PRUEFUNG FERTIG
+/home/runner/work/_temp/647bee3b-e074-403d-90e5-b90d6c8950a8.sh: line 6:  2880 Aborted                    (core dumped) timeout 700 /tmp/gd/godot --headless --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=spiel
+Ende 134
