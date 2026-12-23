@@ -1,0 +1,14 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+
+  LADEZEIT Gelände 866 ms
+  LADEZEIT Geländenetz 846 ms
+  BAUARTEN 57 für 227 Häuser
+  LADEZEIT Häuser 2715 ms
+  LADEZEIT Straßen, Städte, Flüsse 285 ms
+  LADEZEIT Wald 970 ms
+  LADEZEIT Requisiten 78 ms
+  LADEZEIT Gras 28 ms
+Welt fertig nach 5796 ms
+PRUEFUNG FERTIG
+/home/runner/work/_temp/ab43d820-94f1-46cd-9fac-6efd318cc608.sh: line 6:  3117 Aborted                    (core dumped) timeout 1100 /tmp/gd/godot --headless --path . --rendering-method gl_compatibility --resolution 1280x720 --audio-driver Dummy -- --aus=/tmp/out --test=leer --qual=2
+Ende 134
