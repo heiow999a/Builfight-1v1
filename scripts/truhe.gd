@@ -44,7 +44,7 @@ static func _funkennetz() -> Mesh:
 static func _lichtsaeule() -> Mesh: # weicher Lichtkegel aus dem Inneren, addiert sich zum Bild
 	if _saeule: return _saeule
 	var z := CylinderMesh.new(); z.top_radius = .95; z.bottom_radius = .5; z.height = 1.0; z.radial_segments = 20; z.rings = 1; z.cap_top = false; z.cap_bottom = false; var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;\nuniform float st = 0.;\nvarying float ho;\nvoid vertex(){ ho = VERTEX.y + .5; }\nvoid fragment(){ float k = pow(abs(dot(NORMAL, VIEW)), 1.5); float r = .75 + .25 * sin(UV.x * 44. + TIME * 1.6) * sin(UV.x * 17. - TIME); ALBEDO = vec3(1., .74, .30) * st * r * k * pow(1. - ho, 1.7) * smoothstep(0., .04, ho); }"
+	sh.code = "shader_type spatial;\nrender_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;\nuniform float st = 0.;\nvarying float ho;\nvoid vertex(){ ho = VERTEX.y + .5; }\nvoid fragment(){ float k = pow(abs(dot(NORMAL, VIEW)), 1.5); float r = .75 + .25 * sin(UV.x * 44. + TIME * 1.6) * sin(UV.x * 17. - TIME); ALBEDO = vec3(1., .74, .30) * st * r * k * pow(1. - ho, 1.7) * smoothstep(0., .04, ho); }"
 	var m := ShaderMaterial.new(); m.shader = sh; z.material = m; _saeule = z; return z
 func _nur_offen() -> void: # Schimmer, Ring und Funken gehören nur zur geschlossenen Truhe
 	for n in glanz: n.queue_free()

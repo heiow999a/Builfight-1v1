@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://llxvhr5byo8d"
-path.bptc="res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.bptc.ctex"
-path.astc="res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.astc.ctex"
+path.s3tc="res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.s3tc.ctex"
+path.etc2="res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://tex/gras_c.jpg"
-dest_files=["res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.bptc.ctex", "res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.astc.ctex"]
+dest_files=["res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.s3tc.ctex", "res://.godot/imported/gras_c.jpg-fd4769b9c561ee0e2717aa9f07524374.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

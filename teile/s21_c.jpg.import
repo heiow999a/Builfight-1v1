@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://rjbupwaevnt2"
-path.bptc="res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.bptc.ctex"
-path.astc="res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.astc.ctex"
+path.s3tc="res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.s3tc.ctex"
+path.etc2="res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -13,12 +13,12 @@ metadata={
 [deps]
 
 source_file="res://teile/s21_c.jpg"
-dest_files=["res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.bptc.ctex", "res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.astc.ctex"]
+dest_files=["res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.s3tc.ctex", "res://.godot/imported/s21_c.jpg-2a83478cd2c2bfef37db9af8b3a06d71.etc2.ctex"]
 
 [params]
 
 compress/mode=2
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
@@ -38,5 +38,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=0

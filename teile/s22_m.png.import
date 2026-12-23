@@ -16,7 +16,7 @@ dest_files=["res://.godot/imported/s22_m.png-3a31c6205781a0d95a2d978e0c68a459.ct
 [params]
 
 compress/mode=0
-compress/high_quality=true
+compress/high_quality=false
 compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
