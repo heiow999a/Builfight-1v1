@@ -111,7 +111,7 @@ func _takt_bild() -> void:
 	var m := boden.material as ShaderMaterial; if m: m.set_shader_parameter("mitte", sicht.mitte); m.set_shader_parameter("weite", Kartensicht.W / sicht.zoom)
 	var z := sicht.mass(); baeume.position = sicht.zu_bild(Vector2.ZERO) - sicht.feld.position; baeume.scale = Vector2(z, z); _bau_netz(); bau.position = baeume.position; bau.scale = baeume.scale; var br := hud.sp.modus == "br"; sturm.visible = br
 	if br: var q := sturm.material as ShaderMaterial; q.set_shader_parameter("mitte", sicht.mitte); q.set_shader_parameter("weite", Kartensicht.W / sicht.zoom); q.set_shader_parameter("zone", Vector3(hud.sp.zone.x, hud.sp.zone.y, hud.sp.zr)); q.set_shader_parameter("ziel", Vector3(hud.sp.ziel_z.x, hud.sp.ziel_z.y, hud.sp.ziel_r)); q.set_shader_parameter("px", 1.6 * hud.S / sicht.feld.size.x)
-	 queue_redraw(); linien.queue_redraw(); rand.queue_redraw()
+	queue_redraw(); linien.queue_redraw(); rand.queue_redraw()
 func _draw() -> void: # Verdunkelung und Tafel
 	var S := hud.S; draw_rect(Rect2(Vector2.ZERO, size), Color(.02, .03, .04, .42)); draw_style_box(_kasten(GRUND, Color(.30, .52, .62, .55), 10), tafel)
 	var a := tafel; var n := 26.0 * S; for q: Array in [[a.position, Vector2(1, 0), Vector2(0, 1)], [Vector2(a.end.x, a.position.y), Vector2(-1, 0), Vector2(0, 1)], [a.end, Vector2(-1, 0), Vector2(0, -1)], [Vector2(a.position.x, a.end.y), Vector2(1, 0), Vector2(0, -1)]]: # leuchtende Ecken
