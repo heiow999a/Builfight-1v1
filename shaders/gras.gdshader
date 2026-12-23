@@ -9,6 +9,6 @@ void vertex() {
 	UV = (UV * vec2(.992, .985) + vec2(.004, .01) + INSTANCE_CUSTOM.xy) * .5; NORMAL = normalize(vec3(0., 1., 0.) + NORMAL * .18);
 }
 void fragment() {
-	vec4 a = texture(c, UV); vec2 g = fwidth(UV) * vec2(2048., 1024.); float l = max(0., .5 * log2(max(dot(g, g), 1e-6))); if (a.a * (1. + l * .30) < .42) discard;
+	vec4 a = texture(c, UV); vec2 g = fwidth(UV) * vec2(textureSize(c, 0)); float l = max(0., .5 * log2(max(dot(g, g), 1e-6))); if (a.a * (1. + l * .30) < .42) discard;
 	vec3 gm = mix(a.rgb, vec3(.088, .108, .044), .25 + fern * .75); ALBEDO = gm * COLOR.rgb * mix(1.12, 1.0, fern); ROUGHNESS = .9; SPECULAR = 0.; AO = mix(.74, 1., smoothstep(0., .5, h)); AO_LIGHT_AFFECT = .55; BACKLIGHT = a.rgb * .08 * h * (1. - fern); NORMAL = normalize((VIEW_MATRIX * vec4(0., 1., 0., 0.)).xyz);
 }
