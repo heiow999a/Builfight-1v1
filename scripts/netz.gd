@@ -6,9 +6,11 @@ signal getrennt(t: String)
 const PRE := "sturmfront-g2-"
 const ICE := {"iceServers": [{"urls": ["stun:stun.l.google.com:19302"]}, {"urls": ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], "username": "peerjs", "credential": "peerjsp"}]}
 var ws: WebSocketPeer; var mp: WebRTCMultiplayerPeer; var code := ""; var host := false; var an := false; var fern := {}; var von := {}; var puls := 0.0; var offen := false; var namen := {}; var kits := {}; var naechste := 2; var zeit := 0.0; var spiel: Node; var ich_da := false
-func aktiv() -> bool: return an and mp != null
+var lokal := false # nur Prüflauf: zwei Prozesse auf einem Rechner über ENet statt WebRTC, gleiche Nachrichten
+func aktiv() -> bool: return an and (mp != null or lokal)
 func sendbar() -> bool: # es gibt mindestens eine offene Leitung
 	if not aktiv(): return false
+	if lokal: return multiplayer.get_peers().size() > 0
 	for k: int in fern: if (fern[k] as WebRTCPeerConnection).get_connection_state() == WebRTCPeerConnection.STATE_CONNECTED and k in multiplayer.get_peers(): return true
 	return false
 func meister() -> bool: return not aktiv() or host

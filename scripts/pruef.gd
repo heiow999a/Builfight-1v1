@@ -38,6 +38,7 @@ func _lauf(was: String) -> void:
 	elif was == "profibild": await PruefProfi.new(self).bilder()
 	elif was == "karte6": await PruefFahrt.new(self).bilder()
 	elif was == "eingabe": await PruefEingabe.new(self).lauf()
+	elif was == "netz": await PruefNetz.new(self).lauf()
 	elif was == "host" or was == "gast": await netz(was)
 	print("PRUEFUNG FERTIG")
 	if OS.has_feature("web") and was == "gast": # läuft das Spiel weiter, wenn der Gastgeber geht?
