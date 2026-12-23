@@ -56,4 +56,9 @@ func sichern() -> void:
 	cf.set_value("a", "stand", 81); cf.set_value("a", "qual", qual); cf.set_value("a", "empf", empf); cf.set_value("a", "name", name_ich); cf.set_value("a", "edit_auto", edit_auto); cf.set_value("a", "padx", padx)
 	for k: String in E: cf.set_value("e", k, E[k])
 	for k: String in adm: cf.set_value("adm", k, adm[k])
-	cf.save("user://einstellungen.cfg")
+	cf.save("user://einstellungen.cfg"); verfahren_merken()
+func verfahren_merken() -> void: # Handy: normal der Vulkan-Weg "mobile" (für Handychips gebaut, sieht hier gleich aus); "Ultra-Effekte" brauchen forward_plus. Gilt ab dem nächsten Start
+	if not OS.has_feature("mobile") and not args.has("verfahren"): return
+	var soll := "forward_plus" if E.get("ultra", false) else "mobile"; var cf := ConfigFile.new(); cf.load("user://renderer.cfg")
+	if cf.get_value("rendering", "renderer/rendering_method.mobile", "mobile") == soll: return
+	cf.set_value("rendering", "renderer/rendering_method.mobile", soll); cf.save("user://renderer.cfg")
