@@ -5,9 +5,9 @@ uniform sampler2D gc : source_color, repeat_enable, filter_linear_mipmap_anisotr
 uniform sampler2D wc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D wn : repeat_enable, filter_linear_mipmap;
 uniform sampler2D ec : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D en : repeat_enable, filter_linear_mipmap;
 uniform sampler2D tc : source_color, repeat_enable, filter_linear_mipmap_anisotropic; uniform sampler2D tn : repeat_enable, filter_linear_mipmap;
-uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float groesse = 1024.;
+uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float groesse = 1024.; uniform vec2 versatz = vec2(0.); // versatz: Mitte der Bodenkarte (Spawninsel)
 varying vec3 w; varying float steil;
-void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; UV = w.xz / groesse + .5; steil = NORMAL.y; }
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; UV = (w.xz - versatz) / groesse + .5; steil = NORMAL.y; }
 #ifdef KLEIN
 void fragment() { // sparsame Fassung: ein Rauschzugriff, je Belag ein Farbbild, ein gemeinsames Relief
 	vec4 s = texture(karte, UV); vec2 p = w.xz; vec3 z = texture(rausch, p * .045).rgb; float bruch = (z.r - .5) * .7 + (z.g - .5) * .6 + (z.b - .5) * .35;

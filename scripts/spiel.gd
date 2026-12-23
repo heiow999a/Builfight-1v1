@@ -314,6 +314,7 @@ func netz_tat(von: int, a: Array) -> void:
 				tat_alle(["hp", von, x.hp, x.sch])
 		"hp": if akt.has(a[1]): var x: Akteur = akt[a[1]]; var v := x.hp + x.sch; x.hp = a[2]; x.sch = a[3]; if x == ich and v > x.hp + x.sch + .5 and a.size() > 4: hud.getroffen(a[4])
 		"tot": _tot(a[1], a[2], a[3])
+		"auftakt": if auftakt: auftakt.netz(von, a)
 		"mark":
 			if a[1] == Vector2.INF: marken.erase(von)
 			else: marken[von] = a[1]

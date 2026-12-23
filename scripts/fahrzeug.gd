@@ -10,13 +10,13 @@ const ARTEN := {
 		{h = Vector3(-.40, 1.09, -.36), f = Vector3(.13, .64, -.98), g = [Vector3(0, 1.0, -.90), Vector3(-.35, -.1, -1), Vector3(1, .1, -.35)], links = [Vector3(-.27, .97, -.52), Vector3(.1, -.2, -1), Vector3(-1, 0, -.1)], b = .06},
 		{h = Vector3(.40, 1.09, -.36), f = Vector3(.13, .64, -.98), b = .02}, {h = Vector3(-.34, 1.09, .96), f = Vector3(.13, .64, .40), b = .02}, {h = Vector3(.34, 1.09, .96), f = Vector3(.13, .64, .40), b = .02}]}}
 var nr := 0; var art := "quad"; var sp: Spiel; var sitze: Array = []; var hp := 400.0; var herr := 1 # herr: wessen Gerät rechnet
-var gier := 0.0; var hoch := Vector3.UP; var hv := Vector3.ZERO; var lenk := 0.0; var gas := 0.0; var steig := 0.0; var stick := Vector2.ZERO; var bremse := false; var dreh := 0.0; var bild := Node3D.new(); var raeder: Array[Node3D] = []; var rotor: Node3D; var heck: Node3D; var scheibe: MeshInstance3D; var ton := AudioStreamPlayer3D.new(); var roll := 0.0; var am_grund := 0; var ruhe := 0.0; var a_v := Vector3.ZERO; var g0 := Transform3D(); var g1 := Transform3D(); var ziel := Transform3D(); var ziel_v := Vector3.ZERO; var stumm := 9.0; var treff := 0.0; var fed := [0.0, 0.0, 0.0, 0.0]; var gier_v := 0.0
+var gier := 0.0; var hoch := Vector3.UP; var hv := Vector3.ZERO; var lenk := 0.0; var gas := 0.0; var steig := 0.0; var stick := Vector2.ZERO; var bremse := false; var dreh := 0.0; var bild := Node3D.new(); var raeder: Array[Node3D] = []; var rotor: Node3D; var heck: Node3D; var scheibe: MeshInstance3D; var hscheibe: MeshInstance3D; var ton := AudioStreamPlayer3D.new(); var roll := 0.0; var am_grund := 0; var ruhe := 0.0; var a_v := Vector3.ZERO; var g0 := Transform3D(); var g1 := Transform3D(); var ziel := Transform3D(); var ziel_v := Vector3.ZERO; var stumm := 9.0; var treff := 0.0; var fed := [0.0, 0.0, 0.0, 0.0]; var gier_v := 0.0
 const RAD := [Vector3(-.50, 0, -.66), Vector3(.50, 0, -.66), Vector3(-.50, 0, .66), Vector3(.50, 0, .66)]
 func _init(s: Spiel, n: int, a: String, p: Vector3, w: float) -> void:
 	sp = s; nr = n; art = a; hp = ARTEN[a].hp; gier = w; position = p; for i in (ARTEN[a].sitze as Array).size(): sitze.append(0)
 	collision_layer = 1; collision_mask = 1; motion_mode = CharacterBody3D.MOTION_MODE_FLOATING; max_slides = 4; basis = Basis(Vector3.UP, w); g0 = transform; g1 = transform; ziel = transform
 func _ready() -> void:
-	add_child(bild); bild.top_level = true; var k := MeshInstance3D.new(); k.mesh = Soldat.teil(art); k.scale = Vector3.ONE * (2.0 if art == "quad" else 8.0); k.visibility_range_end = 420 if art == "kopter" else 230; bild.add_child(k)
+	add_child(bild); bild.top_level = true; var k := MeshInstance3D.new(); k.mesh = Soldat.teil("quad") if art == "quad" else Modelle.netz("kopter"); k.scale = Vector3.ONE * (2.0 if art == "quad" else 1.0); k.visibility_range_end = 420 if art == "kopter" else 230; bild.add_child(k)
 	if art == "quad":
 		_form(Vector3(1.0, .62, 1.75), Vector3(0, .72, 0)); _form(Vector3(1.15, .30, 1.45), Vector3(0, .55, 0))
 		for r: Vector3 in RAD:
@@ -24,13 +24,9 @@ func _ready() -> void:
 			var d := Node3D.new(); a.add_child(d); d.add_child(m); raeder.append(a)
 	else:
 		rotor = Node3D.new(); heck = Node3D.new()
-		_form(Vector3(1.75, 1.75, 3.9), Vector3(0, 1.28, -.15)); _form(Vector3(2.1, .30, 3.5), Vector3(0, .16, -.05)); _form(Vector3(.5, 1.0, 4.8), Vector3(0, 1.8, 4.6)); var b := Bauer.new(); b.ton = Color(1, 1, 1)
-		for i in 3: var w := TAU * i / 3; b.box("dunkel", Basis(Vector3.UP, w) * Vector3(0, 0, -2.35), Vector3(.27, .035, 4.2), Basis(Vector3.UP, w) * Basis(Vector3.BACK, .06), 2); b.box("gold", Basis(Vector3.UP, w) * Vector3(0, .002, -4.3), Vector3(.272, .038, .22), Basis(Vector3.UP, w) * Basis(Vector3.BACK, .06), 2)
-		b.rohr("dunkel", Vector3(0, -.10, 0), Vector3(0, .10, 0), .16, .14, 10, true); var rm := MeshInstance3D.new(); rm.mesh = b.netz(); rm.visibility_range_end = 420; rotor.add_child(rm); rotor.position = Vector3(0, 3.02, .16); bild.add_child(rotor)
-		var h := Bauer.new(); h.ton = Color(1, 1, 1); for i in 2: h.box("dunkel", Vector3(0, .38 * (1 if i else -1), 0), Vector3(.02, .72, .10), Basis.IDENTITY, 1)
-		var hm := MeshInstance3D.new(); hm.mesh = h.netz(); hm.visibility_range_end = 200; heck.add_child(hm); heck.position = Vector3(.32, 2.52, 7.24); bild.add_child(heck)
-		var kn := Bauer.new(); kn.ton = Color(1, 1, 1); kn.rohr("dunkel", Vector3(-.67, .66, -.30), Vector3(-.67, 1.0, -.58), .014, .020, 8, true); var km := MeshInstance3D.new(); km.mesh = kn.netz(); km.visibility_range_end = 30; bild.add_child(km) # Hebel links neben dem Piloten
-		scheibe = MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(9.2, 9.2); scheibe.mesh = pm; var sh := Shader.new(); sh.code = "shader_type spatial;\nrender_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;\nuniform float st=0.;\nvoid fragment(){ vec2 p=(UV-.5)*2.; float r=length(p); float w=atan(p.y,p.x); float s=.6+.4*sin(w*3.+TIME*31.); ALBEDO=mix(vec3(.05),vec3(.75,.58,.2),smoothstep(.91,.93,r)*step(r,.98)); ALPHA=st*(.10+.10*s)*step(r,.985)*smoothstep(.02,.12,r); }"; var sm := ShaderMaterial.new(); sm.shader = sh; scheibe.material_override = sm; scheibe.position = rotor.position; scheibe.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; scheibe.visible = false; bild.add_child(scheibe)
+		_form(Vector3(1.75, 1.75, 3.9), Vector3(0, 1.28, -.15)); _form(Vector3(2.1, .30, 3.5), Vector3(0, .16, -.05)); _form(Vector3(.5, 1.0, 4.8), Vector3(0, 1.8, 4.6)); bild.add_child(Modelle.knoten("kopter_g", 160, false)); rotor.add_child(Modelle.knoten("kopter_r", 420)); rotor.position = Vector3(0, 3.02, .16); rotor.rotation.y = .5; bild.add_child(rotor)
+		heck.add_child(Modelle.knoten("kopter_h", 200)); heck.position = Vector3(.24, 1.98, 7.02); bild.add_child(heck)
+		scheibe = Modelle.rotorscheibe(4.5, 4, Color(.80, .58, .16)); scheibe.position = rotor.position; bild.add_child(scheibe); hscheibe = Modelle.rotorscheibe(.95, 2, Color(.80, .58, .16), 53.0); hscheibe.position = heck.position; hscheibe.rotation.z = PI / 2; bild.add_child(hscheibe)
 	ton.stream = sp.ton.st[art]; ton.unit_size = 7.0 if art == "quad" else 16.0; ton.max_distance = 130 if art == "quad" else 320; ton.position.y = 1; add_child(ton); bild.global_transform = transform
 func _form(g: Vector3, o: Vector3) -> void: var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = g; c.shape = b; c.position = o; add_child(c)
 func fahrer() -> int: return sitze[0]
@@ -124,7 +120,8 @@ func zeigen(dt: float) -> void:
 		ton.pitch_scale = clampf(.62 + absf(fs) / 23.0 * 1.15 + absf(gas) * .22, .5, 2.4); ton.volume_db = -9.0 + absf(gas) * 4
 	else:
 		if herr != Netz.ich(): dreh = move_toward(dreh, 1.0 if fahrer() != 0 else 0.0, dt / 2.0)
-		rotor.rotation.y = fposmod(rotor.rotation.y + dt * dreh * 34.0, TAU); heck.rotation.x = fposmod(heck.rotation.x + dt * dreh * 90.0, TAU); rotor.visible = dreh < .97 or Engine.get_frames_drawn() % 2 == 0; scheibe.visible = dreh > .35; if scheibe.visible: (scheibe.material_override as ShaderMaterial).set_shader_parameter("st", smoothstep(.35, 1.0, dreh))
+		rotor.rotation.y = fposmod(rotor.rotation.y + dt * dreh * 34.0, TAU); heck.rotation.x = fposmod(heck.rotation.x + dt * dreh * 90.0, TAU); rotor.visible = dreh < .97 or Engine.get_frames_drawn() % 2 == 0
+		for q: MeshInstance3D in [scheibe, hscheibe]: q.visible = dreh > .35; (q.material_override as ShaderMaterial).set_shader_parameter("st", smoothstep(.35, 1.0, dreh))
 		ton.pitch_scale = clampf(.35 + dreh * .65 + velocity.length() * .004 + maxf(0, velocity.y) * .008, .3, 1.4); ton.volume_db = linear_to_db(maxf(.01, dreh)) - 2
 	if laut and not ton.playing: ton.play()
 	elif not laut and ton.playing: ton.stop()

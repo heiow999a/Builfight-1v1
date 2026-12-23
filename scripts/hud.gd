@@ -55,7 +55,7 @@ func _layout() -> void:
 	if tanzwahl:
 		knoepfe = {}; for i in Profil.tz.size(): var w := -PI / 2 + TAU * i / Profil.tz.size(); knoepfe["t%d" % i] = P.call(r * .5 + cos(w) * 150 * S, u * .5 + sin(w) * 150 * S, 56 * S)
 		knoepfe["tzu"] = P.call(r * .5, u * .5, 40 * S); return
-	if sp.auftakt and sp.auftakt.phase == "einstieg": knoepfe = {}; return
+	if sp.auftakt and sp.auftakt.phase == "einstieg" and not pausiert: knoepfe = {}; return
 	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 216 * S, u * .55, 60 * S), "opt": P.call(r * .5 - 72 * S, u * .55, 60 * S), "admin": P.call(r * .5 + 72 * S, u * .55, 60 * S), "raus": P.call(r * .5 + 216 * S, u * .55, 60 * S)}; return
 	if G.a_ok(): k["admin"] = P.call(r - 104 * S, 42 * S, 24 * S)
 	var ed := sp.edit.size() > 0
@@ -452,7 +452,7 @@ func _draw() -> void:
 		for i in 5: Z.draw_rect(Rect2(Vector2.ONE * i * 7 * S, g - Vector2.ONE * i * 14 * S), Color(.55, .06, .04, .13 * rot), false, 8 * S)
 		Z.draw_arc(M, 120 * S, rot_w - PI / 2 - .35, rot_w - PI / 2 + .35, 20, Color(.85, .15, .1, rot), 7 * S, true)
 	if not ende_.is_empty(): _abspann(g, M, u); return
-	if sp.auftakt and sp.auftakt.phase == "einstieg":
+	if sp.auftakt and sp.auftakt.phase == "einstieg" and not pausiert:
 		if sp.auftakt.blende > 0: Z.draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, u)), Color(.9, .93, .95, sp.auftakt.blende))
 		return
 	var wt := 260.0 if not a.modus in ["boden", "fahr"] else (105.0 if a.fz == null else 165.0)

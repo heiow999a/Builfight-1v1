@@ -412,7 +412,7 @@ func figur(id: String, p: Vector3, g: float, waffe: String, h := "", gl := "") -
 func modusbilder() -> void: # Vorschaubilder der Modi, echte Szenen ohne Anzeige
 	m.beginnen("bau", 5); var s: Spiel = m.spiel; s.set_process(false); s.set_physics_process(false); s.ich.visible = false; m.hud.visible = false; m.set_process(false); var k: Camera3D = m.kam; k.h_offset = 0; k.fov = 50; await warte(2); m.get_viewport().scaling_3d_scale = 1.0
 	var a := figur("s22", Vector3(8, 62, 78), PI - .45, "gewehr", "", "g02"); var b := figur("s21", Vector3(-7, 54, 58), -.3, "smg", "", "g05"); for f: Soldat in [a, b]: f.am_boden = false; f.schirm_auf(true); f.tempo = Vector3(0, -6, -8)
-	var fl := MeshInstance3D.new(); fl.mesh = Soldat.teil("flieger"); fl.scale = Vector3.ONE * 10; fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(6.9, 62.5, 78)); await warte(20)
+	var fl := MeshInstance3D.new(); fl.mesh = Modelle.netz("flieger"); fl.position = Vector3(-52, 92, -40); fl.rotation = Vector3(0, 1.1, -.08); m.add_child(fl); m.env.fog_density = .0007; k.position = Vector3(5.2, 61.6, 85.6); k.look_at(Vector3(6.9, 62.5, 78)); await warte(20)
 	for f: Soldat in [a, b]: for i in 6: f._hist = 0; f._takt = 0; f.schritt(.05)
 	await warte(2); await bild("m_br"); a.queue_free(); b.queue_free(); fl.queue_free()
 	var c := Vector2i(-30, 11); var o := Vector3(c.x * G.T, 0, c.y * G.T); var h0: float = m.welt.hoch(o.x + 5, o.z + 6)

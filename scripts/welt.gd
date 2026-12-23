@@ -275,8 +275,7 @@ func _staedte() -> void:
 		for q: Array in [[-34.0, -33.5, -8.0, -33.5], [15.0, -33.5, 36.0, -33.5], [-40.0, 33.0, -18.0, 33.0], [20.0, 33.0, 44.0, 33.0], [-61.0, -20.0, -61.0, -52.0], [61.0, 18.0, 61.0, 50.0]]: # Hofmauern als Deckung
 			if r.randf() < .8 and not bei_haus(cx + (q[0] + q[2]) * .5, cz + (q[1] + q[3]) * .5, 1.5) and not bei_haus(cx + q[0], cz + q[1], .6) and not bei_haus(cx + q[2], cz + q[3], .6): _mauer(b, cx + q[0], cz + q[1], cx + q[2], cz + q[3], 1.05)
 		if n == "Seebrück": _brunnen(b, Vector3(cx - 23, 0, cz + 20))
-		var lp := landeplatz(n); b.marke(""); b.rohr("beton", Vector3(lp.x, -.1, lp.y), Vector3(lp.x, .05, lp.y), 5.4, 5.4, 28, true); for s: float in [-1.0, 1.0]: b.box("weissholz", Vector3(lp.x + s * 1.1, .055, lp.y), Vector3(.45, .012, 3.4))
-		b.box("weissholz", Vector3(lp.x, .055, lp.y), Vector3(1.8, .012, .45)); b.kbox(Vector3(lp.x, -.02, lp.y), Vector3(8.6, .14, 8.6)); _setzen(b, 260.0)
+		var lp := landeplatz(n); _setzen(b, 260.0); _landeplatz(lp)
 		for i in 7: # Sandsäcke, Leitwände und Autos auf der Straße, versetzt
 			var x: float = cx + [-50, -30, -14, 14, 27, 44, 57][i] + r.randf_range(-3, 3); var z: float = cz + (2.2 if i % 2 else -2.2)
 			match i % 3:
@@ -296,6 +295,32 @@ func _staedte() -> void:
 				3: stell("old_tyre", x, z, r.randf() * 6, .02); stell("utility_box_01", x + 1.4, z)
 static func landeplatz(n: String) -> Vector2: # letzter freier Bauplatz der Stadt
 	var li: PackedStringArray = STADT[n][2].split(" "); var i := li.rfind("-"); var nord := i / 4 % 2 == 0; return Vector2((STADT[n][0] + [-11, -6, 3, 8][i % 4] + 1.5) * G.T, (STADT[n][1] + (4.2 if i < 8 else 9.4) * (-1 if nord else 1)) * G.T)
+static var _lp: ArrayMesh
+func _landeplatz(p: Vector2) -> void: # runde Betonplatte mit Randsteinen, 16 cm hoch, flache Kante zum Hinauffahren
+	const LR := 6.2; const LH := .16
+	if _lp == null:
+		var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array(); var ix := PackedInt32Array(); var t := PackedFloat32Array(); var N := 64; v.append(Vector3(0, LH, 0)); n.append(Vector3.UP); u.append(Vector2.ZERO)
+		for q: Array in [[LR - .03, LH, 1.0], [LR, LH - .03, .6], [LR + .01, -.35, 0.0]]:
+			for i in N: var w := TAU * i / N; var d := Vector3(cos(w), 0, sin(w)); v.append(d * q[0] + Vector3(0, q[1], 0)); n.append(d.lerp(Vector3.UP, q[2]).normalized()); u.append(Vector2(d.x, d.z) * ((q[0] as float) - (0.0 if q[1] > 0 else .3)))
+		for i in N:
+			var j := (i + 1) % N; ix.append_array(PackedInt32Array([0, 1 + i, 1 + j])); for k in 2: var o := 1 + k * N; ix.append_array(PackedInt32Array([o + i, o + N + i, o + j, o + j, o + N + i, o + N + j]))
+		for i in v.size(): t.append_array(PackedFloat32Array([1, 0, 0, -1]))
+		var a := []; a.resize(Mesh.ARRAY_MAX); a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV] = u; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_INDEX] = ix; _lp = ArrayMesh.new(); _lp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		var s := ShaderMaterial.new(); s.shader = load("res://shaders/landeplatz.gdshader"); s.set_shader_parameter("c", load("res://tex/flaechen_c.jpg")); s.set_shader_parameter("n", load("res://tex/flaechen_n.jpg")); s.set_shader_parameter("rausch", Mats.rausch()); s.set_shader_parameter("rad", LR); _lp.surface_set_material(0, s)
+	var m := MeshInstance3D.new(); m.mesh = _lp; m.position = Vector3(p.x, hoch(p.x, p.y), p.y); m.visibility_range_end = 260; add_child(m); kahl(Rect2(p, Vector2.ZERO).grow(LR + .12), true); var bo := StaticBody3D.new(); var cs := CollisionShape3D.new(); var f := PackedVector3Array()
+	for i in 24: var a := TAU * i / 24; var b := TAU * (i + 1) / 24; var A := Vector3(cos(a), 0, sin(a)); var B := Vector3(cos(b), 0, sin(b)); var o := Vector3(0, LH, 0); f.append_array(PackedVector3Array([o, A * LR + o, B * LR + o, A * LR + o, A * (LR + .45), B * LR + o, B * LR + o, A * (LR + .45), B * (LR + .45)]))
+	var co := ConcavePolygonShape3D.new(); co.backface_collision = true; co.set_faces(f); cs.shape = co; bo.add_child(cs); bo.position = m.position; add_child(bo)
+var _kahl := {} # Feld 32 m -> [[Fläche, rund]]: Platten und Böden, durch die kein Gras wachsen darf
+func kahl(r: Rect2, rund := false) -> void:
+	for a in range(floori(r.position.x / 32), floori(r.end.x / 32) + 1):
+		for b in range(floori(r.position.y / 32), floori(r.end.y / 32) + 1):
+			var k := Vector2i(a, b); if not _kahl.has(k): _kahl[k] = []
+			_kahl[k].append([r, rund])
+func ist_kahl(x: float, z: float, rand := 0.0) -> bool:
+	var p := Vector2(x, z)
+	for q: Array in _kahl.get(Vector2i(floori(x / 32), floori(z / 32)), []):
+		var r: Rect2 = q[0]; if r.grow(rand).has_point(p) and (not q[1] or p.distance_to(r.get_center()) < r.size.x * .5 + rand): return true
+	return false
 func _brunnen(b: Bauer, p: Vector3) -> void: # Marktplatz mit Brunnen
 	b.marke(""); b.rohr("beton", p - Vector3(0, .1, 0), p + Vector3(0, .62, 0), 3.0, 2.9, 20, true); b.rohr("dunkel", p + Vector3(0, .6, 0), p + Vector3(0, .64, 0), 2.45, 2.45, 20, true); b.rohr("beton", p + Vector3(0, .5, 0), p + Vector3(0, 2.3, 0), .34, .22, 10, true); b.rohr("beton", p + Vector3(0, 2.0, 0), p + Vector3(0, 2.35, 0), .35, 1.1, 14, true); b.kbox(p + Vector3(0, .3, 0), Vector3(4.6, .66, 4.6)); b.kbox(p + Vector3(0, 1.4, 0), Vector3(.6, 1.9, .6))
 	for i in 4: var w := TAU * i / 4 + .4; b.box("altholz", p + Vector3(cos(w) * 5.2, .42, sin(w) * 5.2), Vector3(1.7, .07, .42), Basis(Vector3.UP, -w + PI / 2), 0, 0, true); for s: float in [-.6, .6]: b.box("metall", p + Basis(Vector3.UP, -w) * Vector3(5.2, .2, s), Vector3(.08, .42, .36), Basis(Vector3.UP, -w))
@@ -471,6 +496,10 @@ func _mm(m: Mesh, li: Array, mitte: Vector3, von: float, bis: float, schatten: b
 		var t: Transform3D = li[i]; t.origin -= mitte; mm.set_instance_transform(i, t); if bild.size(): mm.set_instance_custom_data(i, bild[i])
 		if farbe: var l: float = lichtw[i] if lichtw.size() else .86 + .28 * fposmod(t.origin.x * 1.7 + t.origin.z * 2.3, 1.0); mm.set_instance_color(i, Color(l, l * (1.0 if lichtw.size() else .97), l * (1.0 if lichtw.size() else .9)))
 	var n := MultiMeshInstance3D.new(); n.multimesh = mm; n.position = mitte; n.visibility_range_begin = von; n.visibility_range_end = bis; n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if schatten else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(n); return n
+static func mm_knoten(m: Mesh, li: Array, bild: Array = []) -> MultiMeshInstance3D: # freies Bündel gleicher Netze, Lage bezogen auf den Elternknoten
+	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = bild.size() > 0; mm.mesh = m; mm.instance_count = li.size()
+	for i in li.size(): var t: Transform3D = li[i]; mm.set_instance_transform(i, t); var l := .86 + .28 * fposmod(t.origin.x * 1.7 + t.origin.z * 2.3, 1.0); mm.set_instance_color(i, Color(l, l * .97, l * .9)); if bild.size(): mm.set_instance_custom_data(i, bild[i])
+	var n := MultiMeshInstance3D.new(); n.multimesh = mm; return n
 static func paletten_netz() -> ArrayMesh:
 	var b := Bauer.new(); b.ton = Color(1.1, 1.05, .95)
 	for i in 7: b.box("bauholz", Vector3(-.54 + i * .18, .13, 0), Vector3(.13, .022, .8), Basis.IDENTITY, 2)
@@ -539,7 +568,7 @@ func gras_um(p: Vector3, alles := false) -> void:
 	_gfertig = true
 var _gmitte := Vector2i(99999, 0); var _gr := 0; var _gfertig := false
 func _gras_kachel(k: Vector2i) -> void:
-	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50: return
+	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50 and Vector2(x0 + GK * .5, z0 + GK * .5 - Auftakt.ORT.z).length() > Auftakt.R + 6: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
 	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [360, 760, 2100][G.qual], x0 = x0, z0 = z0}
@@ -547,12 +576,12 @@ func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reich
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
 		if Time.get_ticks_usec() > bis: return
-		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + HK), 0, HK * 2 - 1), clampi(int(z + HK), 0, HK * 2 - 1)); var u := r.randf(); var v := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var g := r.randf_range(.72, 1.15) * (1.0 + fl * .4); var drin := false
+		_job.q += 1; var x := x0 + r.randf() * GK; var z := z0 + r.randf() * GK; var c := karte.get_pixel(clampi(int(x + HK), 0, HK * 2 - 1), clampi(int(z + HK), 0, HK * 2 - 1)) if z < 1100 else Insel.maske(x, z); var u := r.randf(); var v := r.randf(); var fl := nk.get_noise_2d(x * 9, z * 9); var g := r.randf_range(.72, 1.15) * (1.0 + fl * .4); var drin := false
 		for h: Haus in _job.mh:
 			if x > h.ort.x - 1.25 and x < h.ort.x + h.nx * G.T + 1.25 and z > h.ort.z - 1.25 and z < h.ort.z + h.nz * G.T + 1.25: drin = true; break
 			for q: Array in h.tueren: # Plattenweg vor der Tür frei halten
 				var tv: Vector3 = q[0] - q[1]; var td := tv.normalized(); var dx := Vector3(x, 0, z) - (q[0] as Vector3); var la := dx.dot(td); if la > -1.0 and la < 4.0 and absf(dx.x * td.z - dx.z * td.x) < 1.2: drin = true
-		if drin or c.r > .36 or hoch(x, z) < -.45: continue
+		if drin or c.r > .36 or hoch(x, z) < -.45 or ist_kahl(x, z, .08): continue
 		if c.g > .62: # Trampelpfad: nur einzelne, niedrige Halme
 			if u > .12: continue
 			g *= .55
