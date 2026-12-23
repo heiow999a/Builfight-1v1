@@ -110,6 +110,7 @@ static func arten() -> Array:
 				"bi": n = birke(h, i + 11)
 				"la": n = laubbaum(h, i + 5)
 				"ju": n = fichte(h, 41, .03, .27, true)
+			if Modelle.fremd("baum_%d" % i): n = Modelle.netz("baum_%d" % i) as ArrayMesh
 			_arten.append([n, "b%d" % i, h * float([.42, .36, .52, .44, .46, .46, .50, .86, .90, .66][i]), h * 1.0417])
 	return _arten
 static func fernnetz() -> ArrayMesh: # ein gekreuztes Baumbild für alle Arten, Größe und Bild kommen je Baum

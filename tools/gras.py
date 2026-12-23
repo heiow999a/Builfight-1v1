@@ -11,7 +11,7 @@ for q in range(4):
         for i in range(12):
             for halb in (0, 1):
                 A = np.float32([[px[i]-ox[i]*(halb == 0), py[i]-oy[i]*(halb == 0)], [px[i]+ox[i]*(halb == 1), py[i]+oy[i]*(halb == 1)], [px[i+1]+ox[i+1]*(halb == 1), py[i+1]+oy[i+1]*(halb == 1)], [px[i+1]-ox[i+1]*(halb == 0), py[i+1]-oy[i+1]*(halb == 0)]])*F
-                g = f*(.60+.46*s[i]**.7)*(1+(.13 if halb else -.13)*np.sign(dreh)); g = g+np.float32([.10, .07, .02])*max(0, s[i]-.7)*1.5; cv2.fillConvexPoly(c, np.int32(np.round(A*16)), g.tolist(), shift=4); cv2.fillConvexPoly(a, np.int32(np.round(A*16)), 1.0, shift=4)
+                g = f*(.76+.28*s[i]**.7)*(1+(.13 if halb else -.13)*np.sign(dreh)); g = g+np.float32([.05, .035, .01])*max(0, s[i]-.7)*1.5; cv2.fillConvexPoly(c, np.int32(np.round(A*16)), g.tolist(), shift=4); cv2.fillConvexPoly(a, np.int32(np.round(A*16)), 1.0, shift=4)
         if q == 3 and r.random() < .18:  # Rispe
             for j in range(16): i = int(r.uniform(.80, 1.0)*12); p = np.array([px[i], py[i]])+r.normal(0, 4, 2); w = r.uniform(50, 130); cv2.ellipse(c, tuple(np.int32(p*F)), (int(4*F), int(1.7*F)), w, 0, 360, (trocken[r.integers(3)]*r.uniform(.8, 1.15)).tolist(), -1, cv2.LINE_AA); cv2.ellipse(a, tuple(np.int32(p*F)), (int(4*F), int(1.7*F)), w, 0, 360, 1., -1, cv2.LINE_AA)
     a = cv2.resize(a, (W, H), interpolation=cv2.INTER_AREA); c = cv2.resize(c, (W, H), interpolation=cv2.INTER_AREA)/np.maximum(a, 1e-3)[..., None]; voll = c*(a > .02)[..., None]; m = (a > .02).astype('f4')

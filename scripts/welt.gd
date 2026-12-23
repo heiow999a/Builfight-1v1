@@ -539,6 +539,7 @@ static func requisit(n: String) -> Mesh:
 static func _requisit(n: String) -> Mesh:
 	if n == "palette": return paletten_netz()
 	if n == "sack" or n == "rad": return Soldat.lade_netz(n)
+	if Modelle.fremd(n): return Modelle.netz(n)
 	var s: Node = (load("res://requisiten/%s.glb" % n) as PackedScene).instantiate(); var m: Mesh = null
 	for c in s.find_children("*", "MeshInstance3D", true, false): m = (c as MeshInstance3D).mesh; break
 	for i in m.get_surface_count(): var a := m.surface_get_material(i) as BaseMaterial3D; if a: a.vertex_color_use_as_albedo = true; a.metallic_specular = .3; if n == "cement_bag": a.albedo_color = Color(.8, .72, .55)
@@ -598,7 +599,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50 and Vector2(x0 + GK * .5, z0 + GK * .5 - Auftakt.ORT.z).length() > Auftakt.R + 6: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
-	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [380, 820, 2000][G.qual], x0 = x0, z0 = z0}
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [400, 960, 2000][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:
