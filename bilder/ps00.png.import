@@ -2,8 +2,6 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dd2ddx0skde5u"
-path="res://.godot/imported/ps00.png-5f7693a771737744a6d84300c8b5c512.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +9,6 @@ metadata={
 [deps]
 
 source_file="res://bilder/ps00.png"
-dest_files=["res://.godot/imported/ps00.png-5f7693a771737744a6d84300c8b5c512.ctex"]
 
 [params]
 
