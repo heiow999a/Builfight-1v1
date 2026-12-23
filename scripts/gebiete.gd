@@ -24,7 +24,7 @@ static func feld(x: float, z: float) -> String:
 # ---------- Werkzeug
 var w: Welt; var b: Bauer; var weit := Bauer.new(); var r := RandomNumberGenerator.new(); var busch: Array[Transform3D] = []; var dreher: Array = []
 var _fe := {}
-func _init(welt: Welt) -> void: w = welt; r.seed = 4711; weit.ton = Color(1, 1, 1)
+func _init(welt: Welt) -> void: w = welt; _fe = welt._felder128; r.seed = 4711; weit.ton = Color(1, 1, 1)
 func hier(x: float, z: float) -> void: # Bauteile landen im Netz des 128-m-Felds
 	var q := Vector2i(floori(x / 128.0), floori(z / 128.0)); if not _fe.has(q): _fe[q] = Bauer.new(); _fe[q].ton = Color(1, 1, 1)
 	b = _fe[q]; b.marke("")

@@ -177,7 +177,7 @@ func gelaende_netz() -> void:
 	var kc := 48 # 10 x 10 Kacheln zu 192 m: nah in voller Dichte, fern jeder vierte Punkt, Schürzen verdecken die Fugen
 	for cj in (N - 1) / kc:
 		for ci in (N - 1) / kc:
-			var mitte := Vector3((ci + .5) * kc * ZE - GR * .5, 0, (cj + .5) * kc * ZE - GR * .5); var grenze_: float = [150.0, 190.0, 260.0][G.qual]
+			var mitte := Vector3((ci + .5) * kc * ZE - GR * .5, 0, (cj + .5) * kc * ZE - GR * .5); var grenze_: float = [130.0, 150.0, 260.0][G.qual]
 			for st in 2:
 				var sch: int = [1, 4][st]; var nn_ := kc / sch; var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var ix := PackedInt32Array()
 				var pk := func(i: int, j: int, tief: float) -> void:
@@ -425,6 +425,7 @@ func _zaun(b: Bauer, x0: float, z0: float, x1: float, z1: float) -> void:
 	for i in n + 1:
 		b.marke("Z%d_%d" % [nr, mini(i, n - 1)]); var p := A.lerp(B, float(i) / n); p.y = hoch(p.x, p.z); b.rohr("rahmen", p + Vector3(0, -.3, 0), p + Vector3(0, 2.15, 0), .04, .04, 6, true); b.balken("rostblech", p + Vector3(0, 2.12, 0), p + Vector3(0, 2.5, 0) + qn * .28, .04)
 		if i < n: var q := A.lerp(B, float(i + 1) / n); q.y = hoch(q.x, q.z); b.kbox((p + q) * .5 + Vector3(0, 1.05, 0), Vector3(.1, 2.1, l / n), bs); b.face("zaun", p + Vector3(0, .04, 0), q - p, Vector3(0, 2.0, 0), qn, Vector2(0, 0), 1, 1, Color(1, 1, 1)); b.balken("rostblech", p + Vector3(0, 2.06, 0), q + Vector3(0, 2.06, 0), .035); b.balken("rostblech", p + Vector3(0, .1, 0), q + Vector3(0, .1, 0), .02); for s: float in [.33, .66, 1.0]: b.balken("draht", p + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, q + Vector3(0, 2.12 + .38 * s, 0) + qn * .28 * s, .014)
+var _felder128 := {}
 func _bauwerke() -> void:
 	var fe := {}; var b := func(x: float, z: float) -> Bauer: # je 128-m-Feld ein Netz, sonst wird immer die ganze Karte gezeichnet
 		var q := Vector2i(floori(x / 128.0), floori(z / 128.0)); if not fe.has(q): fe[q] = Bauer.new()
@@ -432,7 +433,7 @@ func _bauwerke() -> void:
 	for z: Array in [[100, -44, 100, -98], [100, -98, 80, -98], [80, -98, 80, -192], [80, -192, 128, -192], [139, -192, 200, -192], [200, -192, 200, -118], [200, -106, 200, -72], [200, -72, 140, -72], [100, -44, 112, -40], [131, -60, 140, -72]]: _zaun(b.call((z[0] + z[2]) * .5, (z[1] + z[3]) * .5), z[0], z[1], z[2], z[3])
 	for m: Array in [[-50, -7, -44, -7], [-28, -7, -21, -7], [-3, -6.5, 5, -6.5], [14, -7, 16, -7], [31, -7, 41, -7], [-50, -7, -50, -28], [-28, -7, -28, -21], [14, -7, 14, -24], [36, -7, 36, -28], [58, -9, 58, -28], [-52, 8, -52, 30], [-30, 13, -30, 24], [-4, 13, 13, 13], [-4, 13, -4, 30], [38, 12, 38, 30], [64, 9, 64, 26], [-58, 9, -52, 8], [33, 9, 45, 9], [-50, -28, -24, -28], [14, -30, 40, -30], [-22, 28, -4, 30], [13, 30, 38, 30]]: if not bei_haus((m[0] + m[2]) * .5, (m[1] + m[3]) * .5, .5): _mauer(b.call((m[0] + m[2]) * .5, (m[1] + m[3]) * .5), m[0], m[1], m[2], m[3], 1.05)
 	_wasserturm(b.call(-58, -36), Vector3(-58, 0, -36)); _wasserturm(b.call(178, -160), Vector3(178, 0, -160)); _wasserturm(b.call(-306, -292), Vector3(-306, 0, -292)); _wasserturm(b.call(300, 44), Vector3(300, 0, 44))
-	for q: Vector2i in fe: _setzen(fe[q], [150.0, 190.0, 300.0][G.qual])
+	_felder128 = fe # Gebiete bauen in dieselben Netze, das spart Zeichenaufrufe
 	for a: Array in [[141.5, -136.5, PI], [-150.0, 112.0, .4], [30.0, -12.0, 1.7], [125.0, -170.0, 0.1]]: _laster(Vector3(a[0], hoch(a[0], a[1]), a[1]), a[2])
 func _wasserturm(b: Bauer, p: Vector3) -> void:
 	b.marke("W%d" % int(p.x)); p.y = hoch(p.x, p.z); var y := 11.0
@@ -599,7 +600,7 @@ func _gras_kachel(k: Vector2i) -> void:
 	var x0 := k.x * GK; var z0 := k.y * GK; _gras[k] = []; if maxi(absi(int(x0)), absi(int(z0))) >= int(RAND) + 50 and Vector2(x0 + GK * .5, z0 + GK * .5 - Auftakt.ORT.z).length() > Auftakt.R + 6: return
 	var r := RandomNumberGenerator.new(); r.seed = k.x * 7349 + k.y * 9151 + 5; var mh: Array = []
 	for h: Haus in haeuser: if h.ort.x < x0 + GK + 6 and h.ort.x + h.nx * G.T > x0 - 6 and h.ort.z < z0 + GK + 6 and h.ort.z + h.nz * G.T > z0 - 6: mh.append(h)
-	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [400, 960, 2000][G.qual], x0 = x0, z0 = z0}
+	_job = {k = k, r = r, li = [], fa = [], cu = [], mh = mh, q = 0, n = [400, 880, 2000][G.qual], x0 = x0, z0 = z0}
 func _gras_weiter(us: int) -> void: # so lange rechnen, wie das Zeitbudget reicht
 	var bis := Time.get_ticks_usec() + us; var r: RandomNumberGenerator = _job.r; var x0: float = _job.x0; var z0: float = _job.z0
 	while _job.q < _job.n:

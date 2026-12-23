@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, specular_disabled;
 // Pflanzenkarten aus Fotoscans: Wind, Alphatest mit Entfernungsausgleich, Durchlicht
 uniform sampler2D c : source_color, repeat_disable, filter_linear_mipmap_anisotropic; uniform float wind = 1.; uniform float durch = .35; uniform float hell = 1.; uniform float schnitt = .42; uniform float von = 0.; uniform float schein = .75; uniform float bild = 0.; uniform float art = 0.; uniform vec3 ton : source_color = vec3(1.);
 varying float ao;
