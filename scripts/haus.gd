@@ -14,6 +14,14 @@ const HELL := {f = 2.9, g = 5.0, h = 3.3, d = 4.4, t = 14.0, b = 4.6}
 const SPEC := { # Zellen x, z, Etagen, Bauweise, Wand, Dachart, Dachstoff
 	dorfhaus = [3, 2, 2, "villa", "putz", "krag", "falz"], backstein = [3, 2, 2, "sattel", "putz", "sattel", "falz"], blechhaus = [3, 2, 2, "schwarz", "falz", "schief", "falz"], kate = [2, 2, 1, "schwarz", "putz_dunkel", "schief", "falz"], huette = [2, 1, 1, "garten", "lamelle_dunkel", "schief", "falz"],
 	kontor = [3, 3, 2, "kubus", "beton", "flach", "platten"], flach = [3, 2, 1, "kubus", "klinker", "flach", "platten"], halle = [3, 5, 2, "gewerbe", "trapez", "halle", "trapez"], lager = [3, 4, 2, "gewerbe", "klinker", "halle", "trapez"], schuppen = [1, 2, 1, "gewerbe", "lamelle_dunkel", "halle", "trapez"]}
+# Fassadenstile der Gebiete: gleiche Häuser, andere Baustoffe
+const STIL := {
+	"alt": {putz = "putz_gelb", putz_warm = "putz_gelb", falz = "ziegeldach", lamelle = "klinker_sand", lamelle_hell = "klinker_sand", beton = "klinker", lamelle_dunkel = "klinker"},
+	"hof": {putz = "klinker", putz_warm = "klinker", putz_dunkel = "putz_warm", falz = "ziegeldach", lamelle = "lamelle_rot", lamelle_hell = "altholz", klinker = "lamelle_rot", lamelle_dunkel = "lamelle_rot", trapez = "trapez_rot"},
+	"kueste": {putz = "putz_blau", putz_warm = "putz_blau", putz_dunkel = "holz_weiss", falz = "falz_grau", lamelle = "holz_weiss", lamelle_hell = "holz_weiss", lamelle_dunkel = "holz_blau", klinker = "holz_weiss", trapez = "trapez_blau"},
+	"wald": {putz = "bohlen", putz_warm = "bohlen", putz_dunkel = "bohlen", lamelle_dunkel = "bohlen", beton = "fels", klinker = "bohlen", lamelle = "altholz", lamelle_hell = "altholz", trapez = "bohlen", falz = "falz_gruen"},
+	"industrie": {putz = "beton", putz_warm = "beton", falz = "trapez", lamelle = "trapez_gelb", lamelle_dunkel = "trapez", lamelle_hell = "trapez_gelb"}}
+var um := {}; var stil := ""
 var b := Bauer.new()
 var ort: Vector3; var nx: int; var nz: int; var et: int; var typ: String
 var licht_f: Array = []   # Fenster/Türen: [Mitte, Normale nach innen, Fläche, Art]
@@ -35,14 +43,15 @@ func _wk(si: String, k: int, e: int) -> Array: return [gi + (k if si in "ns" els
 func _bk(x: float, z: float, e: int) -> void: # zum Boden unter diesem Punkt
 	b.marke("H%d:%s" % [nr, Bauten.schl("b", gi + clampi(floori(x / T), 0, nx - 1), gj + clampi(floori(z / T), 0, nz - 1), e * 6, 0)])
 static func kopie(v: Haus, i: int, j: int, n: int) -> Haus: # gleiche Bauart an anderer Stelle: nur Orte verschieben
-	var h := Haus.new(v.typ, i, j, 0, 100 + n * 7, true); var o := h.ort - v.ort; h.hat_treppe = v.hat_treppe; h.loch = v.loch; h.innen = v.innen; h.wand = v.wand; h.variante = v.variante; h.vorn = v.vorn; h.boden = v.boden
+	var h := Haus.new(v.typ, i, j, 0, 100 + n * 7, true, v.stil); var o := h.ort - v.ort; h.hat_treppe = v.hat_treppe; h.loch = v.loch; h.innen = v.innen; h.wand = v.wand; h.variante = v.variante; h.vorn = v.vorn; h.boden = v.boden
 	for q: Array in v.licht_f: h.licht_f.append([q[0] + o, q[1], q[2], q[3]])
 	for q: Array in v.tueren: h.tueren.append([q[0] + o, q[1] + o])
 	for q: Array in v.kisten: h.kisten.append([q[0] + o, q[1]])
 	for q: Vector3 in v.beute: h.beute.append(q + o)
 	for q: Array in v.requ: h.requ.append([q[0], Transform3D((q[1] as Transform3D).basis, (q[1] as Transform3D).origin + o), q[2]])
 	return h
-func _init(t: String, i: int, j: int, drehung: int, seed_: int, leer := false) -> void:
+func _init(t: String, i: int, j: int, drehung: int, seed_: int, leer := false, stil_ := "") -> void:
+	stil = stil_; um = STIL.get(stil, {}); b.um = um; fern.um = um
 	typ = t; rng.seed = seed_; ort = Vector3(i * T, 0, j * T); nr = (seed_ - 100) / 7; gi = i; gj = j; variante = nr % 2
 	var s: Array = SPEC[t]; nx = s[0]; nz = s[1]; et = s[2]; bauweise = s[3]; wand = s[4]; dachart = s[5]; dach = s[6]
 	if variante and t in ["dorfhaus", "backstein"]: wand = "putz_warm" if t == "backstein" else "putz"

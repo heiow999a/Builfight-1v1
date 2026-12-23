@@ -23,8 +23,10 @@ func marke(k: String) -> void: # alles ab hier gehört zu Stück k ("" = unzerst
 func liste(teil := 0) -> Array: # Materialien in der Reihenfolge der Netzflächen
 	var a := []; for m: String in s: if not (teil and (m.ends_with("#") or m == "glas") != (teil == 2)): a.append(m)
 	return a
+var um := {} # Fassadenstil: Baustoff -> anderer Baustoff
 var sk := Vector2.ONE; var l2 := Vector2.ZERO; var tn := Color.WHITE # Skalierung, Lage und Tönung des gerade benutzten Baustoffs
 func _s(m: String) -> Dictionary:
+	if um.size(): m = um.get(m, m)
 	var q: Variant = Mats.STOFF.get(m.trim_suffix("#")); if q == null: sk = Vector2.ONE; l2 = Vector2.ZERO; tn = Color.WHITE
 	else: sk = q[1]; l2 = Vector2(q[0], 0.0 if (q as Array).size() < 4 else (q[3] if licht.is_valid() else .22)); tn = q[2]; m = Mats.gruppe(m)
 	if not s.has(m): s[m] = {w = PackedVector2Array(), v = PackedVector3Array(), n = PackedVector3Array(), t = PackedFloat32Array(), u = PackedVector2Array(), c = PackedColorArray(), i = PackedInt32Array()}

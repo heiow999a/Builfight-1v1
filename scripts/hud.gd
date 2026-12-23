@@ -65,8 +65,8 @@ func _layout() -> void:
 	if tanzwahl:
 		knoepfe = {}; for i in Profil.tz.size(): var w := -PI / 2 + TAU * i / Profil.tz.size(); knoepfe["t%d" % i] = P.call(r * .5 + cos(w) * 150 * S, u * .5 + sin(w) * 150 * S, 56 * S)
 		knoepfe["tzu"] = P.call(r * .5, u * .5, 40 * S); return
-	if sp.auftakt and sp.auftakt.phase == "einstieg": knoepfe = {}; return
-	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 288 * S, u * .55, 60 * S), "opt": P.call(r * .5 - 144 * S, u * .55, 60 * S), "kart": P.call(r * .5, u * .55, 60 * S), "admin": P.call(r * .5 + 144 * S, u * .55, 60 * S), "raus": P.call(r * .5 + 288 * S, u * .55, 60 * S)}; return
+	if sp.auftakt and sp.auftakt.phase == "einstieg" and not pausiert: knoepfe = {}; return
+	if pausiert: knoepfe = {"weiter": P.call(r * .5 - 216 * S, u * .55, 60 * S), "opt": P.call(r * .5 - 72 * S, u * .55, 60 * S), "admin": P.call(r * .5 + 72 * S, u * .55, 60 * S), "raus": P.call(r * .5 + 216 * S, u * .55, 60 * S)}; return
 	if G.a_ok(): k["admin"] = P.call(r - 104 * S, 42 * S, 24 * S)
 	var ed := sp.edit.size() > 0
 	if G.touch:
@@ -256,7 +256,6 @@ func _tat(n: String, an: bool) -> void:
 		"zusehen": ende_ = {}; zuschau_ = true
 		"admin": sp.feuer = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE; adm.auf()
 		"opt": adm.m.optionen()
-		"kart": pausiert = false; gk.auf(); get_viewport().set_input_as_handled()
 		"pause": pausiert = not pausiert; sp.feuer = false; sp.bau_halt.clear(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		"weiter":
 			pausiert = false
@@ -297,7 +296,7 @@ func _pad(dt: float) -> void:
 	var tp := _touchpad(); var tf := tp and not tp_alt; tp_alt = tp
 	if gk.visible:
 		if tf: gk.zu()
-		else: gk.pad(pb, g.l, dt)
+		else: gk.pad(pb, g.l, dt, g.r)
 		return
 	if (tf or pb[8] and not pv[8]) and not sack: _tat("karte", true); return
 	var ed := func(i: int) -> bool: return pb[i] and not pv[i]
@@ -321,7 +320,6 @@ func _pad(dt: float) -> void:
 		elif ed.call(3): _tat("raus", true)
 		elif ed.call(2): _tat("admin", true)
 		elif ed.call(5): _tat("opt", true)
-		elif ed.call(4): _tat("kart", true)
 		return
 	if ed.call(9): _tat("pause", true); return
 	var a := sp.ich; var dz: float = G.E.tot; var l: Vector2 = g.l; var r: Vector2 = g.r
@@ -476,7 +474,7 @@ func _draw() -> void:
 		for i in 5: Z.draw_rect(Rect2(Vector2.ONE * i * 7 * S, g - Vector2.ONE * i * 14 * S), Color(.55, .06, .04, .13 * rot), false, 8 * S)
 		Z.draw_arc(M, 120 * S, rot_w - PI / 2 - .35, rot_w - PI / 2 + .35, 20, Color(.85, .15, .1, rot), 7 * S, true)
 	if not ende_.is_empty(): _abspann(g, M, u); return
-	if sp.auftakt and sp.auftakt.phase == "einstieg":
+	if sp.auftakt and sp.auftakt.phase == "einstieg" and not pausiert:
 		if sp.auftakt.blende > 0: Z.draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, u)), Color(.9, .93, .95, sp.auftakt.blende))
 		return
 	var wt := 260.0 if not a.modus in ["boden", "fahr"] else (105.0 if a.fz == null else 165.0)
@@ -548,9 +546,9 @@ func _draw() -> void:
 	if pausiert:
 		Z.draw_rect(Rect2(Vector2(-position.x, 0), Vector2(g.x + position.x * 2, g.y)), Color(.03, .035, .035, .62)); gross(Vector2(M.x, u * .40), "PAUSE", 46, W)
 		for n: String in knoepfe:
-			if n in ["weiter", "raus", "admin", "opt", "kart"]:
-				var c := rund(n); txt(c + Vector2(0, 6) * S, {weiter = "Weiter", raus = "Lobby", admin = "Admin", opt = "Optionen", kart = "Karte"}[n], 17, W, 1)
-				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X"), opt = tn("RB"), kart = tn("LB")}[n], 15, MATT, 1)
+			if n in ["weiter", "raus", "admin", "opt"]:
+				var c := rund(n); txt(c + Vector2(0, 6) * S, {weiter = "Weiter", raus = "Lobby", admin = "Admin", opt = "Optionen"}[n], 17, W, 1)
+				if G.pad: txt(c + Vector2(0, 84) * S, {weiter = tn("A"), raus = tn("Y"), admin = tn("X"), opt = tn("RB")}[n], 15, MATT, 1)
 			elif n == "auto": var c := rund(n, G.edit_auto); txt(c + Vector2(0, 6) * S, "An" if G.edit_auto else "Aus", 16, W, 1); txt(c + Vector2(56, 6) * S, "Editieren beim Loslassen bestätigen", 16, W)
 static func beute_name(a: String) -> String: return Waffen.MUN[a.substr(2)][0] if a.begins_with("m:") else (Waffen.W[a].name if Waffen.W.has(a) else {holz = "Holz", ziegel = "Ziegel", metall = "Metall"}.get(a, a))
 func _balken(n: String, t: String, c: Color, sc: Color) -> void: # breite Knöpfe

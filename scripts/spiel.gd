@@ -377,6 +377,7 @@ func netz_tat(von: int, a: Array) -> void:
 				tat_alle(["hp", von, x.hp, x.sch])
 		"hp": if akt.has(a[1]): var x: Akteur = akt[a[1]]; var v := x.hp + x.sch; x.hp = a[2]; x.sch = a[3]; if x == ich and v > x.hp + x.sch + .5 and a.size() > 4: hud.getroffen(a[4])
 		"tot": _tot(a[1], a[2], a[3])
+		"auftakt": if auftakt: auftakt.netz(von, a)
 		"mark":
 			if a[1] == Vector2.INF: marken.erase(von)
 			else: marken[von] = a[1]
@@ -1203,6 +1204,6 @@ func kamera(dt: float) -> void:
 	var ziel := seit + bs.z * kdist; var best := kdist
 	for e: Vector3 in [Vector3.ZERO, bs.x * .16, -bs.x * .16, bs.y * .14, -bs.y * .14]: q = PhysicsRayQueryParameters3D.create(seit + e * .5, ziel + e + bs.z * .2, 1, ohne); h = raum.intersect_ray(q); if h: best = minf(best, maxf(.15, seit.distance_to(h.position) - .28))
 	nahe = best if best < nahe else lerpf(nahe, best, minf(1, dt * 7)); ruck = maxf(0, ruck - dt * 9); kam.global_position = seit + bs.z * minf(nahe, kdist) if kdist > 0 else seit + bs.z * kdist; kam.global_basis = bs * Basis(Vector3.BACK, ruck * .002); fx.wackeln(kam); fov = lerpf(fov, (20.0 if pra else 46.0) if z else G.E.sicht + (7.0 if luft else (clampf(a.velocity.length() / 23.0, 0, 1) * 9.0 if a.fz else (5.0 if a.sprint and a.velocity.length() > 5 else 0.0))), minf(1, dt * 11)); kam.fov = fov; a.sol.visible = nahe > .55 and not pra
-	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) and ich.modus in ["boden", "fahr"] else lerpf(.0013, .00042, clampf((kam.global_position.y - 25.0) / 150.0, 0, 1)), dt * 2)
+	env.fog_density = lerpf(env.fog_density, .0032 if im_sturm(kam.global_position) and ich.modus in ["boden", "fahr"] else lerpf(.0013, .00026, clampf((kam.global_position.y - 20.0) / 110.0, 0, 1)), dt * 2)
 var fz_v := Vector3.ZERO; var nachlauf := Vector3.ZERO
 var ld_x := .6; var ld_y := .1; var nahe := 2.3
