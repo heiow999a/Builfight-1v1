@@ -12,5 +12,5 @@ void vertex() {
 }
 void fragment() {
 	vec4 a = texture(c, UV); vec2 g = fwidth(UV) * vec2(textureSize(c, 0)); float l = max(0., .5 * log2(max(dot(g, g), 1e-6))); float al = a.a * (1. + l * .28); if (al < schnitt) discard;
-	ALBEDO = a.rgb * COLOR.rgb * ton * hell * 1.3; ROUGHNESS = .85; SPECULAR = .15; AO = ao; AO_LIGHT_AFFECT = .5; BACKLIGHT = a.rgb * COLOR.rgb * ton * durch * ao; EMISSION = ALBEDO * schein * (.4 + .6 * ao); if (!FRONT_FACING) NORMAL = -NORMAL;
+	ALBEDO = a.rgb * COLOR.rgb * ton * hell * 1.15; ROUGHNESS = .85; SPECULAR = .15; AO = ao; AO_LIGHT_AFFECT = .5; BACKLIGHT = a.rgb * COLOR.rgb * ton * durch * ao; EMISSION = ALBEDO * schein * (.4 + .6 * ao); if (!FRONT_FACING) NORMAL = -NORMAL;
 }

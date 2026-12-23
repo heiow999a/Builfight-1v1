@@ -21,6 +21,7 @@ func lauf() -> void:
 		var lp := Welt.landeplatz("Seebrück"); var f: Fahrzeug = null; for q: Fahrzeug in s.fahrz.values(): if q.art == "kopter" and (f == null or q.global_position.distance_to(Vector3(lp.x, 0, lp.y)) < f.global_position.distance_to(Vector3(lp.x, 0, lp.y))): f = q
 		f.global_position = Vector3(lp.x, m.welt.hoch(lp.x, lp.y) + .3, lp.y); f.gier = -1.75; f.velocity = Vector3.ZERO; f.ruhe = 0; await p.phys(60); await steh(Vector3(lp.x + 1.0, 0, lp.y + 9.5), Vector3(lp.x + .2, 0, lp.y), -.10); await p.bild("z_heli")
 	if w.call("wald"): await steh(Vector3(-78, 0, 40), Vector3(-30, 0, 14)); await p.bild("z_wald"); await steh(Vector3(-190, 0, -178), Vector3(-172, 0, -140)); await p.bild("z_wald2")
+	if w.call("wald3"): await steh(Vector3(-26, 0, -150), Vector3(-20, 0, -110)); await p.bild("z_wald3")
 	if w.call("haus"): await steh(Vector3(-11, 0, -4.5), Vector3(-4, 0, -14), .02); await p.bild("z_haus")
 	for o: Array in Welt.ORTE:
 		if not (w.call("orte") or w.call(o[0])): continue

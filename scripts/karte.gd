@@ -65,7 +65,7 @@ func _input(e: InputEvent) -> void: # Tasten gehören der Karte, solange sie off
 		KEY_MINUS, KEY_KP_SUBTRACT: sicht.stufe(1 / 1.3, sicht.feld.get_center())
 func pad(k: Array[bool], l: Vector2, dt: float, r := Vector2.ZERO) -> void: # vom Hud je Bild gerufen
 	if alt.size() != k.size(): alt = k; return
-	if l.length() > .15: zeiger = (zeiger + l * l.length() * 430.0 * dt / sicht.zoom).clamp(Vector2(-Kartensicht.W, -Kartensicht.W), Vector2(Kartensicht.W, Kartensicht.W)); _zeiger_halten()
+	if l.length() > .15: zeiger = (zeiger + l * l.length() * 560.0 * dt / sicht.zoom).clamp(Vector2(-Kartensicht.W, -Kartensicht.W), Vector2(Kartensicht.W, Kartensicht.W)); _zeiger_halten()
 	if r.length() > .15: var vor := sicht.mitte; sicht.schiebe(-r * r.length() * sicht.feld.size.x * .9 * dt); zeiger += sicht.mitte - vor
 	if k[5] or k[4]: sicht.setze_zoom(sicht.zoom * pow(2.6, dt * (1 if k[5] else -1)), sicht.zu_bild(zeiger)); sicht.ziel = sicht.zoom; _zeiger_halten()
 	if k[0] and not alt[0] or k[2] and not alt[2]: markiere(zeiger)
@@ -100,6 +100,8 @@ func _bau_netz() -> void: # Flüsse, Straßen, Brücken und Häuser als ein Netz
 			var a := l[i]; var b := l[i + 1]; var p := q[i]; var r := q[i + 1]; viereck.call(a - p * (hb - e), b - r * (hb - e), a + p * (hb - e), b + r * (hb - e), f, f); viereck.call(a + p * (hb - e), b + r * (hb - e), a + p * (hb + e), b + r * (hb + e), f, leer); viereck.call(a - p * (hb - e), b - r * (hb - e), a - p * (hb + e), b - r * (hb + e), f, leer)
 	var kasten := func(r: Rect2, f: Color) -> void: viereck.call(r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end, f, f)
 	for t in 2: for l: Array in Welt.fluesse(): band.call(PackedVector2Array(l), [19.0, 15.5][t], [Color(.42, .39, .28), Color(.115, .315, .46)][t])
+	var ti := Geometry2D.triangulate_polygon(PackedVector2Array(Gebiete.SEE)); for i in ti: v.append(Gebiete.SEE[i]); c.append(Color(.115, .315, .46))
+	var ring := PackedVector2Array(Gebiete.SEE); ring.append(ring[0]); band.call(ring, 3.0, Color(.42, .39, .28))
 	for t in 2: # erst der dunkle Rand, dann der Belag
 		for q: Array in Welt.strassen():
 			var l := PackedVector2Array(); for p: Array in q[2]: l.append(Vector2(p[0], p[1]))

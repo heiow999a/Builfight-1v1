@@ -27,6 +27,7 @@ func _lauf(was: String) -> void:
 	elif was == "ziel": await PruefZiel.new(self).lauf()
 	elif was == "karte": await PruefKarte.new(self).lauf()
 	elif was == "auftakt": await PruefAuftakt.new(self).lauf()
+	elif was == "fernbild": await PruefFernbild.lauf(self)
 	elif was == "last": await PruefLast.new(self).lauf()
 	elif was == "fahrt": await PruefFahrt.new(self).lauf()
 	elif was == "profi": await PruefProfi.new(self).lauf()
