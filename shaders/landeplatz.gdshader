@@ -5,7 +5,7 @@ uniform float rad = 6.2;
 float strich(float d, float b, float w) { return 1. - smoothstep(b - w, b + w, abs(d)); }
 void fragment() {
 	vec2 p = UV; float r = length(p), w = fwidth(r) * .7 + .002; vec3 z = texture(rausch, p * .13).rgb, y = texture(rausch, p * .9 + .3).rgb; vec3 a = texture(c, vec3(p * .4, 4.)).rgb, k = texture(n, vec3(p * .4, 4.)).rgb;
-	a *= vec3(.98, .96, .92) * (.80 + .34 * z.r); float ring = smoothstep(rad - .42 - w, rad - .42 + w, r); // Randsteine
+	a *= vec3(.66, .645, .615) * (.80 + .36 * z.r); float ring = smoothstep(rad - .42 - w, rad - .42 + w, r); // Randsteine
 	float wi = atan(p.y, p.x) * 24. / 6.2831853; float fr = strich(fract(wi) - .5 < 0. ? fract(wi) : 1. - fract(wi), .010 * 24. / (6.283 * rad) + .002, fwidth(wi) + .001) * ring * step(fwidth(wi), .4);
 	vec2 g = abs(fract(p / 2.9 + .5) - .5) * 2.9; float fu = max(strich(min(g.x, g.y), .010, w) * (1. - ring), max(fr, strich(r - rad + .42, .012, w)));
 	float ri = abs(texture(rausch, p * .055 + .17).g - .5 + (y.r - .5) * .05); float riss = (1. - smoothstep(.0015, .005 + w * .2, ri)) * smoothstep(.45, .62, z.b) * (1. - ring);

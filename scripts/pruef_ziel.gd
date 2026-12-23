@@ -18,7 +18,8 @@ func lauf() -> void:
 	if w.call("karte"):
 		p.hin(Vector3(-150, 0, 330), 0); s.modus = "br"; s.zone = Vector2(20, -20); s.zr = 700; s.ziel_z = Vector2(20, -90); s.ziel_r = 330; await p.warte(4); m.hud._tat("karte", true); await p.warte(4); await p.bild("z_karte"); m.hud.gk.sicht.zurueck(Vector2(20, -20), 3.0); s.marken[Netz.ich()] = Vector2(60, -40); await p.warte(3); await p.bild("z_karte2"); s.marken.clear(); m.hud.gk.zu(); m.hud._tat("pause", true); await p.warte(3); await p.bild("z_pause"); m.hud._tat("weiter", true); s.modus = "bau"
 	if w.call("heli"):
-		var lp := Welt.landeplatz("Seebrück"); var f: Fahrzeug = s.fahrz[902]; f.global_position = Vector3(lp.x, m.welt.hoch(lp.x, lp.y) + .3, lp.y); f.gier = -1.75; f.velocity = Vector3.ZERO; f.ruhe = 0; await p.phys(60); await steh(Vector3(lp.x + 1.0, 0, lp.y + 9.5), Vector3(lp.x + .2, 0, lp.y), -.10); await p.bild("z_heli")
+		var lp := Welt.landeplatz("Seebrück"); var f: Fahrzeug = null; for q: Fahrzeug in s.fahrz.values(): if q.art == "kopter" and (f == null or q.global_position.distance_to(Vector3(lp.x, 0, lp.y)) < f.global_position.distance_to(Vector3(lp.x, 0, lp.y))): f = q
+		f.global_position = Vector3(lp.x, m.welt.hoch(lp.x, lp.y) + .3, lp.y); f.gier = -1.75; f.velocity = Vector3.ZERO; f.ruhe = 0; await p.phys(60); await steh(Vector3(lp.x + 1.0, 0, lp.y + 9.5), Vector3(lp.x + .2, 0, lp.y), -.10); await p.bild("z_heli")
 	if w.call("wald"): await steh(Vector3(-78, 0, 40), Vector3(-30, 0, 14)); await p.bild("z_wald"); await steh(Vector3(-190, 0, -178), Vector3(-172, 0, -140)); await p.bild("z_wald2")
 	if w.call("haus"): await steh(Vector3(-11, 0, -4.5), Vector3(-4, 0, -14), .02); await p.bild("z_haus")
 	for o: Array in Welt.ORTE:

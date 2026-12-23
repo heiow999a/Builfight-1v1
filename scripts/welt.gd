@@ -435,7 +435,7 @@ func _laster(p: Vector3, w: float) -> void: # Lkw, Front nach -z
 		for s: float in [-1.0, 1.0]: req("rad", Transform3D(bs, p + bs * Vector3(s * .95, .5, z)), 1.0, lk)
 func _platzfrei(x: float, z: float) -> bool: # Landeplätze bleiben frei von Bäumen
 	if Vector2(x - STADT["Seebrück"][0] * G.T + 23, z - STADT["Seebrück"][1] * G.T - 20).length() < 11: return true
-	for n: String in STADT: if landeplatz(n).distance_to(Vector2(x, z)) < 9.5: return true
+	for n: String in STADT: if landeplatz(n).distance_to(Vector2(x, z)) < 13.5: return true
 	return false
 func _wald() -> void:
 	var r := RandomNumberGenerator.new(); r.seed = 21; var arten := []

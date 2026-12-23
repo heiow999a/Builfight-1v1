@@ -33,6 +33,8 @@ static func _ring(ri: Array, ho: Callable, N: int, farbe := Callable()) -> Array
 			for d: Array in [[o, o + 1, u], [o + 1, u + 1, u]]:
 				ix.append_array(PackedInt32Array(d)); var f := (v[d[2]] - v[d[0]]).cross(v[d[1]] - v[d[0]]); for e: int in d: n[e] += f
 	for k in ri.size(): var a := k * (N + 1); var s := n[a] + n[a + N]; n[a] = s; n[a + N] = s
+	var hoch := 0.0; for q in n: hoch += q.y
+	if hoch < 0: ix.reverse(); for i in n.size(): n[i] = -n[i]
 	for i in n.size(): n[i] = n[i].normalized() if n[i].length() > 0 else Vector3.UP
 	return _netz(v, n, ix, c)
 static func _boden(o: Node3D) -> void:
