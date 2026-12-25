@@ -25,6 +25,10 @@ func lauf() -> void:
 		k += 1; if k < 20: s.ferne[id].p = Vector3(18 + cos(k * 1.7) * (20 + k * 3), 0, 2.5 + sin(k * 1.7) * (20 + k * 3))
 	for i in 240: a.hp = 100; await m.get_tree().physics_frame
 	if G.args.has("flug"): await flug(); return
+	if G.args.has("fall"): # vier Figuren fallen gleichzeitig: Kosten der Gliederketten
+		await frei("ohne Fallen"); var l: Array = s.akt.values().filter(func(x: Akteur) -> bool: return x.bot and x.id != Profi.ID); l.sort_custom(func(x: Akteur, y: Akteur) -> bool: return x.global_position.distance_to(a.global_position) < y.global_position.distance_to(a.global_position))
+		for x: Akteur in l.slice(0, 8): s._tot(x.id, a.id, "Test")
+		await p.warte(3); print("ZEIT Gliederketten aktiv: ", Ragdoll.aktiv); await frei("beim Fallen"); await p.warte(200); print("ZEIT danach aktiv: ", Ragdoll.aktiv); await frei("danach"); return
 	var nah := 0; for id: int in s.akt: if s.akt[id].bot: nah += 1
 	print("ZEIT Bots in der Nähe: ", nah, "  Knoten ", m.get_tree().get_node_count()); s.set_process(false); s.set_physics_process(false); m.hud.set_process(false)
 	for durch in 2:
