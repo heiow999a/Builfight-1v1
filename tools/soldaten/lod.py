@@ -1,6 +1,6 @@
-import struct,zlib,numpy as np
+import sys,struct,zlib,numpy as np
 M='/home/claude/gd/teile/'
-for n in ('s00','s21','s22','s23','s24'):
+for n in sys.argv[1:]:
     d=open(M+n+'.dat','rb').read(); d=zlib.decompress(d[4:]); nv,ni,_=struct.unpack('<iii',d[:12]); o=12; A=[]
     for k,t in ((3,'<f4'),(3,'<f4'),(4,'<f4'),(2,'<f4')): A.append(np.frombuffer(d,t,nv*k,o).reshape(nv,k)); o+=nv*k*4
     ix=np.frombuffer(d,'<i4',ni,o).reshape(-1,3); o+=ni*4; b=np.frombuffer(d,'<i4',nv*4,o).reshape(nv,4); o+=nv*16; w=np.frombuffer(d,'<f4',nv*4,o).reshape(nv,4); v,no,tg,uv=A

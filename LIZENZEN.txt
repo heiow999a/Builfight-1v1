@@ -1,6 +1,6 @@
 Build Royale - verwendete freie Inhalte
 
-Soldaten: Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox), umgefärbt und angepasst
+Soldaten und Fußballer (Strafraum): Microsoft Rocketbox Avatar Library (github.com/microsoft/Microsoft-Rocketbox), umgefärbt und angepasst
 
 MIT License
 

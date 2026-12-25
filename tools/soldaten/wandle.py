@@ -15,7 +15,7 @@ def lade(name):
     g=next(o for o in O[2] if o[0]=='Geometry'); V=kind(g,'Vertices')[1][0].reshape(-1,3)/100; P=kind(g,'PolygonVertexIndex')[1][0].copy(); assert (P.reshape(-1,3)[:,2]<0).all(); P[P<0]=~P[P<0]
     welt=lambda q:np.stack([-q[:,0],q[:,2],q[:,1]],1) # FBX-Welt (x,z,-y), dann halb um die Hochachse: Blick nach -Z
     N=kind(kind(g,'LayerElementNormal'),'Normals')[1][0].reshape(-1,3); e=kind(g,'LayerElementUV'); uv=kind(e,'UV')[1][0].reshape(-1,2)[kind(e,'UVIndex')[1][0]]; mt=kind(kind(g,'LayerElementMaterial'),'Materials')[1][0]
-    mats=[]; mid=[o[1][0] for o in O[2] if o[0]=='Model' and ids[o[1][0]].startswith('s')][-1]
+    mats=[]; mid=[o[1][0] for o in O[2] if o[0]=='Model' and o[1][2]==b'Mesh'][-1]
     for c in con:
         if c[2]==mid and any(o[0]=='Material' and o[1][0]==c[1] for o in O[2]): mats.append(ids[c[1]])
     J={}; W={}

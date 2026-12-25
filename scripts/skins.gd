@@ -9,7 +9,7 @@ const DEF := {
 	"s20": {art = 1, f1 = Color("1a0b4a"), f2 = Color("7a24c9"), f3 = Color("ff58c8"), rand = Color(.72, .40, 1, .75), glut = 2.6, korn = .03},
 	"s01": {rand = Color(1, .55, .20, .25), glut = 2.4}, "s11": {art = 3, rand = Color(.62, .45, 1, .40), glut = 2.6, korn = .02}, "s12": {rand = Color(.45, 1, .25, .25), glut = 2.4}, "s15": {rand = Color(1, .80, .35, .25)}, "s16": {rand = Color(1, .25, .75, .30), glut = 2.4}, "s18": {rand = Color(.5, 1, .4, .20), glut = 2.6}, "s13": {rand = Color(1, .55, .15, .25), glut = 2.6}}
 static var _m := {}
-const ECHT := ["s00", "s21", "s22", "s23", "s24"] # Soldaten aus Microsoft Rocketbox (MIT)
+const ECHT := ["s00", "s04", "s21", "s22", "s23", "s24"] # Soldaten aus Microsoft Rocketbox (MIT), Strafraum ebenso
 static var _detail: Texture2D
 static func pfad(id: String) -> String: return "res://modelle/soldat" if id == "" else ("res://modelle/soldat_fern" if id == "@fern" else "res://teile/" + id)
 static func material(id: String) -> ShaderMaterial: # gemeinsames Grundmaterial, nie direkt verändern
