@@ -49,7 +49,7 @@ static func stamm(kt: Karten, rinde: String, punkte: Array, aeste: Array = [], s
 			var u := _kurve(punkte, k + float(q) / n); var w := _kurve(punkte, k + float(q + 1) / n); var a: Vector3 = u[0]; var b: Vector3 = w[0]; var r1: float = u[1]; var r2: float = w[1]; var oben := a.y > h * .55
 			if rinde == "birke": var f0 := Color(.62, .58, .54) if a.y < .2 else fh; _rohr(kt, a, b, r1, r2, seiten, bi, f0, fh)
 			elif rinde == "kiefer" and oben: _rohr(kt, a, b, r1, r2, seiten - 1, ki, Color(.66, .58, .52) if a.y < h * .46 else fk, fk)
-			else: var g1 := fb.lerp(Color(1.0, .66, .46), smoothstep(h * .10, h * .40, a.y)) if rinde == "kiefer" else fb; var g2 := fb.lerp(Color(1.0, .66, .46), smoothstep(h * .10, h * .40, b.y)) if rinde == "kiefer" else fb; _rohr(kt, a, b, r1, r2, seiten, borke, g1, g2, .72)
+			else: var g1 := fb.lerp(Color(.84, .68, .56), smoothstep(h * .10, h * .40, a.y)) if rinde == "kiefer" else fb; var g2 := fb.lerp(Color(.84, .68, .56), smoothstep(h * .10, h * .40, b.y)) if rinde == "kiefer" else fb; _rohr(kt, a, b, r1, r2, seiten, borke, g1, g2, .72)
 	for a: Array in aeste: _rohr(kt, a[0], a[1], a[2], a[3], 4, ki if rinde == "kiefer" and (a[0] as Vector3).y > h * .55 else borke, fk if rinde == "kiefer" else (Color(.50, .45, .40) if rinde == "birke" else fb), fb * .9, .62)
 static func fichte(h: float, seed_: int, tief: float, breit: float, jung := false) -> ArrayMesh: # Quirle aus hängenden Ästen, dicht und kegelförmig
 	var r := RandomNumberGenerator.new(); r.seed = seed_; var am := ArrayMesh.new(); var p := [[Vector3(0, -.3, 0), h * .0135 + .05], [Vector3(0, .5, 0), h * .0115 + .03]]

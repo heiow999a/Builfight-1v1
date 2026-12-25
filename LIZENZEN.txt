@@ -25,6 +25,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Böden, Himmel, Pflanzen, Requisiten: Poly Haven (polyhaven.com), CC0
+Bewegungsdaten (Gehen, Laufen, Sprint, Sprung, Rutschen): Mesh2Motion (github.com/Mesh2Motion/mesh2motion-app), CC0, auf unser Skelett übertragen
+Mischverfahren der Böden nach Terrain3D (github.com/TokisanGames/Terrain3D), Copyright (c) Cory Petkovsek, Roope Palmroos und Mitwirkende, MIT
 Engine: Godot Engine (godotengine.org), MIT; Physik: Jolt Physics, MIT; webrtc-native, MIT
 
 Eigene Arbeiten: Flugzeug, Hubschrauber, Landeplatz, Landmarken der Orte, Baummodelle und Fernbilder, Birken- und Kiefernrinde, Birkenlaub, Gras (tools/modelle, tools/rinde.py, tools/gras.py, tools/fernbild.py). Nadel-, Laub-, Busch- und Farnbilder darin: Poly Haven, CC0

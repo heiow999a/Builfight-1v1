@@ -9,7 +9,7 @@ static func tex(n: String) -> Texture2D: return load("res://tex/%s.jpg" % n)
 const MATT := .70 # gedämpfte Farben wie in den Zielbildern
 static var _sh := {}
 static func shader(n: String) -> Shader: # sparsame Fassung für 120fps-Performance und Balanced, volle nur bei Quality
-	if not _sh.has(n): var q: Shader = load("res://shaders/%s.gdshader" % n); var z := Shader.new(); z.code = q.code.replace("//KLEIN", "#define KLEIN") if G.qual < 2 else q.code; _sh[n] = z
+	if not _sh.has(n): var q: Shader = load("res://shaders/%s.gdshader" % n); var z := Shader.new(); z.code = q.code.replace("//KLEIN", "#define KLEIN") if G.qual < 2 or G.mobil and n == "gelaende" else q.code; _sh[n] = z
 	return _sh[n]
 static func std(t: String, scale: Vector2, tint := Color.WHITE, metal := 0.0, nstr := 1.0, sat := 1.0) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/std.gdshader")

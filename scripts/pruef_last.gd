@@ -14,7 +14,7 @@ func gruppe(n: Node) -> String:
 	if n.get_parent() is Soldat or n.get_parent().get_parent() is Soldat or n is Soldat: return "figur"
 	return "netz"
 func lauf() -> void:
-	var m := p.m; m.get_viewport().scaling_3d_scale = .4; m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true); m.set_process(false)
+	var m := p.m; m.leistung.set_process(false); m.get_viewport().scaling_3d_scale = float(G.args.get("skala", ".4")); m.beginnen("bau", 5); var s: Spiel = m.spiel; s._voll(s.ich); s.waehlen(1, true); m.set_process(false)
 	for q: Array in ORT:
 		p.hin(q[1], q[2]); s.kpos = s.ich.kopf(); await p.warte(6); p.gras(); await p.warte(6); await RenderingServer.frame_post_draw; var g := info(m); print("LAST %-8s sichtbar %d Aufrufe %d Dreiecke | Schatten %d / %d | HUD %d" % [q[0], g[0], g[1], g[2], g[3], g[4]])
 		if G.args.has("fein"): await p.bild("last_" + q[0])

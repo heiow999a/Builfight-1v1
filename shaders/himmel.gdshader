@@ -7,7 +7,7 @@ void sky() {
 	float h = asin(clamp(EYEDIR.y, -1., 1.)) / PI; float u = atan(EYEDIR.x, -EYEDIR.z) / TAU + .5 + dreh; float v = (.5 - h) / .53;
 	vec3 a = textureLod(b, vec2(u, clamp(v, .001, .94)), 0.).rgb; a = a / max(1. - a, vec3(.12));
 	float gl = dot(a, vec3(.3, .5, .2)); a = mix(a, vec3(gl) * vec3(.94, 1., 1.05), .34) * 1.12 + vec3(.035, .045, .055); // weniger sattes Blau, leichter Dunst
-	if (!AT_CUBEMAP_PASS) { a *= .74; a = a / (1. + max(a - .55, vec3(0.)) * .75); } vec3 dunst = vec3(.56, .64, .72); a = mix(a, dunst, smoothstep(.075, .0, h) * .75); if (!AT_CUBEMAP_PASS) { // zwei bewaldete Hügelketten im Dunst
+	if (!AT_CUBEMAP_PASS) { a *= .84; a = a / (1. + max(a - .55, vec3(0.)) * .75); } vec3 dunst = vec3(.56, .64, .72); a = mix(a, dunst, smoothstep(.075, .0, h) * .75); if (!AT_CUBEMAP_PASS) { // zwei bewaldete Hügelketten im Dunst
 		float el = h * PI, az = atan(EYEDIR.x, -EYEDIR.z); float k1 = .045 + .085 * kamm(az, 1.3) + .0022 * wipfel(az, 900.), k2 = .022 + .055 * kamm(az, 4.7) + .0045 * wipfel(az, 620.);
 		a = mix(a, vec3(.47, .555, .62), smoothstep(k1 + .0010, k1 - .0010, el) * .93); a = mix(a, vec3(.40, .48, .505), smoothstep(k2 + .0008, k2 - .0008, el) * .95); a = mix(a, dunst, smoothstep(.030, -.004, el) * .55);
 	}

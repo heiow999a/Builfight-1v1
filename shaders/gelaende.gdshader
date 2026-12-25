@@ -10,12 +10,20 @@ uniform sampler2D rausch : repeat_enable, filter_linear_mipmap; uniform float gr
 varying vec3 w; varying float steil;
 void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz; UV = (w.xz - versatz) / groesse + .5; steil = NORMAL.y; }
 #ifdef KLEIN
-void fragment() { // sparsame Fassung: ein Rauschzugriff, je Belag ein Farbbild, ein gemeinsames Relief
-	vec4 s = texture(karte, UV); vec2 p = w.xz; vec3 z = texture(rausch, p * .045).rgb; float bruch = (z.r - .5) * .7 + (z.g - .5) * .6 + (z.b - .5) * .35;
-	float as = smoothstep(.44, .54, s.r + bruch * .16), er = smoothstep(.3, .62, s.g + bruch * .9), wa = smoothstep(.3, .7, bruch * .8 + smoothstep(.86, .74, steil) * .9); er = max(er, smoothstep(.66, .78, z.r * .6 + z.g * .45) * .55);
-	float fern = smoothstep(18., 90., -VERTEX.z); vec3 g = texture(gc, p * mix(.27, .20, .5)).rgb * mix(vec3(.40, .60, .37), vec3(.52, .655, .43), z.r) * .76;
-	vec3 c = mix(mix(g, texture(wc, p * .27).rgb * vec3(.80, .86, .82), wa), texture(ec, p * .31).rgb * vec3(.92, .89, .85), er); vec3 ks = texture(fl, vec3(p * .8, 14.)).rgb; c = mix(c, ks * vec3(.80, .74, .66), smoothstep(.50, .85, s.g) * smoothstep(.42, .60, z.g) * (1. - as) * .8); { float fd = smoothstep(.25, .45, s.b); float re = .5 + .5 * sin(p.x * 6.2831853 / (s.b > .8 ? .85 : .5)); vec3 fc = (s.b > .8 ? vec3(.12, .17, .055) : vec3(.42, .30, .12)) * (.62 + .5 * re * smoothstep(60., 15., -VERTEX.z) + .3 * z.g); c = mix(c, fc, fd * .9); } vec3 a = texture(tc, p * .185).rgb; float ran = as * (1. - as) * 4.; c = mix(c, mix(vec3(dot(a, vec3(.33))), a, .35) * mix(.82, 1.12, z.r), as);
-	vec3 n = texture(en, p * .31).rgb; c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .95); ALBEDO = c * (1. - .3 * ran); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(.8, .15, fern) * (1. - as * .6); ROUGHNESS = .92; SPECULAR = .06; AO = s.a; AO_LIGHT_AFFECT = .3;
+// Beläge mischen sich nach ihrer Höhe (Verfahren aus Terrain3D, MIT, TokisanGames): Halme und Steine ragen durch, statt dass beide Bilder verschwimmen
+float lage(float q, float h) { return q * exp2(15. * (q + h)); }
+void fragment() { // sparsame Fassung: neun Bildzugriffe statt fünfzehn
+	vec4 s = texture(karte, UV); vec2 p = w.xz; vec3 z = texture(rausch, p * .045).rgb; float gr = texture(rausch, p.yx * .0085).r; // gr: große Farbinseln, brechen die Wiederholung
+	float bruch = (z.r - .5) * .35 + (z.g - .5) * .35, d = -VERTEX.z, fern = smoothstep(18., 90., d);
+	float as = smoothstep(.44, .54, s.r + bruch * .10), er = smoothstep(.22, .78, s.g + bruch * .7), wa = smoothstep(.35, .75, (gr - .5) * .9 + bruch * .5 + smoothstep(.86, .74, steil) * .9); er = max(er, smoothstep(.62, .80, gr * .75 + z.r * .30) * .42);
+	vec3 gx = texture(gc, p * .24).rgb, wx = texture(wc, p * .27).rgb, ex = texture(ec, p * .31).rgb, ks = texture(fl, vec3(p * .8, 14.)).rgb, ax = texture(tc, p * .185).rgb;
+	float ki = smoothstep(.55, .95, s.g) * (1. - as) * .55; // Kies in der Wegmitte
+	float vg = lage(max(1. - er - wa * .8, .02), gx.g * .55 + .10), vw = lage(wa * (1. - er) + .001, wx.g * 1.2), ve = lage(er * (1. - ki) + .001, ex.g * .8), vk = lage(ki + .001, ks.g * .75); float su = vg + vw + ve + vk;
+	vec3 g = gx * mix(vec3(.37, .56, .33), vec3(.54, .655, .43), gr) * mix(.70, .82, z.b);
+	vec3 c = (g * vg + wx * vec3(.86, .88, .82) * vw + ex * vec3(.90, .87, .82) * mix(.86, 1.06, gr) * ve + ks * vec3(.80, .75, .68) * vk) / su;
+	{ float fd = smoothstep(.25, .45, s.b); float re = .5 + .5 * sin(p.x * 6.2831853 / (s.b > .8 ? .85 : .5)); vec3 fc = (s.b > .8 ? vec3(.12, .17, .055) : vec3(.42, .30, .12)) * (.62 + .5 * re * smoothstep(60., 15., d) + .3 * z.g); c = mix(c, fc, fd * .9); }
+	float rn = as * (1. - as) * 4.; c = mix(c, mix(vec3(dot(ax, vec3(.33))), ax, .35) * mix(.84, 1.10, z.r) * mix(.92, 1.06, gr), as);
+	vec3 n = texture(en, p * .31).rgb; float erdig = (ve + vk) / su; ALBEDO = c * (1. - .3 * rn); NORMAL_MAP = vec3(n.xy, 1.); NORMAL_MAP_DEPTH = mix(.55 + .75 * erdig, .15, fern) * (1. - as * .6); ROUGHNESS = .92; SPECULAR = .06; AO = s.a; AO_LIGHT_AFFECT = .3;
 }
 #else
 void fragment() {

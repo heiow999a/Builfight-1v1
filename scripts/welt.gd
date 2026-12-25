@@ -573,7 +573,7 @@ var _gmat: ShaderMaterial
 func _kraut_vorbereiten() -> void: _gras_n = [Natur.grasnetz()]; _gmat = (_gras_n[0] as ArrayMesh).surface_get_material(0)
 func _gdichte(k: Vector2i, c: Vector2i) -> float: var r := maxi(absi(k.x - c.x), absi(k.y - c.y)); return [1.0, 1.0, .62, .42, .30, .24, .2][mini(r, 6)] # weiter weg genügen weniger Büschel
 var _job := {} # Kachel, die gerade über mehrere Bilder entsteht
-func gras_weite() -> int: return maxi(1, [2, 3, 4][G.qual] - (G.sparen + 1) / 2)
+func gras_weite() -> int: return maxi(1, [2, 3, 3 if G.mobil else 4][G.qual] - (G.sparen + 1) / 2)
 var _fernb: Array = []; var _oben := false
 func _fern_weit(oben: bool) -> void: # am Boden enden die Fernbäume hinter Dunst und Hügeln, aus der Luft sieht man alle
 	_oben = oben; for n: MultiMeshInstance3D in _fernb: n.visibility_range_end = 0.0 if oben else [420.0, 500.0, 900.0][G.qual]

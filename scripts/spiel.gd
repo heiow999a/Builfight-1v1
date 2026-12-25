@@ -443,7 +443,8 @@ func _tot(ziel: int, von: int, n: String) -> void:
 	if not akt.has(ziel): return
 	var a: Akteur = akt[ziel]; if not a.lebt: return
 	if a.fz: _fz_raus(a)
-	a.lebt = false; a.hp = 0; a.collision_layer = 0; var vn := "Sturm"
+	a.lebt = false; a.hp = 0; a.collision_layer = 0; var vn := "Sturm"; a.stoss = Vector3.ZERO
+	if akt.has(von) and von != ziel: var ri: Vector3 = (a.global_position - akt[von].global_position).normalized(); a.stoss = ri * (4.6 if akt[von].waffe in ["flinte", "praezision"] else 2.6) + Vector3(0, .9, 0)
 	if akt.has(von): akt[von].abschuesse += 1; vn = akt[von].anzeige
 	hud.meldung("%s  >  %s" % [vn, n]); if von == Netz.ich() and ziel != von: hud.hinweis("Ausgeschaltet: " + n, 2)
 	if modus == "br":
