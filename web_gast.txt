@@ -1,0 +1,74 @@
+Godot Engine v4.6.3.stable.official.7d41c59c4 - https://godotengine.org
+OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+  LADEZEIT Gelände 2863 ms
+  LADEZEIT Geländenetz 2431 ms
+  BAUARTEN 99 für 202 Häuser
+  LADEZEIT Häuser 9954 ms
+  LADEZEIT Straßen, Städte, Flüsse 1049 ms
+  LADEZEIT Wald 1890 ms
+  LADEZEIT Requisiten 170 ms
+  LADEZEIT Gras 48 ms
+Welt fertig nach 18455 ms
+NACHLADEN s21 ok
+Netz: Suche Raum NJNPW …
+NACHLADEN s22 ok
+  WS< {"type":"OPEN"}
+  WS< {"dst":"sturmfront-g2-g-34vtry6d449p","payload":{"connectionId":"dc_hq3fr5czmu","sdp":{"sdp":"v=0\r\no=rtc 299352831 0 I
+Netz: Raum gefunden, verbinde …
+  WS< {"dst":"sturmfront-g2-g-34vtry6d449p","payload":{"candidate":{"candidate":"candidate:1 1 UDP 2114977791 10.1.0.26 52082 
+  WS< {"dst":"sturmfront-g2-g-34vtry6d449p","payload":{"candidate":{"candidate":"candidate:2 1 UDP 1678769919 4.155.175.217 52
+Netz: Verbunden
+gast namen={ 1: "Anna", 245255299: "Ben" } nach 1.5 s
+NACHLADEN s23 ok
+gast FAHRT Quad bei (-545.0, 0.0, -494.4) Fahrer=1 Tempo 7.8 Mitspieler sitzt=true
+gast FAHRT danach Fahrer=1 modus=fahr
+gast sieht Anna bei (-547.8, 0.1, -490.1) hp=100.0
+gast sieht Ben bei (-6.1, -0.1, 1825.0) hp=65.0
+gast teile=["w,0,356,0,0"] lebend=42 akteure=2
+BILD netz_gast t=110 s 39024 Dreiecke 106 Aufrufe
+PRUEFUNG FERTIG
+WEITER 0 Bild 391 im Raum=true
+WEITER 1 Bild 429 im Raum=true
+WEITER 2 Bild 467 im Raum=true
+WEITER 3 Bild 505 im Raum=true
+WEITER 4 Bild 543 im Raum=true
+WEITER 5 Bild 581 im Raum=true
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+ERROR: Condition "get_ready_state() != STATE_OPEN" is true. Returning: ERR_UNCONFIGURED
+   at: put_packet (modules/webrtc/webrtc_data_channel_js.cpp:136)
+WEITER 6 Bild 619 im Raum=false
+NACHLADEN s24 ok
+NACHLADEN s01 ok
+NACHLADEN s02 ok
+WEITER 7 Bild 657 im Raum=false
+NACHLADEN s03 ok
+NACHLADEN s04 ok
+NACHLADEN s05 ok
+WEITER 8 Bild 695 im Raum=false
+NACHLADEN s06 ok
+NACHLADEN s07 ok
+WEITER 9 Bild 733 im Raum=false
+NACHLADEN s08 ok
+NACHLADEN s09 ok
+WEITER 10 Bild 771 im Raum=false
+NACHLADEN s10 ok
+NACHLADEN s11 ok
+NACHLADEN s12 ok
+WEITER 11 Bild 809 im Raum=false
+NACHLADEN s13 ok
+NACHLADEN s14 ok
+NACHLADEN s15 ok
+NACHLADEN s16 ok
+WEITER 12 Bild 847 im Raum=false
+NACHLADEN s17 ok
+NACHLADEN s18 ok
+WEITER 13 Bild 885 im Raum=false
+NACHLADEN s19 ok
+NACHLADEN s20 ok
+NACHLADEN g01 ok
+NACHLADEN g02 ok
+NACHLADEN g03 ok
+NACHLADEN g04 ok
+Speicher MB 16.704556

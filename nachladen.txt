@@ -1,0 +1,48 @@
+Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support.
+Welt fertig nach 16529 ms
+NACHLADEN s21 ok   nach 32 s
+NACHLADEN s22 ok   nach 32 s
+NACHLADEN s23 ok   nach 33 s
+NACHLADEN s24 ok   nach 33 s
+NACHLADEN s01 ok   nach 34 s
+NACHLADEN s02 ok   nach 34 s
+NACHLADEN s03 ok   nach 34 s
+NACHLADEN s04 ok   nach 35 s
+NACHLADEN s05 ok   nach 35 s
+NACHLADEN s06 ok   nach 35 s
+NACHLADEN s07 ok   nach 36 s
+NACHLADEN s08 ok   nach 36 s
+NACHLADEN s09 ok   nach 37 s
+NACHLADEN s10 ok   nach 37 s
+NACHLADEN s11 ok   nach 37 s
+NACHLADEN s12 ok   nach 38 s
+NACHLADEN s13 ok   nach 38 s
+NACHLADEN s14 ok   nach 38 s
+NACHLADEN s15 ok   nach 39 s
+NACHLADEN s16 ok   nach 39 s
+NACHLADEN s17 ok   nach 39 s
+NACHLADEN s18 ok   nach 40 s
+NACHLADEN s19 ok   nach 40 s
+NACHLADEN s20 ok   nach 41 s
+NACHLADEN g01 ok   nach 41 s
+NACHLADEN g02 ok   nach 41 s
+NACHLADEN g03 ok   nach 42 s
+NACHLADEN g04 ok   nach 42 s
+NACHLADEN g05 ok   nach 42 s
+NACHLADEN g06 ok   nach 42 s
+NACHLADEN g07 ok   nach 43 s
+NACHLADEN g08 ok   nach 43 s
+NACHLADEN g09 ok   nach 43 s
+NACHLADEN g10 ok   nach 44 s
+NACHLADEN g11 ok   nach 44 s
+NACHLADEN g12 ok   nach 44 s
+NACHLADEN g13 ok   nach 45 s
+NACHLADEN g14 ok   nach 45 s
+NACHLADEN g15 ok   nach 45 s
+NACHLADEN g16 ok   nach 45 s
+NACHLADEN g17 ok   nach 46 s
+NACHLADEN g18 ok   nach 46 s
+NACHLADEN g19 ok   nach 46 s
+NACHLADEN g20 ok   nach 47 s
+LADEN fertig nach 14 s, s20 echt=true
+NACHLADEN PRÜFUNG ok: 44 von 44 Paketen, 44 Anfragen, 0 Fehler, 65 s

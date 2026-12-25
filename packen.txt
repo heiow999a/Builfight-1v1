@@ -1,0 +1,63 @@
+.:
+total 48832
+drwxr-xr-x 3 runner runner     4096 Dec 25 19:02 .
+drwxr-xr-x 3 runner runner     4096 Dec 25 19:02 ..
+-rw-r--r-- 1 runner runner    57996 Dec 25 19:02 index.apple-touch-icon.png
+-rw-r--r-- 1 runner runner     2973 Dec 25 19:02 index.audio.position.worklet.js
+-rw-r--r-- 1 runner runner     7298 Dec 25 19:02 index.audio.worklet.js
+-rw-r--r-- 1 runner runner     8203 Dec 25 19:02 index.html
+-rw-r--r-- 1 runner runner    50694 Dec 25 19:02 index.icon.png
+-rw-r--r-- 1 runner runner   315759 Dec 25 19:02 index.js
+-rw-r--r-- 1 runner runner 40003806 Dec 25 19:02 index.pck.gz
+-rw-r--r-- 1 runner runner   126381 Dec 25 19:02 index.png
+-rw-r--r-- 1 runner runner  9396523 Dec 25 19:02 index.wasm.gz
+drwxr-xr-x 2 runner runner     4096 Dec 25 19:02 paket
+
+paket:
+total 36292
+drwxr-xr-x 2 runner runner    4096 Dec 25 19:02 .
+drwxr-xr-x 3 runner runner    4096 Dec 25 19:02 ..
+-rw-r--r-- 1 runner runner  205904 Dec 25 19:02 g01.pck.gz
+-rw-r--r-- 1 runner runner  205026 Dec 25 19:02 g02.pck.gz
+-rw-r--r-- 1 runner runner  218988 Dec 25 19:02 g03.pck.gz
+-rw-r--r-- 1 runner runner  199253 Dec 25 19:02 g04.pck.gz
+-rw-r--r-- 1 runner runner  237207 Dec 25 19:02 g05.pck.gz
+-rw-r--r-- 1 runner runner  226369 Dec 25 19:02 g06.pck.gz
+-rw-r--r-- 1 runner runner  202247 Dec 25 19:02 g07.pck.gz
+-rw-r--r-- 1 runner runner  188530 Dec 25 19:02 g08.pck.gz
+-rw-r--r-- 1 runner runner  186746 Dec 25 19:02 g09.pck.gz
+-rw-r--r-- 1 runner runner  250598 Dec 25 19:02 g10.pck.gz
+-rw-r--r-- 1 runner runner  232928 Dec 25 19:02 g11.pck.gz
+-rw-r--r-- 1 runner runner  229662 Dec 25 19:02 g12.pck.gz
+-rw-r--r-- 1 runner runner  220801 Dec 25 19:02 g13.pck.gz
+-rw-r--r-- 1 runner runner  259758 Dec 25 19:02 g14.pck.gz
+-rw-r--r-- 1 runner runner  184392 Dec 25 19:02 g15.pck.gz
+-rw-r--r-- 1 runner runner  248034 Dec 25 19:02 g16.pck.gz
+-rw-r--r-- 1 runner runner  193553 Dec 25 19:02 g17.pck.gz
+-rw-r--r-- 1 runner runner  201344 Dec 25 19:02 g18.pck.gz
+-rw-r--r-- 1 runner runner  192025 Dec 25 19:02 g19.pck.gz
+-rw-r--r-- 1 runner runner  228725 Dec 25 19:02 g20.pck.gz
+-rw-r--r-- 1 runner runner  659276 Dec 25 19:02 s01.pck.gz
+-rw-r--r-- 1 runner runner  549612 Dec 25 19:02 s02.pck.gz
+-rw-r--r-- 1 runner runner  707945 Dec 25 19:02 s03.pck.gz
+-rw-r--r-- 1 runner runner 2660641 Dec 25 19:02 s04.pck.gz
+-rw-r--r-- 1 runner runner  837925 Dec 25 19:02 s05.pck.gz
+-rw-r--r-- 1 runner runner  772533 Dec 25 19:02 s06.pck.gz
+-rw-r--r-- 1 runner runner  677029 Dec 25 19:02 s07.pck.gz
+-rw-r--r-- 1 runner runner 3084289 Dec 25 19:02 s08.pck.gz
+-rw-r--r-- 1 runner runner 2825309 Dec 25 19:02 s09.pck.gz
+-rw-r--r-- 1 runner runner  809744 Dec 25 19:02 s10.pck.gz
+-rw-r--r-- 1 runner runner  566025 Dec 25 19:02 s11.pck.gz
+-rw-r--r-- 1 runner runner  675294 Dec 25 19:02 s12.pck.gz
+-rw-r--r-- 1 runner runner  720730 Dec 25 19:02 s13.pck.gz
+-rw-r--r-- 1 runner runner  692870 Dec 25 19:02 s14.pck.gz
+-rw-r--r-- 1 runner runner  752553 Dec 25 19:02 s15.pck.gz
+-rw-r--r-- 1 runner runner  697742 Dec 25 19:02 s16.pck.gz
+-rw-r--r-- 1 runner runner  914704 Dec 25 19:02 s17.pck.gz
+-rw-r--r-- 1 runner runner  561030 Dec 25 19:02 s18.pck.gz
+-rw-r--r-- 1 runner runner 2912945 Dec 25 19:02 s19.pck.gz
+-rw-r--r-- 1 runner runner 2822384 Dec 25 19:02 s20.pck.gz
+-rw-r--r-- 1 runner runner 2000552 Dec 25 19:02 s21.pck.gz
+-rw-r--r-- 1 runner runner 2302255 Dec 25 19:02 s22.pck.gz
+-rw-r--r-- 1 runner runner 1611456 Dec 25 19:02 s23.pck.gz
+-rw-r--r-- 1 runner runner 1930489 Dec 25 19:02 s24.pck.gz
