@@ -385,12 +385,15 @@ func portraet() -> void: # Bilder der Skins und Tänze mit durchsichtigem Grund
 	m.set_process(false); m.lobby.visible = false; m.get_viewport().disable_3d = true; var sv := SubViewport.new(); sv.own_world_3d = true; sv.transparent_bg = true; sv.size = Vector2i(384, 384); sv.msaa_3d = Viewport.MSAA_4X; sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS; m.add_child(sv); var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(.78, .84, .95); e.ambient_light_energy = 1.0; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC; e.tonemap_white = 6; we.environment = e; sv.add_child(we)
 	for q: Array in [[Vector3(-32, 28, 0), 1.7, Color(1, .95, .86)], [Vector3(-10, 200, 0), 1.3, Color(.55, .75, 1)]]: var l := DirectionalLight3D.new(); l.rotation_degrees = q[0]; l.light_energy = q[1]; l.light_color = q[2]; sv.add_child(l)
 	var c := Camera3D.new(); c.fov = 28; sv.add_child(c); c.make_current()
+	var nur: PackedStringArray = str(G.args.get("nur", "")).split(",", false)
 	for i in 25:
+		if nur.size() and not "s%02d" % i in nur: continue
 		var f := Soldat.new(Color.WHITE, "s%02d" % i if i else ""); sv.add_child(f); f.nimm(""); f.waffe.visible = false; f.rotation.y = PI - .42; f.tanze("t04")
 		for z in 8: f._hist = 0; f._takt = 0; f.schritt(.05)
 		f.waffe.visible = false; c.position = Vector3(0, 1.50, 2.05); c.look_at(Vector3(0, 1.44, 0)); await warte(3); await RenderingServer.frame_post_draw; sv.get_texture().get_image().save_webp("%s/ps%02d.webp" % [aus, i]); f.queue_free(); await warte(1)
 	sv.size = Vector2i(320, 300); var zeit := [0.9, 1.4, 2.0, 1.1, .5, .8, 1.0, 1.3, .7, 1.6, 1.1, 1.0, 1.5, .9, 1.2, .8, 1.4, 1.0, 1.2, .6, 1.3]
 	for i in 21:
+		if nur.size() and not "s%02d" % (i % 20 + 1) in nur: continue
 		var fi := Image.create(320 * 4, 300, false, Image.FORMAT_RGBA8); var f := Soldat.new(Color.WHITE, "s%02d" % (i % 20 + 1)); sv.add_child(f); f.nimm(""); f.rotation.y = PI - .3; f.tanze("t%02d" % i); var tl := 0.0; c.position = Vector3(0, 1.25, 5.3); c.look_at(Vector3(0, 1.02, 0)); var T: Array = Tanz.D["t%02d" % i]; var lang: float = 60.0 / T[1] * T[2]
 		for k in 5:
 			var zz: float = zeit[i] if k == 4 else lang * (k + .5) / 4.0
@@ -406,7 +409,7 @@ func schau() -> void: # Lobby, Intro, Auftakt, Sieg
 	m.get_viewport().scaling_3d_scale = float(G.args.get("fein", ".6")); await warte(3); var L: Lobby = m.lobby
 	if w.call("lobby"):
 		gras(); await warte(4); await bild("l_spiel"); Profil.royals = 5200; for x: String in ["s06", "s15"]: Profil.kaufen("skin", x)
-		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle("s22"); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); G.E.fps_an = 2.0; m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
+		L.art = "skin"; L.zeige("shop"); await warte(9); await bild("l_shop"); L._waehle(str(G.args.get("skin", "s22"))); await warte(3); await bild("l_shop2"); L.art = "gleiter"; L.zeige("shop"); await warte(12); await bild("l_gleiter"); L.art = "tanz"; L.zeige("spind"); await warte(8); await bild("l_spind"); L.zeige("spiel"); L._modi(); await warte(6); await bild("l_modi"); L._profil(); await warte(6); await bild("l_profil"); L._freunde(); await warte(6); await bild("l_freunde"); L.zu(); G.E.fps_an = 2.0; m.optionen(); for i in 5: m.opt.zeige(i); await warte(5); await bild("l_opt%d" % i)
 		m.opt.hud_an(); await warte(3); await bild("l_hud"); m.opt.zu(); G.E.fps_an = 0.0
 	if w.call("sieg"):
 		G.touch = true
