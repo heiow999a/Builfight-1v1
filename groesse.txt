@@ -1,0 +1,24 @@
+ausgabe:
+total 149236
+drwxr-xr-x  3 runner runner      4096 Dec 25 19:02 .
+drwxr-xr-x 18 runner runner      4096 Dec 25 19:02 ..
+-rw-r--r--  1 runner runner 151595763 Dec 25 19:02 Sturmfront.apk
+-rw-r--r--  1 runner runner   1206111 Dec 25 19:02 Sturmfront.apk.idsig
+drwxr-xr-x  2 runner runner      4096 Dec 25 19:02 web
+
+ausgabe/web:
+total 8
+drwxr-xr-x 2 runner runner 4096 Dec 25 19:02 .
+drwxr-xr-x 3 runner runner 4096 Dec 25 19:02 ..
+total 148164
+drwxr-xr-x  2 runner runner      4096 Dec 25 19:03 .
+drwxrwxrwt 17 root   root        4096 Dec 25 19:03 ..
+-rw-r--r--  1 runner runner 151595763 Dec 25 19:03 Sturmfront.apk
+-rw-r--r--  1 runner runner      6052 Dec 25 19:02 android.txt
+-rw-r--r--  1 runner runner         0 Dec 25 19:02 ext.txt
+-rw-r--r--  1 runner runner      3944 Dec 25 19:02 ext0.txt
+-rw-r--r--  1 runner runner       439 Dec 25 19:02 groesse.txt
+-rw-r--r--  1 runner runner     82208 Dec 25 19:02 import.txt
+-rw-r--r--  1 runner runner      1074 Dec 25 19:02 import2.txt
+-rw-r--r--  1 runner runner      1923 Dec 25 19:03 netz_gast.txt
+-rw-r--r--  1 runner runner      1931 Dec 25 19:03 netz_host.txt
