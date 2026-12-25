@@ -1187,7 +1187,7 @@ func _schritte(a: Akteur) -> void: # ein Geräusch je Fußaufsatz, im Takt der B
 	if p.y < Welt.WASSER - .15 and p.z < 900: grund = "wasser"
 	elif auf or welt.haus_an(p + Vector3(0, .5, 0)): grund = "holz"
 	elif p.z < 900 and welt.karte.get_pixel(clampi(int(p.x) + Welt.HK, 0, welt.karte.get_width() - 1), clampi(int(p.z) + Welt.HK, 0, welt.karte.get_height() - 1)).r > .5: grund = "stein"
-	var laut := .30 if a.ducken else (1.0 if v > 5.2 else .62); ton.schritt(p, grund, a == ich, laut)
+	var laut := .30 if a.ducken else (1.0 if v > 6.0 else .62); ton.schritt(p, grund, a == ich, laut)
 	if not a.ducken: hud.laut_da(a, p, "schritt")
 func _luftwirkung() -> void: # Luftschlieren und Rauschen beim Fallen und Gleiten
 	if auftakt == null: return

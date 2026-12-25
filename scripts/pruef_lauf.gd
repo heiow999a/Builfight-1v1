@@ -33,7 +33,7 @@ func lauf() -> void:
 		await reihe(q[0], 1.1, func(z: float) -> void: geh.call(0.0, 0.0); a.spr = absf(z - .05) < DT * .6); zahlen(q[0])
 	for q: Array in [["Rutschen seitlich", 1.6], ["Rutschen hinten", .25]]:
 		auf(O); blickw = q[1]; for i in 60: geh.call(0.0, -1.0, true); await schritt()
-		await reihe(q[0], 1.1, func(z: float) -> void: geh.call(0.0, -1.0, true); a.ducken = z > .05); a.ducken = false; zahlen(q[0])
+		await reihe(q[0], 1.1, func(z: float) -> void: geh.call(0.0, -1.0, true); if absf(z - .05) < DT * .6: a.rutschen()); a.ducken = false; zahlen(q[0])
 	await reihe("Stehen seitlich", .3, func(_z: float) -> void: geh.call(0.0, 0.0)); sichern("lauf_2"); neu(4)
 	for q: Array in [["Umfallen seitlich", 1.6, false, Vector3(0, .9, 4.6)], ["Umfallen im Lauf", 1.6, true, Vector3(0, .9, 2.6)], ["Umfallen von hinten", .25, false, Vector3(2.6, .9, -1)], ["Umfallen Kopf", 2.6, true, Vector3(0, .9, 4.6)]]:
 		if a.rag: a.lebt = true; a.modus = "boden"; await schritt()

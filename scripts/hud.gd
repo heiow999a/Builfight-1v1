@@ -36,10 +36,12 @@ func raus_platz(pl: int, lohn: Dictionary) -> void: ende_ = {sieg = false, platz
 var tanzwahl := false; var tanz_i := -1; var zuschau_ := false; var halt_s := {}
 # ---------- Eingabe
 # Safari vergibt Finger-Nummern, die auch negativ sein können: deshalb eigene Merker statt Vergleich mit 0
+var lauf_fest := false # läuft ohne Finger weiter
 var stick_an := false; var edit_finger := 0; var edit_an := false; var schau_faktor := 1.0
 const GLEICH := {mat = "laden", reset = "laden", drehen = "bau"} # teilen sich einen Platz
 static func plaetze(g: Vector2, S_: float) -> Dictionary: # verschiebbare Touch-Knöpfe: Name -> [Ort, Radius]
-	var r := g.x; var u := g.y; var d := {feuer = [Vector2(r - 172 * S_, u - 214 * S_), 56 * S_], feuer2 = [Vector2(64 * S_, u - 330 * S_), 40 * S_], sprung = [Vector2(r - 56 * S_, u - 226 * S_), 40 * S_], ducken = [Vector2(r - 56 * S_, u - 134 * S_), 36 * S_], ziel = [Vector2(r - 62 * S_, u - 326 * S_), 40 * S_], edit = [Vector2(r - 282 * S_, u - 290 * S_), 42 * S_], bau = [Vector2(r - 172 * S_, u - 340 * S_), 42 * S_], laden = [Vector2(r - 282 * S_, u - 192 * S_), 36 * S_], tanz = [Vector2(160 * S_, u - 334 * S_), 30 * S_], stick = [Vector2(150 * S_, u - 200 * S_), 74 * S_]}
+	var r := g.x; var u := g.y; var d := {feuer = [Vector2(r - 172 * S_, u - 214 * S_), 56 * S_], feuer2 = [Vector2(64 * S_, u - 330 * S_), 40 * S_], sprung = [Vector2(r - 56 * S_, u - 226 * S_), 40 * S_], ducken = [Vector2(r - 56 * S_, u - 134 * S_), 36 * S_], ziel = [Vector2(r - 62 * S_, u - 326 * S_), 40 * S_], edit = [Vector2(r - 282 * S_, u - 290 * S_), 42 * S_], bau = [Vector2(r - 172 * S_, u - 340 * S_), 42 * S_], laden = [Vector2(r - 282 * S_, u - 192 * S_), 36 * S_], tanz = [Vector2(238 * S_, u - 318 * S_), 30 * S_], renn = [Vector2(150 * S_, u - 320 * S_), 30 * S_], stick = [Vector2(150 * S_, u - 200 * S_), 74 * S_]}
+	if G.E.rutsch_k: d.rutsch = [Vector2(r - 135 * S_, u - 127 * S_), 31 * S_]
 	for n: String in d: if G.E.pos.has(n): var q: Vector2 = G.E.pos[n]; d[n][0] = Vector2(q.x * r, q.y * u)
 	return d
 static func groesse(g: Vector2) -> float: # Maßstab der Anzeige: nach Auflösung, eigener Einstellung und echter Gerätegröße
@@ -81,6 +83,7 @@ func _layout() -> void:
 		else:
 			k["bau"] = pl.bau
 			if not sp.baut: k["tanz"] = pl.tanz
+			k["renn"] = pl.renn; if pl.has("rutsch"): k["rutsch"] = pl.rutsch
 			if sp.baut: k["mat"] = pl.laden
 			else: k["laden"] = pl.laden
 	if not luft:
@@ -106,7 +109,7 @@ func _bereit() -> bool: return visible and sp != null and is_instance_valid(sp) 
 func _notification(w: int) -> void: # Fenster oder Tab gewechselt: die Loslass-Ereignisse kommen nie an
 	if w in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]: loslassen()
 func loslassen() -> void: # alles Gedrückte beenden, sonst läuft oder schießt die Figur von allein weiter
-	stick_an = false; edit_an = false; schau = {}; gedr = {}; halt_s = {}; zieh = -1; zieh_an = false
+	stick_an = false; lauf_fest = false; edit_an = false; schau = {}; gedr = {}; halt_s = {}; zieh = -1; zieh_an = false
 	if sp == null or not is_instance_valid(sp) or sp.ich == null: return
 	sp.tasten = {}; sp.feuer = false; sp.bau_halt.clear(); sp.ich.hoch_ = false; sp.ich.runter_ = false; sp.ich.sprint = false
 	if sp.edit.size(): sp.edit_an_aus(false)
@@ -136,7 +139,7 @@ func _finger(e: InputEventScreenTouch) -> void:
 			sp.edit_zeiger = e.position
 			if sp.edit_feld(false) >= 0: edit_an = true; edit_finger = i; sp.edit_finger(e.position); return
 			sp.edit_zeiger = Vector2(-1, -1)
-		if p.x < size.x * .42 and not stick_an: stick_an = true; stick = i; stick_0 = p; stick_p = p
+		if p.x < size.x * .42 and not stick_an: stick_an = true; stick = i; stick_0 = p; stick_p = p; lauf_fest = false
 		else: schau[i] = p
 	else:
 		if zieh > 0 and i == zieh_i:
@@ -146,7 +149,7 @@ func _finger(e: InputEventScreenTouch) -> void:
 				else: sp.wegwerfen_platz(zieh)
 			zieh = -1; zieh_an = false
 		if gedr.has(i): _tat(gedr[i], false); gedr.erase(i)
-		if stick_an and stick == i: stick_an = false
+		if stick_an and stick == i: stick_an = false; if knoepfe.has("renn") and p.distance_to(pl.renn[0]) < 42 * S: lauf_fest = true; hinweis("Läuft von selbst weiter", 1.2) # Finger auf dem Knopf losgelassen
 		if edit_an and edit_finger == i: edit_an = false; sp.edit_finger(e.position); sp.edit_finger(Vector2(-1, -1))
 		schau.erase(i)
 func _wisch(e: InputEventScreenDrag) -> void:
@@ -234,7 +237,14 @@ func _tat(n: String, an: bool) -> void:
 			else: sack_auf()
 		"szu": sack_zu()
 		"sprung": a.spr = true
-		"ducken": if a.fz == null: a.ducken = not a.ducken
+		"ducken":
+			if a.fz: return
+			if a.im_sprint() and not (G.touch and G.E.rutsch_k): a.rutschen() # aus dem Sprint heraus wird gerutscht, außer es gibt dafür einen eigenen Knopf
+			else: a.ducken = not a.ducken
+		"rutsch": if a.fz == null: a.rutschen()
+		"renn":
+			if lauf_fest: lauf_fest = false; return
+			G.E.renn = not G.E.renn; G.sichern(); hinweis("Auto-Sprint an" if G.E.renn else "Auto-Sprint aus", 1)
 		"ziel": a.zielen = not a.zielen
 		"laden": sp.laden()
 		"bau":
@@ -416,7 +426,10 @@ func _process(dt: float) -> void:
 	var w := pw; var t := sp.tasten; var a := sp.ich
 	if not G.args.has("auto"):
 		if stick_an:
-			var d := (stick_p - stick_0) / (58 * S); w = d.limit_length(1.0) if d.length() > .12 else Vector2.ZERO; a.sprint = d.length() > .85 and d.y < -.55
+			var d := (stick_p - stick_0) / (58 * S); w = d.limit_length(1.0) if d.length() > .12 else Vector2.ZERO; a.sprint = d.length() > (.85 if G.E.renn else 1.5) and d.y < -.55 # ohne Auto-Sprint: Finger weit über den Ring hinaus schieben
+		elif lauf_fest and G.touch:
+			w = Vector2(0, -1); a.sprint = G.E.renn
+			if a.modus != "boden" or a.fz or not a.lebt or a.ducken and not a.rutscht: lauf_fest = false
 		elif pw.length() > 0: a.sprint = pw.length() > .9 and pw.y < -.6 and not a.zielen
 		else:
 			w = Vector2(float(t.get(KEY_D, false) or t.get(KEY_RIGHT, false)) - float(t.get(KEY_A, false) or t.get(KEY_LEFT, false)), float(t.get(KEY_S, false) or t.get(KEY_DOWN, false)) - float(t.get(KEY_W, false) or t.get(KEY_UP, false))).limit_length(1); a.sprint = t.get(KEY_SHIFT, false)
@@ -453,7 +466,7 @@ func _rohr_takt() -> void: # Zielfernrohr: liegt unter allen Anzeigen, damit Kn�
 	rohr.visible = an; rohr.position = Vector2(-position.x, 0); rohr.size = Vector2(size.x + position.x * 2, size.y); (rohr.material as ShaderMaterial).set_shader_parameter("mass", rohr.size); (rohr.material as ShaderMaterial).set_shader_parameter("mx", position.x + size.x * .5)
 func _ruhe_takt(dt: float) -> void:
 	if ruhe_vp == null: _ruhe_bauen()
-	var a := sp.ich; var st := [size, S, gedr.values(), knoepfe.keys(), int(a.sch), int(a.hp), a.mat, a.slots, a.platz, sp.baut, sp.bau_art, sp.bau_t, sp.edit.size(), a.modus, a.lebt, a.zielen, a.ducken, pausiert, sack, ende_.is_empty(), G.touch, G.pad, G.edit_auto, sp.modus]
+	var a := sp.ich; var st := [size, S, gedr.values(), knoepfe.keys(), int(a.sch), int(a.hp), a.mat, a.slots, a.platz, sp.baut, sp.bau_art, sp.bau_t, sp.edit.size(), a.modus, a.lebt, a.zielen, a.ducken, G.E.renn, lauf_fest, a.rutscht, pausiert, sack, ende_.is_empty(), G.touch, G.pad, G.edit_auto, sp.modus]
 	for n: String in knoepfe: st.append(knoepfe[n][0])
 	var h := hash(st); _rt += dt; if h == _rs and _rt < .30: return # die 0,3 s fangen alles ab, was hier nicht erfasst ist
 	_rs = h; _rt = 0.0; var gr := Vector2i((size * get_viewport().get_final_transform().get_scale()).round()).maxi(2); if ruhe_vp.size != gr or ruhe_vp.size_2d_override != Vector2i(size): ruhe_vp.size = gr; ruhe_vp.size_2d_override = Vector2i(size)
@@ -741,7 +754,7 @@ func _touch(a: Akteur) -> void:
 	if pl.is_empty(): return
 	for n: String in knoepfe:
 		if n in ["pause", "karte", "admin", "sack", "nimm", "s0", "s1", "s2", "s3", "s4", "s5", "l0", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8", "l9", "t0", "t1", "t2", "t3", "t4", "t5", "tzu", "ende", "zusehen", "b0", "b1", "b2", "b3"]: continue
-		var c := rund(n, n == "ziel" and a.zielen or n == "ducken" and a.ducken or n == "bau" and sp.baut)
+		var c := rund(n, n == "ziel" and a.zielen or n == "ducken" and a.ducken and not a.rutscht or n == "rutsch" and a.rutscht or n == "renn" and (G.E.renn or lauf_fest) or n == "bau" and sp.baut)
 		match n:
 			"feuer", "feuer2": 
 				if sp.edit.size(): Z.draw_rect(Rect2(c - Vector2(12, 12) * S, Vector2(24, 24) * S), HELL, false, 3 * S); Z.draw_circle(c, 4 * S, HELL)
@@ -755,6 +768,11 @@ func _touch(a: Akteur) -> void:
 				else: _mann(c, [Vector2(5, -15), [Vector2(2, -8), Vector2(-2, 3)], [Vector2(-11, -2), Vector2(-3, -7), Vector2(4, -7), Vector2(11, -13)], [Vector2(-2, 3), Vector2(7, 6), Vector2(5, 15)], [Vector2(-2, 3), Vector2(-7, 9), Vector2(-14, 12)]])
 			"ducken" when a.fz != null: _pfeil(c, 1.0)
 			"ducken": _mann(c, [Vector2(1, -12), [Vector2(-1, -5), Vector2(-5, 4)], [Vector2(-1, -4), Vector2(9, -3)], [Vector2(-5, 4), Vector2(5, 4), Vector2(5, 14)], [Vector2(-5, 4), Vector2(-7, 13), Vector2(-14, 13)]], .95)
+			"renn": # Läufer; mit Tempostrichen beim Sprinten, mit Punkt darüber beim Weiterlaufen ohne Finger
+				_mann(c + Vector2(2, 0) * S, [Vector2(5, -14), [Vector2(2, -7), Vector2(-2, 3)], [Vector2(-8, -1), Vector2(-3, -6), Vector2(5, -5), Vector2(10, -1)], [Vector2(-2, 3), Vector2(6, 5), Vector2(3, 14)], [Vector2(-2, 3), Vector2(-7, 9), Vector2(-14, 8)]], .82)
+				if G.E.renn: for y: float in [-9.0, -2.0, 5.0]: Z.draw_line(c + Vector2(-21, y) * S, c + Vector2(-13, y) * S, HELL, 2 * S, true)
+				if lauf_fest: Z.draw_circle(c + Vector2(17, -14) * S, 4 * S, HELL)
+			"rutsch": _mann(c, [Vector2(-12, -7), [Vector2(-9, -1), Vector2(-3, 8)], [Vector2(-8, 0), Vector2(-14, 8)], [Vector2(-3, 8), Vector2(6, 9), Vector2(16, 11)], [Vector2(-3, 8), Vector2(4, 1), Vector2(9, 9)]], .95)
 			"laden": Z.draw_arc(c, 14 * S, -PI * .35, PI * 1.25, 28, HELL, 2.6 * S, true); Z.draw_colored_polygon(PackedVector2Array([c + Vector2(1, -19) * S, c + Vector2(13, -13) * S, c + Vector2(3, -5) * S]), HELL)
 			"tanz": _mann(c, [Vector2(0, -14), [Vector2(-13, -13), Vector2(-7, -5), Vector2(0, -6), Vector2(8, -7), Vector2(14, -1)], [Vector2(0, -6), Vector2(1, 4)], [Vector2(-9, 14), Vector2(-6, 7), Vector2(1, 4), Vector2(9, 8), Vector2(7, 15)]], .9)
 			"bau": Z.draw_line(c + Vector2(-12, 14) * S, c + Vector2(7, -7) * S, HELL, 3.6 * S, true); Z.draw_line(c + Vector2(0, -13) * S, c + Vector2(13, 0) * S, HELL, 7 * S, true); Z.draw_line(c + Vector2(13, 14) * S, c + Vector2(-9, -9) * S, HELL, 2.6 * S, true)

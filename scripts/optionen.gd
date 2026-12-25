@@ -20,6 +20,8 @@ func zeige(i: int) -> void:
 	match i:
 		0:
 			regler("Sensi", G.empf, .2, 4.0, .05, func(x: float) -> void: G.empf = x); wert("Sensi beim Zielen", "touch_ziel", .2, 3.0, .05); wert("Sensi beim Bauen und Editieren", "touch_bau", .2, 3.0, .05); schalter("Blick hoch/runter umkehren", "invy"); schalter("Zielhilfe", "hilfe", "Bremst den Blick nahe am Gegner, zieht nie von selbst.")
+			schalter("Auto-Sprint", "renn", "Auch im Spiel über dem Joystick umschaltbar. Aus: Sprinten nur, wenn du den Finger weit nach vorn schiebst. Finger auf dem Knopf loslassen: läuft von selbst weiter.")
+			schalter("Eigener Knopf zum Rutschen", "rutsch_k", "Aus: Ducken im Sprint rutscht. An: Ducken duckt immer, gerutscht wird mit dem eigenen Knopf.")
 		1:
 			regler("Sensi", G.padx, .2, 4.0, .05, func(x: float) -> void: G.padx = x); wert("Sensi beim Zielen", "pad_ziel", .2, 3.0, .05); wert("Sensi beim Bauen und Editieren", "pad_bau", .2, 3.0, .05); wert("Totzone der Sticks", "tot", .04, .35, .01); schalter("Blick hoch/runter umkehren", "invy"); schalter("Zielhilfe", "hilfe", "Bremst den Blick nahe am Gegner, zieht nie von selbst.")
 		2:
@@ -47,7 +49,7 @@ func wahl(t: String, li: Array, i: int, f: Callable, info := "") -> void:
 func _an(bs: Array[Button], i: int) -> void: for k in bs.size(): L.farbe(bs[k], Lobby.BLAU if k == i else Color(.17, .21, .25))
 func schalter(t: String, k: String, info := "") -> void: wahl(t, ["Aus", "An"], int(G.E[k]), func(x: int) -> void: G.E[k] = x == 1; m.schaerfe(), info)
 # ---------- Knöpfe verschieben
-const NAME := {feuer = "Feuern", feuer2 = "Feuern", sprung = "Springen", ducken = "Ducken", ziel = "Zielen", edit = "Edit", bau = "Bauen", laden = "Laden", tanz = "Tanz", stick = "Laufen"}
+const NAME := {feuer = "Feuern", feuer2 = "Feuern", sprung = "Springen", ducken = "Ducken", ziel = "Zielen", edit = "Edit", bau = "Bauen", laden = "Laden", tanz = "Tanz", stick = "Joystick", renn = "Sprint", rutsch = "Rutschen"}
 func hud_an() -> void:
 	tafel.visible = false; bauer = Control.new(); bauer.set_anchors_and_offsets_preset(PRESET_FULL_RECT); bauer.mouse_filter = MOUSE_FILTER_STOP; add_child(bauer); bauer.draw.connect(_mal); bauer.gui_input.connect(_zieh); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); h.anchor_left = .5; h.anchor_right = .5; h.offset_left = -220; h.offset_right = 220; h.offset_top = 70; h.alignment = BoxContainer.ALIGNMENT_CENTER; bauer.add_child(h); h.add_child(L.knopf("Zurücksetzen", func() -> void: G.E.pos = {}; bauer.queue_redraw(), Lobby.FELD)); h.add_child(L.knopf("Fertig", hud_aus, Lobby.BLAU, 19))
 func hud_aus() -> void: bauer.queue_free(); bauer = null; tafel.visible = true; G.sichern()

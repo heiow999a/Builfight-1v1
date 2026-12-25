@@ -25,8 +25,10 @@ func kopf() -> Vector3: return global_position + Vector3(0, 1.62 if not ducken e
 func blick() -> Vector3: return Basis(Vector3.UP, gier) * (Basis(Vector3.RIGHT, neig) * Vector3.FORWARD)
 const GLEITAB := 78.0 # spätestens in dieser Höhe öffnet der Gleiter: mindestens zehn Sekunden bis zum Boden
 var gefuehrt := 0.0 # läuft gerade auf vorgegebenem Weg (Einstieg)
+func rutschen() -> void: rutsch_w = .35 # Wunsch bleibt kurz bestehen: wer in der Luft drückt, rutscht beim Aufkommen
+func im_sprint() -> bool: return sprint and wunsch.y < -.3 and not ducken and not zielen and modus == "boden" and Vector2(velocity.x, velocity.z).length() > 5.8 * tempo_f
 func laufen(dt: float, boden: float) -> void:
-	var b := Basis(Vector3.UP, gier); var w := b * Vector3(wunsch.x, 0, wunsch.y); var v := 4.3
+	var b := Basis(Vector3.UP, gier); var w := b * Vector3(wunsch.x, 0, wunsch.y); var v := 4.5 if bot else 5.6 # Laufen; Sprint siehe unten
 	if modus == "flug" or modus == "fahr": return
 	if modus == "fall" or modus == "gleit":
 		luft_t += dt; var auf := modus == "gleit"; var st := smoothstep(-.45, -1.15, neig); var sink := lerpf(4.8, 7.4, st) if auf else lerpf(24.0, 38.0, st); var vor := lerpf(16.0, 9.0, st) if auf else lerpf(17.0, 9.0, st); var zv := w * vor
@@ -38,18 +40,23 @@ func laufen(dt: float, boden: float) -> void:
 	if flug: # Admin: Fliegen, Springen hoch, Ducken runter
 		var z3 := w * 13.0 * tempo_f * (1.35 if sprint else 1.0) + Vector3(0, ((1.0 if hoch_ else 0.0) - (1.0 if ducken else 0.0)) * 10.0, 0); velocity = velocity.lerp(z3, minf(1, dt * 10)); collision_mask = 0 if geist else 1; _gleiten(); global_position.y = maxf(global_position.y, boden - (3.0 if geist else 0.0)); return
 	collision_mask = 1; var bod := is_on_floor(); var renn := sprint and wunsch.y < -.3 and not ducken and not zielen
-	var tr := Vector2(velocity.x, velocity.z).length(); rutsch_p = maxf(0, rutsch_p - dt); if ducken and not war_duck and bod and tr > 5.3 and rutsch_p <= 0: rutsch = .85; rutsch_p = 1.5; velocity.x *= 1.22; velocity.z *= 1.22 # aus dem Sprint geduckt: rutschen
-	war_duck = ducken; rutsch = maxf(0, rutsch - dt) if ducken and bod else 0.0
-	if ducken: v = lerpf(2.4, 7.6, smoothstep(0.0, .75, rutsch))
+	var tr := Vector2(velocity.x, velocity.z).length(); rutsch_p = maxf(0, rutsch_p - dt); rutsch_w = maxf(0, rutsch_w - dt)
+	if rutsch_w > 0 and bod and tr > 3.4 and rutsch <= 0 and rutsch_p <= 0: rutsch = .85; rutsch_p = 1.15; rutsch_w = 0; rutscht = true; ducken = true; var sw := maxf(tr, 7.6 * tempo_f) * 1.15 / tr; velocity.x *= sw; velocity.z *= sw # Schwung beim Hinlegen
+	if rutscht: # danach steht man von selbst wieder auf, außer es ist kein Platz über dem Kopf
+		rutsch = maxf(0, rutsch - dt) if ducken and tr > 2.0 else 0.0
+		if not ducken: rutscht = false
+		elif rutsch <= 0 and _passt(global_position + Vector3(0, .12, 0), 1.80): rutscht = false; ducken = false
+	renn = renn and not ducken
+	if ducken: v = lerpf(3.4, 8.4, smoothstep(0.0, .75, rutsch)) if rutsch > 0 else 2.4
 	elif zielen: v = 2.8
-	elif renn: v = 6.5
+	elif renn: v = 7.2 if bot else 7.6
 	if wunsch.y > .3: v *= .80 # rückwärts langsamer
 	elif absf(wunsch.x) > .7: v *= .92
 	if heilzeit > 0: v = minf(v, 2.2)
 	if boden < Welt.WASSER - .25 and global_position.y < Welt.WASSER - .30: v *= .62 # im Fluss waten
 	if schwer > 0: v *= 1.0 - .45 * minf(1, schwer / .3); schwer -= dt # nach hartem Aufkommen kurz abfangen
 	var z := w * v * tempo_f; var h := Vector3(velocity.x, 0, velocity.z); var kraft := 7.0 # in der Luft nur wenig Einfluss, der Schwung bleibt
-	if bod: kraft = 44.0 if z.length() < .1 else (52.0 if h.dot(z) < 0 else lerpf(34.0, 13.0, clampf(h.length() / 6.5, 0, 1))) # bremsen, umkehren, anlaufen
+	if bod: kraft = 44.0 if z.length() < .1 else (52.0 if h.dot(z) < 0 else lerpf(34.0, 13.0, clampf(h.length() / 7.6, 0, 1))) # bremsen, umkehren, anlaufen
 	if rutsch > 0: kraft = 9.0 # gleitet, statt sofort zu bremsen
 	h = h.move_toward(z, kraft * dt * maxf(1, tempo_f)); velocity.x = h.x; velocity.z = h.z; velocity.y -= (18.5 if velocity.y > 0 else 25.0) * dt # beim Fallen zieht es stärker
 	kojote = .10 if bod else kojote - dt; puffer = .13 if spr else puffer - dt
@@ -65,7 +72,7 @@ func laufen(dt: float, boden: float) -> void:
 		var zs := soll if soll.length() > .02 else w * .04
 		if _stufe(vor, zs): velocity.x = h.x; velocity.z = h.z # Schwung an Kanten und Stufen behalten
 	if global_position.y < boden - 1.5: global_position.y = boden + .1; velocity.y = 0
-var rutsch := 0.0; var rutsch_p := 0.0; var war_duck := false; var schwer := 0.0; var kojote := 0.0; var puffer := 0.0; var war_bod := true; var fall_v := 0.0; var luft_z := 0.0
+var rutsch := 0.0; var rutsch_p := 0.0; var rutsch_w := 0.0; var rutscht := false; var schwer := 0.0; var kojote := 0.0; var puffer := 0.0; var war_bod := true; var fall_v := 0.0; var luft_z := 0.0
 var roll := 0.0; var nick := 0.0
 var eng := 0.0 # läuft gerade geduckt unter einer Kante durch
 func _passt(p: Vector3, h: float) -> bool:
@@ -96,7 +103,7 @@ func zeigen(dt: float, l: float) -> void:
 		Soldat._ruhe(); rag = Ragdoll.new(sol); add_child(rag); sol.waffe.visible = false; rag.los(velocity, stoss); return
 	if fz and is_instance_valid(fz) and lebt: _im_fahrzeug(dt, l); return
 	if sol.sitz.size(): platz_von = sol.global_transform; platz_t = 1.0; sol.sitz = {}; sol.transform = Transform3D.IDENTITY
-	kap.height = 1.12 if eng > 0 else lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.ducken = lerpf(sol.ducken, 1.0 if ducken or eng > 0 else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); var qv := global_basis.inverse() * velocity; gier_v = lerpf(gier_v, clampf(angle_difference(gier_a, gier) / maxf(dt, .004), -4, 4), minf(1, dt * 6)); gier_a = gier; sol.kurve = lerpf(sol.kurve, clampf(-qv.x / 13.0 + gier_v * .38, -1, 1) if modus in ["gleit", "fall"] else 0.0, minf(1, dt * 3.6)); sol.sturz = lerpf(sol.sturz, smoothstep(-.45, -1.15, neig), minf(1, dt * 5)); visible = modus != "flug"; sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0) * Waffen.STUFE[stufe][3]), 0.01, 1) if ladezeit > 0 else 0.0
+	kap.height = 1.12 if eng > 0 else lerpf(kap.height, 1.25 if ducken else 1.82, minf(1, dt * 12)); form.position.y = kap.height * .5 + .01; rotation.y = gier; sol.tempo = velocity; sol.neig = neig; sol.unten = ducken; sol.ducken = lerpf(sol.ducken, 1.0 if ducken or eng > 0 else 0.0, minf(1, dt * 10)); sol.zielen = lerpf(sol.zielen, 1.0 if zielen else 0.0, minf(1, dt * 12)); sol.am_boden = modus == "boden"; sol.nimm(waffe); sol.ruecken_art = _andere(); sol.hell(l); sol.anlegen = lerpf(sol.anlegen, 0.0 if heilzeit > 0 else 1.0, minf(1, dt * 8)); var qv := global_basis.inverse() * velocity; gier_v = lerpf(gier_v, clampf(angle_difference(gier_a, gier) / maxf(dt, .004), -4, 4), minf(1, dt * 6)); gier_a = gier; sol.kurve = lerpf(sol.kurve, clampf(-qv.x / 13.0 + gier_v * .38, -1, 1) if modus in ["gleit", "fall"] else 0.0, minf(1, dt * 3.6)); sol.sturz = lerpf(sol.sturz, smoothstep(-.45, -1.15, neig), minf(1, dt * 5)); visible = modus != "flug"; sol.gleit = 1.0 if modus == "gleit" else (0.0 if modus == "boden" else .55); sol.laden = clampf(1 - ladezeit / float(Waffen.W[waffe].get("laden", 1.0) * Waffen.STUFE[stufe][3]), 0.01, 1) if ladezeit > 0 else 0.0
 	if modus == "gleit" and not sol.offen: sol.schirm_auf(true)
 	elif modus != "gleit" and sol.offen: sol.schirm_auf(false)
 	if not lebt: # Knie geben nach, dann kippt der Körper mit Schwerkraft und federt kurz nach

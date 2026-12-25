@@ -136,7 +136,7 @@ static func probe(c: Dictionary, t: float, i: int) -> Quaternion:
 static func huefte(c: Dictionary, t: float) -> Vector3:
 	var h: PackedVector3Array = c.h; if h.size() < 2: return h[0] if h.size() else Vector3.ZERO
 	var f := fposmod(t, 1.0) * (h.size() - 1); var k := int(f); return h[k].lerp(h[mini(k + 1, h.size() - 1)], f - k)
-var spurt := 0.0; var rutsch := 0.0 # Anteil Sprint und Rutschen
+var unten := false; var spurt := 0.0; var rutsch := 0.0 # Anteil Sprint und Rutschen
 func schritt(dt: float) -> void:
 	_takt += 1; _hist += dt; var kam := get_viewport().get_camera_3d(); var e := kam.global_position.distance_squared_to(global_position) if kam else 0.0; var alle := 1 if e < 900 else (2 if e < 3600 else 5)
 	if G.qual == 0 and e > 400: alle += 1
@@ -145,7 +145,7 @@ func schritt(dt: float) -> void:
 	if e > 90 and kam and not kam.is_position_in_frustum(global_position + Vector3(0, 1, 0)): alle = maxi(alle, 6) # hinter der Kamera bleibt nur der Schatten
 	if not _neu and _takt % alle: return # die allererste Haltung wird immer gerechnet, sonst steht die Figur einige Bilder lang in der T-Pose
 	dt = _hist; _hist = 0; _dt = dt; if e > 62500 and not _neu: return
-	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); gang = lerpf(gang, smoothstep(1.0, 2.8, sp), minf(1, dt * 8)); spurt = lerpf(spurt, smoothstep(2.9, 6.4, sp), minf(1, dt * 8)); rutsch = lerpf(rutsch, smoothstep(3.4, 4.4, sp) if ducken > .3 and am_boden and sprung < .5 and v.z < -2.0 else 0.0, minf(1, dt * 11))
+	var v := global_basis.inverse() * tempo; var sp := Vector2(v.x, v.z).length(); var g: float = smoothstep(.2, 1.6, sp) * (1.0 if am_boden else .3); geh = lerpf(geh, g, minf(1, dt * 10)); renn = lerpf(renn, smoothstep(2.6, 5.2, sp), minf(1, dt * 8)); gang = lerpf(gang, smoothstep(1.0, 2.8, sp), minf(1, dt * 8)); spurt = lerpf(spurt, smoothstep(4.6, 7.2, sp), minf(1, dt * 8)); rutsch = lerpf(rutsch, smoothstep(3.4, 4.4, sp) if unten and ducken > .3 and am_boden and sprung < .5 and v.z < -2.0 else 0.0, minf(1, dt * 11))
 	phase += dt * sp / lerpf(lerpf(KL.Walk.l, KL.Run.l, gang), KL.Sprint.l, spurt) * (1.0 - .85 * sprung) * (-1.0 if v.z > .3 and sp > .3 else 1.0); rueck = maxf(0, rueck - dt * 9); schlag = maxf(0, schlag - dt / HDAUER); bereit = maxf(.8 if rueck > .55 else 0.0, bereit - dt)
 	_wechseln(dt); _uhr += dt; var hal := {}; pv += ((kurve - pend) * 16.0 - pv * 2.6) * minf(dt, .05); pend += pv * minf(dt, .05); var vz := clampf(-v.z / 14.0, -1, 1); pzv += ((vz - pendz) * 12.0 - pzv * 2.4) * minf(dt, .05); pendz += pzv * minf(dt, .05); pendv = (pendz - vz) * .8; _federn(dt)
 	if tanz != "": hal = Tanz.pose(tanz, _uhr - tanz_ab)
@@ -287,7 +287,7 @@ func _halten() -> void:
 	var sch := gp[BI.RightArm]; var hal := gp[BI.Neck]; var pi := w_art == "pistole"
 	# Anschlag: Schaft in der Schulter, Visier vor dem Auge; gesenkt beim Rennen
 	var ziel := Vector3(lerpf(.115, .085, zielen), hal.y + lerpf(-.075, .0, zielen), hal.z - .33 - (.12 if pi else 0.0)); ziel += bs * Vector3(0, 0, .035 * rueck) + (bs * Vector3(0, 0, -.10) - Vector3(0, 0, -.10)) * 1.0; ziel.y += neig * .06; ziel += Vector3(.02, .10, -.10) * rutsch
-	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(renn * geh * (1 - zielen) * (1.0 - smoothstep(0.0, .35, bereit)), 1 - anlegen) * (1.0 if ducken < .5 else .5) * (1.0 - rutsch)
+	var tr := Transform3D(bs * Basis(Vector3.UP, .02) * Basis(Vector3.RIGHT, .03 * rueck), ziel); var tief := maxf(smoothstep(.55, .9, spurt) * geh * (1 - zielen) * (1.0 - smoothstep(0.0, .35, bereit)), 1 - anlegen) * (1.0 if ducken < .5 else .5) * (1.0 - rutsch)
 	if tief > .02: var t2 := Transform3D(Basis(Vector3.UP, .62) * Basis(Vector3.RIGHT, -.42), Vector3(.13, hal.y - .26, hal.z - .30)); tr = tr.interpolate_with(t2, tief)
 	if laden > 0: var l := sin(clampf(laden, 0, 1) * PI); tr = tr * Transform3D(Basis(Vector3.BACK, -.35 * l) * Basis(Vector3.RIGHT, .22 * l), Vector3(0, -.05 * l, 0))
 	_ruhe(); if _zug() <= 0 and laden <= 0: tr = _heran(tr, [["Right", g[0], Vector3(0, .1, -1), Vector3(1, .0, 0)], ["Left", g[1], Vector3(.2, .1, -1) if pi else Vector3(.80, .40, -.45), Vector3(-1, 0, 0) if pi else Vector3(.12, -1, -.05)]])
